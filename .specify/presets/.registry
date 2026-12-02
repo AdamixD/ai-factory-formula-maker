@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "ai-factory-base": {
+      "version": "0.1.2",
+      "source": "local",
+      "manifest_hash": "sha256:d794e4a77c067c8c61246846b74127a230f2fa0aac9a96efb9d12d99a124cb7a",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-02T21:17:36.412191+00:00"
+    },
+    "ai-factory-react": {
+      "version": "0.1.1",
+      "source": "local",
+      "manifest_hash": "sha256:8971c8f658fbd954d853fe4a3cd0586f37729bb0c332d1d46a06f7603e246c10",
+      "enabled": true,
+      "priority": 5,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-02T21:17:36.833634+00:00"
+    }
+  }
+}

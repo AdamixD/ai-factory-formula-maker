@@ -1,0 +1,12 @@
+# AI Factory profile of this product repository (written by factory init).
+schema: 1
+product: formula-maker
+kind: product
+ui: web                  # none | web (ai-factory-core ADR-0011)
+stacks: [react]          # stack packages from core; the common layer is always applied
+core-commit: f6dcdb554964d019e55555b5dbeea920da28e529  # core revision this repository was created from
+speckit-lock: .factory/speckit.lock.json
+branches:
+  integration: develop
+  production: main
+  template: "{type}/{number}-{slug}"  # number = GitHub issue, not padded

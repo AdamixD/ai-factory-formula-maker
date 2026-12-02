@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-02T21:17:37Z",
+  "bundles": [
+    {
+      "bundle_id": "ai-factory",
+      "version": "0.1.2",
+      "installed_at": "2026-12-02T21:17:37Z",
+      "contributed_components": [],
+      "required_components": [
+        {
+          "kind": "extensions",
+          "id": "ai-factory",
+          "version": "0.1.1"
+        },
+        {
+          "kind": "presets",
+          "id": "ai-factory-base",
+          "version": "0.1.2",
+          "priority": 10,
+          "strategy": "replace"
+        }
+      ],
+      "installed_versions": {
+        "extensions:ai-factory": "0.1.1",
+        "presets:ai-factory-base": "0.1.2"
+      }
+    },
+    {
+      "bundle_id": "ai-factory-react",
+      "version": "0.1.2",
+      "installed_at": "2026-12-02T21:17:37Z",
+      "contributed_components": [],
+      "required_components": [
+        {
+          "kind": "extensions",
+          "id": "ai-factory",
+          "version": "0.1.1"
+        },
+        {
+          "kind": "presets",
+          "id": "ai-factory-base",
+          "version": "0.1.2",
+          "priority": 10,
+          "strategy": "replace"
+        },
+        {
+          "kind": "presets",
+          "id": "ai-factory-react",
+          "version": "0.1.1",
+          "priority": 5,
+          "strategy": "replace"
+        }
+      ],
+      "installed_versions": {
+        "extensions:ai-factory": "0.1.1",
+        "presets:ai-factory-base": "0.1.2",
+        "presets:ai-factory-react": "0.1.1"
+      }
+    }
+  ]
+}

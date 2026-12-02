@@ -1,0 +1,23 @@
+{
+  "classes": {
+    "contract": [
+      "contracts/**"
+    ],
+    "data": [
+      "docs/data-model.md",
+      "docs/domain-model.md",
+      "docs/generated/schema.sql"
+    ],
+    "source": [
+      "web/src/**",
+      "web/e2e/**"
+    ],
+    "ui": [
+      "web/src/**",
+      "web/e2e/**",
+      "web/index.html",
+      "web/playwright.config.ts"
+    ]
+  },
+  "schema": 1
+}
