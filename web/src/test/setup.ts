@@ -1,10 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
-import { resetCatalogue } from "@/mocks/handlers/catalogue";
-import { resetFormulas } from "@/mocks/handlers/formulas";
 import { resetSession } from "@/mocks/handlers/session";
 import { server } from "@/mocks/node";
+import { resetStore } from "@/mocks/store";
 
 // jsdom has no media queries; the app shell asks whether the screen is narrow.
 if (typeof window !== "undefined" && !window.matchMedia) {
@@ -26,7 +25,6 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetSession();
-  resetFormulas();
-  resetCatalogue();
+  resetStore();
 });
 afterAll(() => server.close());

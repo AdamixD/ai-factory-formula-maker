@@ -30,3 +30,10 @@ export const NOT_COMPLIANT = CURRENT_STATUS["not-compliant"].label;
 
 export const options = <T extends string>(labels: StatusOptions<T>) =>
   (Object.entries(labels) as Array<[T, { label: string }]>).map(([value, { label }]) => ({ value, label }));
+
+/** A share or a total in % w/w with 3 decimals, in Polish format (NFR-01): "72,230". */
+export const shareText = (format: { number: (value: number, options?: Intl.NumberFormatOptions) => string }, value: number) =>
+  format.number(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** "Faza A · wodna"; a phase without a description says so. */
+export const phaseName = (phase: { letter: string; description: string }) => `Faza ${phase.letter} · ${phase.description || "bez opisu"}`;

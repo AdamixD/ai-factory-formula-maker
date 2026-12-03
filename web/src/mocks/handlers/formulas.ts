@@ -1,18 +1,74 @@
 import { HttpResponse, http } from "msw";
-import { type Formula, summaryOf, visibleVersions } from "@/domain/formula";
+import { today } from "@/domain/change";
+import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
+import { type Formula, FormulaInputSchema, summaryOf, visibleVersions } from "@/domain/formula";
 import { can } from "@/domain/user";
-import { seedFormulas } from "../data/formulas";
 import { scenarioResponse } from "../scenario";
+import { compositionOf, keyOf, nextLineId, type StoredPhase, store } from "../store";
+import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
 import { sessionUser, unauthorised } from "./session";
 
-// Formulas of the prototype (FR-05, FR-21). The mock filters by the signed-in role as a real
-// API would: marketing receives only formulas with an approved version, without the work in
-// progress and its authors.
-let formulas: Formula[] = seedFormulas();
+// Formulas of the prototype (FR-05, FR-06, FR-07, FR-08, FR-09, FR-21; specs/014-formula-editor
+// data-model.md › Rules the mock enforces). The mock filters by the signed-in role as a real API
+// would: marketing receives only formulas with an approved version, without the work in progress,
+// its authors or any composition. Every change of a composition answers the whole composition.
 
-export function resetFormulas(): void {
-  formulas = seedFormulas();
+const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
+
+interface Draft {
+  formula: Formula;
+  version: number;
+  phases: StoredPhase[];
 }
+
+/** The draft version whose composition the signed-in person may change, or the refusal. */
+function editableDraft(params: Record<string, unknown>): Draft | Response {
+  const user = authorise("formulas.edit");
+  if (user instanceof Response) return user;
+  const formula = findFormula(params.number);
+  const version = formula?.versions.find((v) => v.version === Number(params.version));
+  const phases = formula && version ? store.compositions.get(keyOf(formula.number, version.version)) : undefined;
+  if (!formula || !version || !phases) return notFound("formula version");
+  if (version.author.id !== user.id) return forbidden("Only the author of the draft changes its composition");
+  if (version.state !== "draft") return refused("Wersja nie jest robocza, więc jej składu nie można zmienić.");
+  return { formula, version: version.version, phases };
+}
+
+/** Stores the changed phases, sets the version's last change to today and answers the composition. */
+function saved({ formula, version }: Draft, phases: StoredPhase[]): Response {
+  store.compositions.set(keyOf(formula.number, version), phases);
+  store.formulas = store.formulas.map((f) =>
+    f.number === formula.number ? { ...f, versions: f.versions.map((v) => (v.version === version ? { ...v, changedAt: today() } : v)) } : f,
+  );
+  return HttpResponse.json(compositionOf(formula.number, version));
+}
+
+const rawMaterialOf = (code: string) => store.rawMaterials.find((r) => r.code === code);
+
+/** Checks a line for `phase` against the rules of BR-02, BR-24 and FR-04; undefined when it may be saved. */
+function refusalOfLine(
+  phases: StoredPhase[],
+  input: { phase: string; rawMaterialCode: string; qs: boolean },
+  current?: { id: string; code: string },
+): Response | undefined {
+  const rawMaterial = rawMaterialOf(input.rawMaterialCode);
+  if (!rawMaterial) return invalid("rawMaterialCode", "Wybierz surowiec z katalogu");
+  const target = phases.find((p) => p.letter === input.phase);
+  if (!target) return invalid("phase", "Wybierz fazę receptury");
+  if (!rawMaterial.active && current?.code !== rawMaterial.code) {
+    return refused("Surowiec jest nieaktywny, więc nie można go dodać do składu. Wybierz aktywny surowiec.", "rawMaterialCode");
+  }
+  if (target.lines.some((line) => line.code === rawMaterial.code && line.id !== current?.id)) {
+    return refused(`Surowiec ${rawMaterial.code} jest już w fazie ${input.phase}. Zmień udział w istniejącej linii.`, "rawMaterialCode");
+  }
+  if (input.qs && !isWater({ inci: rawMaterial.composition[0]?.inci ?? "" })) return invalid("qs", "Tylko woda (Aqua) może być q.s.");
+  if (input.qs && phases.some((p) => p.lines.some((line) => line.qs && line.id !== current?.id))) {
+    return refused("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.", "qs");
+  }
+  return undefined;
+}
+
+const versionPath = "/api/formulas/:number/versions/:version/composition";
 
 export const formulaHandlers = [
   http.get("/api/formulas", async () => {
@@ -21,8 +77,38 @@ export const formulaHandlers = [
     const user = sessionUser();
     if (!user) return unauthorised();
     const withWork = can(user.role, "formulas.viewWork");
-    const rows = formulas.map((formula) => summaryOf(formula, { withWork })).filter((row) => withWork || row.current !== null);
+    const rows = store.formulas.map((formula) => summaryOf(formula, { withWork })).filter((row) => withWork || row.current !== null);
     return HttpResponse.json(rows);
+  }),
+  http.post("/api/formulas", async ({ request }) => {
+    const user = authorise("formulas.edit");
+    if (user instanceof Response) return user;
+    const input = await parse(request, FormulaInputSchema);
+    if (input instanceof Response) return input;
+    if (findFormula(input.number)) return refused(`Receptura ${input.number} już istnieje. Podaj inny numer.`, "number");
+    const date = today();
+    const formula: Formula = {
+      ...input,
+      versions: [
+        {
+          version: 1,
+          state: "draft",
+          author: { id: user.id, name: user.name },
+          createdAt: date,
+          changedAt: date,
+          approver: null,
+          approvedAt: null,
+          deviationAccepted: false,
+          notCompliant: false,
+        },
+      ],
+    };
+    store.formulas = [...store.formulas, formula];
+    store.compositions.set(
+      keyOf(formula.number, 1),
+      NEW_PHASES.map((phase) => ({ ...phase, lines: [] })),
+    );
+    return HttpResponse.json(formula, { status: 201 });
   }),
   http.get("/api/formulas/:number", async ({ params }) => {
     const scenario = await scenarioResponse("formula", {});
@@ -30,9 +116,112 @@ export const formulaHandlers = [
     const user = sessionUser();
     if (!user) return unauthorised();
     const withWork = can(user.role, "formulas.viewWork");
-    const formula = formulas.find((f) => f.number === params.number);
+    const formula = findFormula(params.number);
     const versions = formula ? visibleVersions(formula, { withWork }) : [];
-    if (!formula || versions.length === 0) return HttpResponse.json({ message: "No such formula" }, { status: 404 });
+    if (!formula || versions.length === 0) return notFound("formula");
     return HttpResponse.json({ ...formula, versions });
+  }),
+  http.get(versionPath, async ({ params }) => {
+    const scenario = await scenarioResponse("composition", {});
+    if (scenario) return scenario;
+    const user = authorise("formulas.viewWork");
+    if (user instanceof Response) return user;
+    const composition = compositionOf(String(params.number), Number(params.version));
+    return composition ? HttpResponse.json(composition) : notFound("formula version");
+  }),
+
+  // phases (FR-07, BR-13)
+  http.post(`${versionPath}/phases`, ({ params }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    const letter = nextLetter(draft.phases);
+    if (!letter) return refused("Receptura ma już fazy A–E.");
+    const phases = [...draft.phases, { letter, description: "", lines: [] }].sort((a, b) => a.letter.localeCompare(b.letter));
+    return saved(draft, phases);
+  }),
+  http.patch(`${versionPath}/phases/:letter`, async ({ params, request }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    const phase = draft.phases.find((p) => p.letter === params.letter);
+    if (!phase) return notFound("phase");
+    const input = await parse(request, PhaseInputSchema);
+    if (input instanceof Response) return input;
+    return saved(
+      draft,
+      draft.phases.map((p) => (p === phase ? { ...p, description: input.description } : p)),
+    );
+  }),
+  http.delete(`${versionPath}/phases/:letter`, ({ params }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    const phase = draft.phases.find((p) => p.letter === params.letter);
+    if (!phase) return notFound("phase");
+    if (phase.lines.length > 0) return refused(`Faza ${phase.letter} ma surowce. Usunąć można tylko pustą fazę.`);
+    if (draft.phases.length === 1) return refused("Receptura musi mieć co najmniej jedną fazę.");
+    return saved(
+      draft,
+      draft.phases.filter((p) => p !== phase),
+    );
+  }),
+
+  // lines (FR-08, FR-09, BR-02, BR-24, FR-04)
+  http.post(`${versionPath}/lines`, async ({ params, request }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    const input = await parse(request, LineInputSchema);
+    if (input instanceof Response) return input;
+    const refusal = refusalOfLine(draft.phases, input);
+    if (refusal) return refusal;
+    const line = { id: nextLineId(), code: input.rawMaterialCode, share: input.share, qs: input.qs };
+    return saved(
+      draft,
+      draft.phases.map((p) => (p.letter === input.phase ? { ...p, lines: [...p.lines, line] } : p)),
+    );
+  }),
+  http.put(`${versionPath}/lines/:id`, async ({ params, request }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    const from = draft.phases.find((p) => p.lines.some((l) => l.id === params.id));
+    const current = from?.lines.find((l) => l.id === params.id);
+    if (!from || !current) return notFound("line");
+    const input = await parse(request, LineInputSchema);
+    if (input instanceof Response) return input;
+    const refusal = refusalOfLine(draft.phases, input, current);
+    if (refusal) return refusal;
+    const line = { id: current.id, code: input.rawMaterialCode, share: input.share, qs: input.qs };
+    // A line that changes its phase goes to the end of the new phase (research.md R6).
+    const phases = draft.phases.map((p) => {
+      if (p.letter === from.letter && p.letter === input.phase) return { ...p, lines: p.lines.map((l) => (l.id === current.id ? line : l)) };
+      if (p.letter === from.letter) return { ...p, lines: p.lines.filter((l) => l.id !== current.id) };
+      if (p.letter === input.phase) return { ...p, lines: [...p.lines, line] };
+      return p;
+    });
+    return saved(draft, phases);
+  }),
+  http.delete(`${versionPath}/lines/:id`, ({ params }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    if (!draft.phases.some((p) => p.lines.some((l) => l.id === params.id))) return notFound("line");
+    return saved(
+      draft,
+      draft.phases.map((p) => ({ ...p, lines: p.lines.filter((l) => l.id !== params.id) })),
+    );
+  }),
+  http.post(`${versionPath}/lines/:id/move`, async ({ params, request }) => {
+    const draft = editableDraft(params);
+    if (draft instanceof Response) return draft;
+    const phase = draft.phases.find((p) => p.lines.some((l) => l.id === params.id));
+    if (!phase) return notFound("line");
+    const input = await parse(request, MoveInputSchema);
+    if (input instanceof Response) return input;
+    const index = phase.lines.findIndex((l) => l.id === params.id);
+    const target = input.direction === "up" ? index - 1 : index + 1;
+    if (target < 0 || target >= phase.lines.length) return refused(input.direction === "up" ? "To pierwsza linia fazy." : "To ostatnia linia fazy.");
+    const lines = [...phase.lines];
+    [lines[index], lines[target]] = [lines[target]!, lines[index]!];
+    return saved(
+      draft,
+      draft.phases.map((p) => (p === phase ? { ...p, lines } : p)),
+    );
   }),
 ];

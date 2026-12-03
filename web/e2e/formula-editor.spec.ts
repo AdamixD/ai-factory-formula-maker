@@ -1,0 +1,255 @@
+import type { Page } from "@playwright/test";
+import { useScenario } from "./scenario";
+import { PEOPLE, signedInAs } from "./session";
+import { checkState, expect, test } from "./state";
+
+// US-03 (#14) "Skład" of a formula: the composition with its live total (US1), water q.s. (US2),
+// phases A–E (US4), read-only compositions and inactive raw materials (US5).
+
+const total = (page: Page) => page.getByRole("status", { name: "Suma składu" });
+const composition = (page: Page, version: string) => page.getByRole("table", { name: `Skład receptury ${version}` });
+/** The "Skład" section, for states whose subject is below the fold. */
+const section = (page: Page) => page.getByRole("region", { name: "Skład" });
+
+/** Waits for the toasts to leave (5 s) so a capture shows the state, not the notice of the change. */
+async function closeToasts(page: Page) {
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
+}
+
+async function lineMenu(page: Page, line: string, item: string) {
+  await page.getByRole("button", { name: `Akcje: ${line}` }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", async ({ page }) => {
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17); // 3 phases, 14 lines
+  await expect(total(page)).toContainText("99,980 %");
+  await expect(total(page)).toContainText("Brakuje 0,020 %");
+  await checkState(page, "KN-07 v3 as the sheet");
+
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+  await page.getByRole("searchbox").fill("panth");
+  await dialog.getByLabel("Udział % w/w").fill("0,1234");
+  await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
+  await expect(dialog.getByText("Wybierz surowiec z listy")).toHaveCount(2);
+  await expect(dialog.getByText(/Najwyżej 3 miejsca po przecinku$/)).toHaveCount(2);
+  await checkState(page, "line dialog with errors");
+  await page.mouse.click(5, 5); // outside the dialog: a dialog with changes stays open
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" })).toBeVisible();
+  await checkState(page, "discard question");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Anuluj" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  await dialog.getByRole("radio", { name: /S-017 D-Pantenol 75 L/ }).click();
+  await dialog.getByLabel("Udział % w/w").fill("0,5");
+  await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(total(page)).toContainText("Nadmiar 0,480 %");
+
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy A" }).click();
+  const again = page.getByRole("dialog", { name: "Dodaj surowiec do fazy A" });
+  await page.getByRole("searchbox").fill("S-002");
+  await again.getByRole("radio", { name: /S-002 Gliceryna/ }).click();
+  await again.getByLabel("Udział % w/w").fill("1");
+  await again.getByRole("button", { name: "Dodaj surowiec" }).click();
+  await expect(again.getByText("Surowiec S-002 jest już w fazie A. Zmień udział w istniejącej linii.")).toHaveCount(2);
+  await checkState(page, "raw material already in the phase");
+  await again.getByRole("button", { name: "Anuluj" }).click();
+  await page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" }).getByRole("button", { name: "Odrzuć zmiany" }).click();
+  await expect(again).toHaveCount(0);
+
+  await lineMenu(page, "S-017 D-Pantenol 75 L w fazie C", "Usuń");
+  await expect(page.getByText("Usunięto S-017 D-Pantenol 75 L z fazy C")).toBeVisible();
+  await lineMenu(page, "S-001 Woda demineralizowana w fazie A", "Zmień");
+  await page.getByRole("dialog").getByLabel("Udział % w/w").fill("72,25");
+  await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
+  await expect(total(page)).toContainText("W tolerancji");
+  await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Przesuń w górę");
+  await expect(composition(page, "KN-07 v3").locator("tbody tr").filter({ hasText: "S-0" }).nth(10)).toContainText("S-012");
+  await checkState(page, "total within the tolerance");
+});
+
+test("US2: water q.s. closes the total and an overflow is an error", async ({ page }) => {
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await lineMenu(page, "S-001 Woda demineralizowana w fazie A", "Zmień");
+  await page.getByRole("dialog").getByRole("checkbox", { name: /q\.s\./ }).click();
+  await checkState(page, "q.s. ticked in the line dialog");
+  await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
+  await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("72,250");
+  await expect(total(page)).toContainText("100,000 %");
+  await closeToasts(page);
+  await checkState(page, "water q.s.", { region: section(page) });
+
+  await lineMenu(page, "S-006 MCT Oil w fazie B", "Zmień");
+  await page.getByRole("dialog").getByLabel("Udział % w/w").fill("81");
+  await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
+  await expect(total(page)).toContainText("Pozostałe składniki przekraczają 100 % o 0,750 %");
+  await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("–");
+  await closeToasts(page);
+  await checkState(page, "q.s. overflow", { region: section(page) });
+
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+  // a search keeps the list unscrolled: clicking an item lower down scrolls it by a varying amount
+  await page.getByRole("searchbox").fill("S-002");
+  await dialog.getByRole("radio", { name: /S-002 Gliceryna/ }).click();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  await checkState(page, "no q.s. for glycerin");
+  await page.getByRole("searchbox").fill("S-001");
+  await dialog.getByRole("radio", { name: /S-001 Woda/ }).click();
+  await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
+  await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
+  await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
+  await checkState(page, "second q.s. refused");
+});
+
+test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {
+  await signedInAs(page, "u-kamil-duda");
+  await page.goto("/formulas/TN-03");
+  await expect(composition(page, "TN-03 v1")).toContainText("Faza nie ma jeszcze surowców.");
+  await page.getByRole("button", { name: "Akcje: faza B" }).click();
+  await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
+  await expect(page.getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
+  await expect(page.getByText("Usunięto fazę B")).toBeVisible();
+  await checkState(page, "TN-03 without phase B");
+
+  await page.getByRole("button", { name: "Dodaj fazę B" }).click();
+  const dialog = page.getByRole("dialog", { name: "Opis fazy B" });
+  await expect(dialog.getByLabel("Opis")).toBeFocused();
+  await checkState(page, "phase description dialog");
+  await dialog.getByLabel("Opis").fill("olejowa");
+  await page.mouse.click(5, 5); // outside the dialog: a changed description stays open
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Zapisz opis" }).click();
+  await expect(page.getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
+  for (const letter of ["D", "E"]) {
+    await page.getByRole("button", { name: `Dodaj fazę ${letter}` }).click();
+    await page.getByRole("dialog", { name: `Opis fazy ${letter}` }).getByRole("button", { name: "Anuluj" }).click();
+    await expect(page.getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: /Dodaj fazę/ })).toHaveCount(0);
+  await closeToasts(page);
+  await checkState(page, "five phases A–E", { region: section(page) });
+
+  await page.getByRole("button", { name: "Akcje: faza A" }).click();
+  await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Faza A ma surowce. Usunąć można tylko pustą fazę." })).toBeVisible();
+  await checkState(page, "phase with lines refused");
+});
+
+test("US5: another person's draft is read-only and another version can be chosen", async ({ page }) => {
+  await signedInAs(page, PEOPLE.regulatory);
+  await page.goto("/formulas/KN-07");
+  await expect(composition(page, "KN-07 v3")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Akcje:/ })).toHaveCount(0);
+  await expect(page.getByText("Wersję roboczą zmienia tylko jej autor (Tomasz Wróbel).")).toBeVisible();
+  await checkState(page, "read-only draft");
+  await page.getByRole("combobox", { name: "Wersja" }).click();
+  await page.getByRole("option", { name: /v2 · Zatwierdzona/ }).click();
+  await expect(page).toHaveURL(/version=2/);
+  await expect(composition(page, "KN-07 v2").locator("tr").filter({ hasText: "S-011" })).toContainText("0,800");
+  await checkState(page, "approved version v2");
+});
+
+test("US5: an inactive raw material is marked and its draft warned about", async ({ page }) => {
+  await signedInAs(page, PEOPLE.senior);
+  await page.goto("/raw-materials/S-012");
+  await page.getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
+  await expect(page.getByRole("button", { name: "Aktywuj" })).toBeVisible();
+  // the mock keeps the change while the page stays loaded: sign in as the author without a reload
+  await page.getByRole("button", { name: /Anna Kowal/ }).click();
+  await page.getByRole("menuitem", { name: /Tomasz Wróbel/ }).click();
+  await expect(page.getByRole("button", { name: /Tomasz Wróbel/ })).toBeVisible();
+  await page.getByRole("link", { name: "Receptury" }).first().click();
+  await page.getByRole("link", { name: "KN-07" }).click();
+  await expect(page.getByText("Skład zawiera surowiec nieaktywny")).toBeVisible();
+  await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-012" })).toContainText("Nieaktywny");
+  await closeToasts(page);
+  await checkState(page, "inactive raw material warning", { region: section(page) });
+  await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Usuń");
+  await expect(page.getByText("Skład zawiera surowiec nieaktywny")).toHaveCount(0);
+  await checkState(page, "warning gone after the line is removed");
+});
+
+test("the composition while loading", async ({ page }) => {
+  await useScenario(page, { composition: "loading" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await expect(page.getByRole("status", { name: "Wczytywanie składu" })).toBeAttached();
+  await checkState(page, "composition loading");
+});
+
+test("the composition when loading fails", async ({ page }) => {
+  await useScenario(page, { composition: "error" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await expect(page.getByText("Nie udało się wczytać składu.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
+  await checkState(page, "composition failed");
+});
+
+test("the raw material list of the line dialog while loading", async ({ page }) => {
+  await useScenario(page, { rawMaterials: "loading" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
+  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17);
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  await expect(page.getByRole("dialog").getByRole("status", { name: "Wczytywanie surowców" })).toBeAttached();
+  // the dialog's form alone: its state is the subject, and the dialog's rounded corners would show the page behind
+  await checkState(page, "raw material list loading", { region: page.getByRole("dialog").locator("form") });
+});
+
+test("the raw material list of the line dialog when it fails", async ({ page }) => {
+  await useScenario(page, { rawMaterials: "error" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
+  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17);
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  await expect(page.getByRole("dialog").getByText("Nie udało się wczytać katalogu surowców.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Lista surowców jest niedostępna.")).toBeVisible();
+  // the dialog's form alone: its state is the subject, and the dialog's rounded corners would show the page behind
+  await checkState(page, "raw material list failed", { region: page.getByRole("dialog").locator("form") });
+});
+
+test("leaving the page with changes in a dialog asks first (UX-FORM-10)", async ({ page }) => {
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas");
+  await page.getByRole("link", { name: "KN-07" }).click();
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+  await dialog.getByLabel("Udział % w/w").fill("1");
+
+  // the browser's Back inside the application waits for the answer
+  await page.goBack();
+  const question = page.getByRole("alertdialog", { name: "Wyjść bez zapisywania?" });
+  await expect(question).toBeVisible();
+  await question.getByRole("button", { name: "Anuluj" }).click();
+  await expect(page).toHaveURL(/\/formulas\/KN-07$/);
+  await expect(dialog.getByLabel("Udział % w/w")).toHaveValue("1");
+
+  // confirming the question carries on with the navigation
+  await page.goBack();
+  await question.getByRole("button", { name: "Wyjdź bez zapisywania" }).click();
+  await expect(page).toHaveURL(/\/formulas$/);
+  await expect(page.getByRole("table", { name: "Receptury" })).toBeVisible();
+
+  // closing the tab with changes in a dialog gets the browser's own question
+  await page.getByRole("link", { name: "KN-07" }).click();
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  await dialog.getByLabel("Udział % w/w").fill("1");
+  const asked = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const prompt = await asked;
+  expect(prompt.type()).toBe("beforeunload");
+  await prompt.accept();
+});

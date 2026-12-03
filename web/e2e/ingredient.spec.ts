@@ -62,6 +62,7 @@ test("a text condition and confirming a limit as current", async ({ page }) => {
 });
 
 test("add, rename and delete an ingredient; a used one is locked", async ({ page }) => {
+  test.setTimeout(60_000); // several states, each settled, scanned and compared: about 25 s, near the default 30 s
   await page.goto("/ingredients");
   await page.getByRole("link", { name: "Dodaj składnik" }).click();
   await page.getByLabel("Nazwa INCI").fill("glycerin");

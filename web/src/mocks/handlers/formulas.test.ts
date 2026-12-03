@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { getFormula, listFormulas } from "@/api/formulas";
+import { ApiError, refusalOf } from "@/api/client";
+import {
+  addLine,
+  addPhase,
+  changeLine,
+  createFormula,
+  describePhase,
+  getComposition,
+  getFormula,
+  listFormulas,
+  moveLine,
+  removeLine,
+  removePhase,
+} from "@/api/formulas";
+import { getRawMaterial, setRawMaterialActive } from "@/api/raw-materials";
 import { signIn } from "@/api/session";
-import { ApiError } from "@/api/client";
+import { today } from "@/domain/change";
+import { type Composition, totalOf } from "@/domain/composition";
 
 // The mock filters by the signed-in role as the real API will (FR-05, FR-21).
 describe("formulas mock", () => {
@@ -34,5 +49,166 @@ describe("formulas mock", () => {
     await signIn("u-ewa-lis");
     expect((await getFormula("ŻM-04"))?.name).toBe("Żel myjący do twarzy");
     expect(await getFormula("XX-99")).toBeNull();
+  });
+});
+
+async function refusal(promise: Promise<unknown>) {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(ApiError);
+  return { status: (error as ApiError).status, ...refusalOf(error) };
+}
+
+const linesOf = (composition: Composition, letter: string) => composition.phases.find((p) => p.letter === letter)?.lines ?? [];
+const codesOf = (composition: Composition, letter: string) => linesOf(composition, letter).map((l) => l.rawMaterial.code);
+
+// Creating a formula and changing a composition (FR-06–FR-09; specs/014-formula-editor data-model.md › Rules).
+describe("formula creation mock", () => {
+  it("creates draft v1 by the creator with empty phases A, B and C", async () => {
+    await signIn("u-kamil-duda");
+    const formula = await createFormula({ number: "KR-16", name: "Krem pod oczy", productType: "leave-on" });
+    expect(formula.versions).toEqual([expect.objectContaining({ version: 1, state: "draft", author: { id: "u-kamil-duda", name: "Kamil Duda" }, createdAt: today() })]);
+    const composition = await getComposition("KR-16", 1);
+    expect(composition.phases.map((p) => [p.letter, p.description, p.lines.length])).toEqual([
+      ["A", "wodna", 0],
+      ["B", "olejowa", 0],
+      ["C", "chłodzenia (cool-down)", 0],
+    ]);
+    expect((await listFormulas()).find((row) => row.number === "KR-16")?.inProgress).toEqual({ version: 1, state: "draft" });
+  });
+
+  it("refuses a number that exists, in any case, and creation to roles without formulas.edit", async () => {
+    await signIn("u-anna-kowal");
+    expect(await refusal(createFormula({ number: " kn-07 ", name: "X", productType: "leave-on" }))).toMatchObject({ status: 409, field: "number" });
+    await signIn("u-piotr-nowicki");
+    expect((await refusal(createFormula({ number: "KR-16", name: "X", productType: "leave-on" }))).status).toBe(403);
+  });
+});
+
+describe("composition mock", () => {
+  it("answers KN-07 v3 as the sheet and v2 with water q.s. and Phenoxyethanol 0.800", async () => {
+    await signIn("u-ewa-lis");
+    const v3 = await getComposition("KN-07", 3);
+    expect(v3.phases.map((p) => p.lines.length)).toEqual([5, 5, 4]);
+    expect(totalOf(v3).total).toBe(99_980);
+    const v2 = await getComposition("KN-07", 2);
+    expect(linesOf(v2, "A")[0]).toMatchObject({ qs: true, share: null });
+    expect(linesOf(v2, "C")[0]).toMatchObject({ rawMaterial: { code: "S-011" }, share: 0.8 });
+    expect(totalOf(v2).qs?.share).toBe(72_350);
+  });
+
+  it("totals every approved and submitted sample version within the tolerance", async () => {
+    await signIn("u-ewa-lis");
+    for (const row of await listFormulas()) {
+      const formula = await getFormula(row.number);
+      for (const version of formula?.versions.filter((v) => v.state !== "draft") ?? []) {
+        expect(totalOf(await getComposition(row.number, version.version)).status, `${row.number} v${version.version}`).toBe("within");
+      }
+    }
+  });
+
+  it("refuses the composition to marketing", async () => {
+    await signIn("u-julia-bak");
+    expect((await refusal(getComposition("KN-07", 2))).status).toBe(403);
+  });
+
+  it("lets only the author change a draft, and nobody a version that is not a draft", async () => {
+    await signIn("u-anna-kowal");
+    expect((await refusal(addPhase("KN-07", 3))).status).toBe(403);
+    await signIn("u-tomasz-wrobel");
+    expect((await refusal(addPhase("KN-07", 2))).status).toBe(409);
+    await signIn("u-kamil-duda");
+    expect((await refusal(addPhase("ŻM-04", 2))).status).toBe(409);
+  });
+
+  it("adds, changes, moves and removes lines, keeping the order and setting the last change", async () => {
+    await signIn("u-tomasz-wrobel");
+    let c = await addLine("KN-07", 3, { phase: "C", rawMaterialCode: "S-017", share: 0.5, qs: false });
+    expect(codesOf(c, "C")).toEqual(["S-011", "S-012", "S-014", "S-016", "S-017"]);
+    const added = linesOf(c, "C")[4]!;
+    c = await moveLine("KN-07", 3, added.id, "up");
+    expect(codesOf(c, "C")).toEqual(["S-011", "S-012", "S-014", "S-017", "S-016"]);
+    expect((await refusal(moveLine("KN-07", 3, linesOf(c, "C")[0]!.id, "up"))).status).toBe(409);
+    c = await changeLine("KN-07", 3, added.id, { phase: "A", rawMaterialCode: "S-017", share: 0.75, qs: false });
+    expect(codesOf(c, "A").at(-1)).toBe("S-017");
+    expect(linesOf(c, "A").at(-1)?.share).toBe(0.75);
+    c = await removeLine("KN-07", 3, added.id);
+    expect(c.phases.flatMap((p) => p.lines).some((l) => l.rawMaterial.code === "S-017")).toBe(false);
+    expect((await getFormula("KN-07"))?.versions[0]?.changedAt).toBe(today());
+  });
+
+  it("refuses a raw material twice in one phase and accepts it in another (BR-24)", async () => {
+    await signIn("u-tomasz-wrobel");
+    expect(await refusal(addLine("KN-07", 3, { phase: "A", rawMaterialCode: "S-002", share: 1, qs: false }))).toMatchObject({ status: 409, field: "rawMaterialCode" });
+    const c = await addLine("KN-07", 3, { phase: "C", rawMaterialCode: "S-001", share: 1, qs: false });
+    expect(codesOf(c, "C")).toContain("S-001");
+    const moved = linesOf(c, "B")[0]!;
+    expect(await refusal(changeLine("KN-07", 3, moved.id, { phase: "C", rawMaterialCode: "S-001", share: 1, qs: false }))).toMatchObject({ field: "rawMaterialCode" });
+  });
+
+  it("allows q.s. only for one water line (BR-02)", async () => {
+    await signIn("u-tomasz-wrobel");
+    const water = linesOf(await getComposition("KN-07", 3), "A")[0]!;
+    let c = await changeLine("KN-07", 3, water.id, { phase: "A", rawMaterialCode: "S-001", share: null, qs: true });
+    expect(totalOf(c)).toMatchObject({ status: "within", qs: { lineId: water.id, share: 72_250 } });
+    expect(await refusal(addLine("KN-07", 3, { phase: "C", rawMaterialCode: "S-001", share: null, qs: true }))).toMatchObject({ status: 409, field: "qs" });
+    expect(await refusal(addLine("KN-07", 3, { phase: "C", rawMaterialCode: "S-017", share: null, qs: true }))).toMatchObject({ status: 400, field: "qs" });
+    c = await changeLine("KN-07", 3, water.id, { phase: "A", rawMaterialCode: "S-001", share: 72.25, qs: false });
+    expect(totalOf(c).status).toBe("within");
+  });
+
+  it("refuses an inactive raw material for a new line but keeps and changes its existing lines (FR-04)", async () => {
+    await signIn("u-anna-kowal");
+    await setRawMaterialActive("S-012", false);
+    await signIn("u-tomasz-wrobel");
+    const c = await getComposition("KN-07", 3);
+    const line = linesOf(c, "C").find((l) => l.rawMaterial.code === "S-012")!;
+    expect(line.rawMaterial.active).toBe(false);
+    expect(await refusal(addLine("KN-07", 3, { phase: "A", rawMaterialCode: "S-012", share: 0.1, qs: false }))).toMatchObject({ field: "rawMaterialCode" });
+    const changed = await changeLine("KN-07", 3, line.id, { phase: "C", rawMaterialCode: "S-012", share: 0.2, qs: false });
+    expect(linesOf(changed, "C").find((l) => l.id === line.id)?.share).toBe(0.2);
+  });
+
+  it("adds the first free phase up to E and removes only an empty phase that is not the last (BR-13)", async () => {
+    await signIn("u-kamil-duda");
+    expect((await refusal(removePhase("TN-03", 1, "A"))).status).toBe(409);
+    let c = await removePhase("TN-03", 1, "B");
+    expect(c.phases.map((p) => p.letter)).toEqual(["A", "C"]);
+    c = await addPhase("TN-03", 1);
+    expect(c.phases.map((p) => [p.letter, p.description])).toEqual([
+      ["A", "wodna"],
+      ["B", ""],
+      ["C", "chłodzenia (cool-down)"],
+    ]);
+    await describePhase("TN-03", 1, "B", "olejowa");
+    await addPhase("TN-03", 1);
+    c = await addPhase("TN-03", 1);
+    expect(c.phases.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E"]);
+    expect((await refusal(addPhase("TN-03", 1))).status).toBe(409);
+  });
+
+  it("moves a line down and refuses to move the last one down", async () => {
+    await signIn("u-tomasz-wrobel");
+    const [first, second] = linesOf(await getComposition("KN-07", 3), "B");
+    const c = await moveLine("KN-07", 3, first!.id, "down");
+    expect(codesOf(c, "B").slice(0, 2)).toEqual([second!.rawMaterial.code, first!.rawMaterial.code]);
+    expect((await refusal(moveLine("KN-07", 3, linesOf(c, "B").at(-1)!.id, "down"))).status).toBe(409);
+  });
+
+  it("refuses to remove the only phase", async () => {
+    await signIn("u-kamil-duda");
+    await createFormula({ number: "TS-1", name: "Test", productType: "leave-on" });
+    await removePhase("TS-1", 1, "B");
+    await removePhase("TS-1", 1, "C");
+    expect(await refusal(removePhase("TS-1", 1, "A"))).toMatchObject({ status: 409, message: "Receptura musi mieć co najmniej jedną fazę." });
+  });
+
+  it("derives where a raw material is used from the lines", async () => {
+    await signIn("u-tomasz-wrobel");
+    const c = await getComposition("KN-07", 3);
+    await removeLine("KN-07", 3, linesOf(c, "C").find((l) => l.rawMaterial.code === "S-012")!.id);
+    expect((await getRawMaterial("S-012"))?.usedIn.find((u) => u.number === "KN-07")?.versions).toEqual([2, 1]);
   });
 });

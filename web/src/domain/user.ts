@@ -25,6 +25,8 @@ export const RIGHTS = [
   "formulas.view",
   /** Drafts, submitted versions and their authors; marketing sees only approved versions (FR-21). */
   "formulas.viewWork",
+  /** Create formulas and edit the composition of one's own drafts (FR-06, FR-07, FR-08). */
+  "formulas.edit",
   "rawMaterials.view",
   "rawMaterials.edit",
   "ingredients.view",
@@ -35,8 +37,8 @@ export type Right = (typeof RIGHTS)[number];
 const RESEARCH: readonly Right[] = ["formulas.view", "formulas.viewWork", "rawMaterials.view", "ingredients.view"];
 
 const RIGHTS_OF: Record<Role, readonly Right[]> = {
-  technologist: RESEARCH,
-  "senior-technologist": [...RESEARCH, "rawMaterials.edit"],
+  technologist: [...RESEARCH, "formulas.edit"],
+  "senior-technologist": [...RESEARCH, "formulas.edit", "rawMaterials.edit"],
   "head-of-rd": RESEARCH,
   regulatory: [...RESEARCH, "ingredients.edit"],
   marketing: ["formulas.view"],
