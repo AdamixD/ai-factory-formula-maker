@@ -67,7 +67,9 @@ describe("LimitForm", () => {
     expect(screen.queryByLabelText("Źródło")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
     await screen.findByRole("heading", { level: 1, name: "Glycerin" });
-    expect(limitRow("Glycerin", 3)).toHaveTextContent("brak danych");
+    expect(limitRow("Glycerin", 3)).toHaveTextContent("Rinse-offWewnętrzny––");
+    // with neither a legal nor an internal limit, rinse-off is now "brak danych"
+    expect(screen.getAllByText("brak danych")).toHaveLength(1);
   });
 
   it("confirms a limit as current without changing it", async () => {

@@ -34,10 +34,13 @@ export function EffectiveLimitText({ limit }: { limit: EffectiveLimit }) {
   }
 }
 
-/** One recorded limit (a slot of the details page). */
+/**
+ * One recorded limit (a slot of the details page). A slot without a limit reads "–": "brak danych"
+ * belongs to a product type with neither a legal nor an internal limit (glossary, missing limit).
+ */
 export function LimitFormText({ form }: { form: LimitForm | null }) {
   const format = useFormat();
-  if (!form) return <StatusBadge label={MISSING} tone="warning" />;
+  if (!form) return <span className="text-muted-foreground">–</span>;
   if (form.type === "number") return <span className="tabular-nums">{percentText(format, form.value)}</span>;
   if (form.type === "text") return <span>{form.text}</span>;
   return <span className="text-muted-foreground">{NOT_RESTRICTED}</span>;
