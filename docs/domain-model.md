@@ -97,7 +97,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
 | BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |
 | BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-02; product grilling 2026-12-03 |
-| BR-16 | An approval records the effective limits it applied as applied limits; an approved current version whose total of an ingredient exceeds the current effective limit gets the compliance flag. | FR-13, FR-25 |
+| BR-16 | An approval records the effective limits it applied as applied limits; an approved current version gets the compliance flag when, for an ingredient, the current effective limit is lower than its applied limit and the version's total of that ingredient exceeds the current effective limit. | FR-13, FR-25 |
 | BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
 | BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials and prices. | FR-01, FR-02, FR-20 |
 | BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares, masses or cost. | FR-21; SRC-01@v1 §6 |
