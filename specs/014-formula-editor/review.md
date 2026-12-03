@@ -149,3 +149,15 @@ Reviewers: subagent, claude-opus-5-5
 | R7-2 | P3 | ui | web/e2e/formula-editor.spec.ts:101 | web-interface-guidelines | In "no q.s. for glycerin" the list filtered to one item still shows a scrollbar thumb. | deferred: #15 |
 
 Verdict: pass with remarks
+
+## Round 8 – 2026-12-03 – `67bfa95`
+
+Escalated: Zgoda na rundę 8 ograniczoną wyłącznie do tej poprawki testu i zrzutów; blokuje tylko błąd w tych zmianach, reszta → #15 (decyzja PO w imieniu maintainera).
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
