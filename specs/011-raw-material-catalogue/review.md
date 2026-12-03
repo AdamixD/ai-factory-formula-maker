@@ -83,3 +83,18 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 5 – 2026-12-03 – `2e3bd56`
+
+Escalated: 1a – tak: wyślij gałąź i otwórz PR „feat: #11 raw material catalogue and ingredient dictionary with limits”. Zrzuty wzorcowe z CI dołóż jak opisałeś, z krótką rundą przeglądu. Po zielonym CI daj znać – wtedy zdecyduję o scaleniu.
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P2 | ui | web/src/features/ingredients/IngredientPage.tsx:212 | heuristic 4 | On an unused ingredient "Zmień nazwę" (a Link with the outline button style) shows no border, unlike the outlined Button on a used ingredient; the new baselines lock it in. | deferred: #13 |
+| R5-2 | P3 | ui | web/e2e/__screenshots__/raw-material.spec.ts/price-changed-light.png | heuristic 2 | The fixed test clock (2026-01-15) is earlier than the seed dates, so screenshots show a change older than the initial load and a verification date before its source. | deferred: #13 |
+
+Verdict: pass with remarks
