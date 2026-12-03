@@ -13,7 +13,7 @@ import {
 } from "@/domain/ingredient";
 import { nextCode, type RawMaterial, RawMaterialInputSchema, summaryOfRawMaterial } from "@/domain/raw-material";
 import { scenarioResponse } from "../scenario";
-import { resetStore, store, usageOf } from "../store";
+import { store, usageOf } from "../store";
 import { authorise, changeBy, invalid, notFound, parse, refused } from "./http";
 
 // The raw material catalogue and the ingredient dictionary of the prototype (FR-02, FR-03, FR-04,
@@ -21,10 +21,6 @@ import { authorise, changeBy, invalid, notFound, parse, refused } from "./http";
 // would (./http.ts). Data lives in the mock store (../store.ts) until a reload; where a raw
 // material is used comes from the formula lines (specs/014-formula-editor research.md R4).
 
-/** Resets the whole mock store (the catalogue and the formulas share it). */
-export function resetCatalogue(): void {
-  resetStore();
-}
 
 const rawMaterialsOf = (ingredientId: string) => store.rawMaterials.filter((r) => r.composition.some((c) => c.ingredientId === ingredientId));
 

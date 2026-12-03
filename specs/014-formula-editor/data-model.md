@@ -17,7 +17,10 @@ Creating answers the new formula: one version `{ version: 1, state: "draft", aut
 creator, createdAt: today, changedAt: today, approver: null, approvedAt: null, … }` and the
 composition below with three empty phases.
 
-## Composition (`domain/composition.ts`)
+## Formula composition (`domain/composition.ts`)
+
+The glossary's "formula composition" (the phases and lines of one version); `Composition` in the
+code is short for it and never means a raw material's composition.
 
 | Field | Type | Rule |
 |---|---|---|

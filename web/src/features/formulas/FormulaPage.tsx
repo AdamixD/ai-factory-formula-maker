@@ -97,16 +97,16 @@ export function FormulaPage() {
       {load.status === "failed" ? (
         <ErrorState description="Nie udało się wczytać receptury." onRetry={retry} />
       ) : (
-      <PageSections>
-        {withWork ? (
-          <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w z sumą liczoną na bieżąco.">
-            {formula ? <Composition formula={formula} user={user} /> : <LoadingState rows={6} label="Wczytywanie składu" />}
+        <PageSections>
+          {withWork ? (
+            <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w z sumą liczoną na bieżąco.">
+              {formula ? <Composition formula={formula} user={user} /> : <LoadingState rows={6} label="Wczytywanie składu" />}
+            </PageSection>
+          ) : null}
+          <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">
+            {formula ? <Versions formula={formula} /> : <LoadingState rows={3} label="Wczytywanie receptury" />}
           </PageSection>
-        ) : null}
-        <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">
-          {formula ? <Versions formula={formula} /> : <LoadingState rows={3} label="Wczytywanie receptury" />}
-        </PageSection>
-      </PageSections>
+        </PageSections>
       )}
     </PageContainer>
   );

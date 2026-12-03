@@ -1,13 +1,16 @@
 import { SearchIcon } from "lucide-react";
-import { type Ref, useId, useMemo, useState } from "react";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { type Ref, useMemo, useState } from "react";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Spinner } from "@/components/ui/spinner";
+import { FieldMessage } from "./FieldMessage";
 
 // The raw material of a line, picked by searching its code, trade name or INCI (FR-08, FR-04): a
 // search field over the matching raw materials as one radio group. The catalogue has no combobox
-// yet (requested from ai-factory-core; specs/014-formula-editor research R7).
+// yet (requested from ai-factory-core; specs/014-formula-editor research R7). An error marks the
+// label and the message only, not the options (they are choices, not the problem).
 
 export interface PickableRawMaterial {
   code: string;
@@ -22,57 +25,62 @@ const matches = (rawMaterial: PickableRawMaterial, query: string) => {
 };
 
 export function RawMaterialPicker({
+  id,
   rawMaterials,
+  loading,
   value,
   onChange,
   error,
   searchRef,
 }: {
-  /** The raw materials that may be picked (active ones, plus the line's own). */
+  /** The id of the search field (the error summary focuses it). */
+  id: string;
+  /** The raw materials that may be picked (active ones, plus the edited line's own). */
   rawMaterials: PickableRawMaterial[];
+  loading?: boolean;
   value: string;
   onChange: (code: string) => void;
   error?: string;
   /** The search field, for the dialog's initial focus. */
   searchRef?: Ref<HTMLInputElement>;
 }) {
-  const id = useId();
   const [query, setQuery] = useState("");
   const shown = useMemo(() => rawMaterials.filter((r) => matches(r, query) || r.code === value), [rawMaterials, query, value]);
   return (
-    <Field data-invalid={error ? true : undefined}>
-      <FieldLabel id={`${id}-label`} htmlFor={`${id}-search`}>
+    <Field>
+      <FieldLabel id={`${id}-label`} htmlFor={id} className={error ? "text-destructive" : undefined}>
         Surowiec
       </FieldLabel>
-      <FieldDescription id={`${id}-hint`}>Szukaj po kodzie, nazwie handlowej lub INCI, np. „S-002” albo „glycerin”. Lista zawiera tylko surowce aktywne.</FieldDescription>
-      {error ? (
-        <FieldError id={`${id}-error`} role={undefined}>
-          <span className="sr-only">Błąd: </span>
-          {error}
-        </FieldError>
-      ) : null}
+      {/* U+2011 keeps the example code on one line. */}
+      <FieldDescription id={`${id}-hint`}>Szukaj po kodzie, nazwie handlowej lub INCI, np. „S‑002” albo „glycerin”. Lista zawiera tylko surowce aktywne.</FieldDescription>
+      <FieldMessage id={`${id}-error`} error={error} />
       <InputGroup className="max-w-sm">
         <InputGroupAddon>
           <SearchIcon aria-hidden />
         </InputGroupAddon>
         <InputGroupInput
-          id={`${id}-search`}
+          id={id}
           ref={searchRef}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-describedby={`${id}-hint`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
           aria-controls={`${id}-list`}
         />
       </InputGroup>
       <ScrollArea className="h-56 rounded-md border">
-        {shown.length === 0 ? (
+        {loading ? (
+          <p role="status" className="flex items-center gap-2 p-3 text-muted-foreground">
+            <Spinner aria-hidden />
+            Wczytywanie surowców
+          </p>
+        ) : shown.length === 0 ? (
           <p className="p-3 text-muted-foreground">Żaden aktywny surowiec nie pasuje do „{query.trim()}”.</p>
         ) : (
           <RadioGroup
             id={`${id}-list`}
             aria-labelledby={`${id}-label`}
-            aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
             value={value}
             onValueChange={(code) => onChange(String(code))}
@@ -83,7 +91,7 @@ export function RawMaterialPicker({
                 <RadioGroupItem value={rawMaterial.code} id={`${id}-${rawMaterial.code}`} />
                 <FieldLabel htmlFor={`${id}-${rawMaterial.code}`} className="grid gap-0 font-normal">
                   <span>
-                    <span className="font-medium">{rawMaterial.code}</span> {rawMaterial.tradeName}
+                    <span className="font-mono font-medium">{rawMaterial.code}</span> {rawMaterial.tradeName}
                   </span>
                   <span className="text-muted-foreground">
                     {rawMaterial.inci} · {rawMaterial.function}

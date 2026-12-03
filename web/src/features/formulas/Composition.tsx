@@ -7,7 +7,7 @@ import { useUrlState } from "@/components/blocks/navigation";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { inactiveRawMaterials, type LineInput, nextLetter, type Phase, shareOf, totalOf } from "@/domain/composition";
@@ -15,7 +15,7 @@ import type { Formula, FormulaVersion } from "@/domain/formula";
 import { can, type User } from "@/domain/user";
 import { type CompositionActions, CompositionTable } from "./CompositionTable";
 import { VERSION_STATE } from "./labels";
-import { type FieldErrors, LineDialog, type LineDialogMode } from "./LineDialog";
+import { type FieldErrors, LineDialog, type LineDialogMode, type RawMaterialChoice } from "./LineDialog";
 import { PhaseDialog } from "./PhaseDialog";
 import type { PickableRawMaterial } from "./RawMaterialPicker";
 import { formulaSearch } from "./search";
@@ -46,7 +46,9 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
   const { load, retry, apply } = useComposition(formula.number, versionNumber);
   const editable = mayEdit(user, chosen);
 
-  const [rawMaterials, setRawMaterials] = useState<PickableRawMaterial[]>([]);
+  // The active raw materials for the line dialog, loaded for the author (a failure offers a retry).
+  const [catalogueAttempt, setCatalogueAttempt] = useState(0);
+  const [catalogue, setCatalogue] = useState<{ attempt: number; rawMaterials: PickableRawMaterial[] | null } | null>(null);
   const [lineMode, setLineMode] = useState<LineDialogMode | null>(null);
   const [phaseToDescribe, setPhaseToDescribe] = useState<Phase | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -55,13 +57,20 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
     if (!editable) return;
     let live = true;
     listRawMaterials().then(
-      (rows) => live && setRawMaterials(rows.filter((r) => r.active)),
-      () => live && setRawMaterials([]),
+      (rows) => live && setCatalogue({ attempt: catalogueAttempt, rawMaterials: rows.filter((r) => r.active) }),
+      () => live && setCatalogue({ attempt: catalogueAttempt, rawMaterials: null }),
     );
     return () => {
       live = false;
     };
-  }, [editable]);
+  }, [editable, catalogueAttempt]);
+
+  const choice: RawMaterialChoice =
+    catalogue?.attempt !== catalogueAttempt
+      ? { status: "loading" }
+      : catalogue.rawMaterials
+        ? { status: "ready", rawMaterials: catalogue.rawMaterials }
+        : { status: "failed", retry: () => setCatalogueAttempt((n) => n + 1) };
 
   const composition = load.status === "ready" ? load.composition : null;
   const total = useMemo(() => (composition ? totalOf(composition) : null), [composition]);
@@ -91,7 +100,11 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
             setRefusal(null);
             setLineMode({ kind: "edit", phase, line, computedShare: shareOf(line, total) });
           },
-          moveLine: (line, direction) => void run(() => moveLine(number, version, line.id, direction)),
+          moveLine: async (line, direction) => {
+            if (await run(() => moveLine(number, version, line.id, direction))) {
+              toast.add({ title: `Przesunięto ${line.rawMaterial.code} ${line.rawMaterial.tradeName} ${direction === "up" ? "w górę" : "w dół"}`, type: "success" });
+            }
+          },
           removeLine: async (line, phase) => {
             if (await run(() => removeLine(number, version, line.id))) {
               toast.add({ title: `Usunięto ${line.rawMaterial.code} ${line.rawMaterial.tradeName} z fazy ${phase.letter}`, type: "success" });
@@ -119,7 +132,12 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
         return true;
       },
     }).catch(() => false);
-    if (saved) setLineMode(null);
+    if (saved) {
+      setLineMode(null);
+      const rawMaterial = (choice.status === "ready" ? choice.rawMaterials : []).find((r) => r.code === input.rawMaterialCode) ?? (mode.kind === "edit" ? mode.line.rawMaterial : undefined);
+      const name = `${input.rawMaterialCode} ${rawMaterial?.tradeName ?? ""}`.trim();
+      toast.add({ title: mode.kind === "add" ? `Dodano ${name} do fazy ${input.phase}` : `Zapisano ${name}`, type: "success" });
+    }
     return refused;
   }
 
@@ -127,44 +145,45 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
     if (!composition) return;
     const letter = nextLetter(composition.phases);
     if (!letter) return;
-    if (await run(() => addPhase(number, version))) setPhaseToDescribe({ letter, description: "", lines: [] });
+    if (await run(() => addPhase(number, version))) {
+      toast.add({ title: `Dodano fazę ${letter}`, type: "success" });
+      setPhaseToDescribe({ letter, description: "", lines: [] });
+    }
   }
 
   const next = composition ? nextLetter(composition.phases) : null;
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <Field className="max-w-sm">
-          <FieldLabel htmlFor={`${id}-version`}>Wersja</FieldLabel>
-          <Select
-            items={formula.versions.map((v) => ({ value: String(v.version), label: versionLabel(v) }))}
-            value={versionNumber === null ? null : String(versionNumber)}
-            onValueChange={(value) => {
-              setRefusal(null);
-              setSearch({ version: Number(value) });
-            }}
-          >
-            <SelectTrigger id={`${id}-version`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {formula.versions.map((v) => (
-                <SelectItem key={v.version} value={String(v.version)}>
-                  {versionLabel(v)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <p className="text-muted-foreground">
+      <Field className="max-w-sm">
+        <FieldLabel htmlFor={`${id}-version`}>Wersja</FieldLabel>
+        <Select
+          items={formula.versions.map((v) => ({ value: String(v.version), label: versionLabel(v) }))}
+          value={versionNumber === null ? null : String(versionNumber)}
+          onValueChange={(value) => {
+            setRefusal(null);
+            setSearch({ version: Number(value) });
+          }}
+        >
+          <SelectTrigger id={`${id}-version`} className="w-full" aria-describedby={`${id}-version-hint`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {formula.versions.map((v) => (
+              <SelectItem key={v.version} value={String(v.version)}>
+                {versionLabel(v)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FieldDescription id={`${id}-version-hint`}>
           {editable
             ? "Zmiany zapisują się od razu."
             : chosen?.state === "draft"
               ? `Wersję roboczą zmienia tylko jej autor (${chosen.author.name}).`
               : "Ta wersja jest tylko do odczytu."}
-        </p>
-      </div>
+        </FieldDescription>
+      </Field>
       {load.status === "failed" ? (
         <ErrorState description="Nie udało się wczytać składu." onRetry={retry} />
       ) : !composition || !total ? (
@@ -198,10 +217,15 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
               </Button>
             </div>
           ) : null}
-          <LineDialog mode={lineMode} phases={composition.phases} rawMaterials={rawMaterials} onSave={saveLine} onClose={() => setLineMode(null)} />
+          <LineDialog mode={lineMode} phases={composition.phases} choice={choice} onSave={saveLine} onClose={() => setLineMode(null)} />
           <PhaseDialog
             phase={phaseToDescribe}
-            onSave={(description) => (phaseToDescribe ? run(() => describePhase(number, version, phaseToDescribe.letter, description)) : Promise.resolve(false))}
+            onSave={async (description) => {
+              if (!phaseToDescribe) return false;
+              const saved = await run(() => describePhase(number, version, phaseToDescribe.letter, description));
+              if (saved) toast.add({ title: `Zapisano opis fazy ${phaseToDescribe.letter}`, type: "success" });
+              return saved;
+            }}
             onClose={() => setPhaseToDescribe(null)}
           />
         </>

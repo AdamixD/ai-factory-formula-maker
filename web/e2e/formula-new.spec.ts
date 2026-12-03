@@ -1,5 +1,5 @@
 import { useScenario } from "./scenario";
-import { signedInAs } from "./session";
+import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 
 // US-03 (#14) US3 (FR-06, BR-12): a technologist creates a formula and lands on its draft v1 with
@@ -38,4 +38,14 @@ test("the empty formula list offers to create the first formula", async ({ page 
   await expect(page.getByText("Nie ma jeszcze receptur")).toBeVisible();
   await expect(page.getByRole("link", { name: "Nowa receptura" })).toHaveCount(2);
   await checkState(page, "empty list with the create action");
+});
+
+test("roles without the right see no create action and no form", async ({ page }) => {
+  await signedInAs(page, PEOPLE.head);
+  await page.goto("/formulas");
+  await expect(page.getByRole("table", { name: "Receptury" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Nowa receptura" })).toHaveCount(0);
+  await page.goto("/formulas/new");
+  await expect(page.getByText("Brak dostępu")).toBeVisible();
+  await checkState(page, "new formula, no access");
 });

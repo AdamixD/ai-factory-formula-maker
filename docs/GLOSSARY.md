@@ -18,6 +18,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | draft | A formula version its author can still edit. | – |
 | effective limit | The lower of an ingredient's legal and internal limit for a product type; the one the check applies. | – |
 | formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | receptura (SRC-01@v1), receptura (SRC-02@v1), recipe (SRC-04@v1) |
+| formula composition | The phases of one formula version with their formula lines and shares, shown as "Skład"; not to be confused with the composition of a raw material. | – |
 | formula line | One raw material in one phase of a formula version, with its share. | składnik (SRC-01@v1) |
 | formula number | The identifier a technologist gives a formula, such as KN-07; unique and never changed. | numer receptury (SRC-02@v1) |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | karta receptury (SRC-01@v1), karta receptury (SRC-02@v1) |

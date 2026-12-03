@@ -189,6 +189,22 @@ describe("composition mock", () => {
     expect((await refusal(addPhase("TN-03", 1))).status).toBe(409);
   });
 
+  it("moves a line down and refuses to move the last one down", async () => {
+    await signIn("u-tomasz-wrobel");
+    const [first, second] = linesOf(await getComposition("KN-07", 3), "B");
+    const c = await moveLine("KN-07", 3, first!.id, "down");
+    expect(codesOf(c, "B").slice(0, 2)).toEqual([second!.rawMaterial.code, first!.rawMaterial.code]);
+    expect((await refusal(moveLine("KN-07", 3, linesOf(c, "B").at(-1)!.id, "down"))).status).toBe(409);
+  });
+
+  it("refuses to remove the only phase", async () => {
+    await signIn("u-kamil-duda");
+    await createFormula({ number: "TS-1", name: "Test", productType: "leave-on" });
+    await removePhase("TS-1", 1, "B");
+    await removePhase("TS-1", 1, "C");
+    expect(await refusal(removePhase("TS-1", 1, "A"))).toMatchObject({ status: 409, message: "Receptura musi mieć co najmniej jedną fazę." });
+  });
+
   it("derives where a raw material is used from the lines", async () => {
     await signIn("u-tomasz-wrobel");
     const c = await getComposition("KN-07", 3);

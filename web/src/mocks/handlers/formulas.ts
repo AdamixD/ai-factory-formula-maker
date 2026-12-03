@@ -4,7 +4,7 @@ import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, Phas
 import { type Formula, FormulaInputSchema, summaryOf, visibleVersions } from "@/domain/formula";
 import { can } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
-import { compositionOf, keyOf, nextLineId, resetStore, type StoredPhase, store } from "../store";
+import { compositionOf, keyOf, nextLineId, type StoredPhase, store } from "../store";
 import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
 import { sessionUser, unauthorised } from "./session";
 
@@ -13,10 +13,6 @@ import { sessionUser, unauthorised } from "./session";
 // would: marketing receives only formulas with an approved version, without the work in progress,
 // its authors or any composition. Every change of a composition answers the whole composition.
 
-/** Resets the whole mock store (the formulas and the catalogue share it). */
-export function resetFormulas(): void {
-  resetStore();
-}
 
 const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
 

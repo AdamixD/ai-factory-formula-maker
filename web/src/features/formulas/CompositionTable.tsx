@@ -71,7 +71,9 @@ function LineRow({ line, phase, index, total, actions }: { line: Line; phase: Ph
       <TableCell>
         <span className="grid">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{name}</span>
+            <span>
+              <span className="font-mono font-medium">{line.rawMaterial.code}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
+            </span>
             {line.rawMaterial.active ? null : <StatusBadge label="Nieaktywny" tone="warning" />}
           </span>
           <span className="text-muted-foreground">{line.rawMaterial.function}</span>

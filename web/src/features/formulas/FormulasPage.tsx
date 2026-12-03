@@ -33,9 +33,10 @@ const FILTERS: Record<"withWork" | "approvedOnly", Record<Filter, DataTableFilte
   approvedOnly: { current, productType } as Record<Filter, DataTableFilter>,
 };
 
-function NewFormula() {
+/** The page's primary action; the empty list repeats it as a secondary one (UX-ACT-01). */
+function NewFormula({ variant = "default" }: { variant?: "default" | "outline" }) {
   return (
-    <ButtonLink to="/formulas/new">
+    <ButtonLink to="/formulas/new" variant={variant}>
       <PlusIcon data-icon="inline-start" aria-hidden />
       Nowa receptura
     </ButtonLink>
@@ -100,7 +101,7 @@ export function FormulasPage() {
             description={
               withWork ? "Receptury utworzone przez technologów pojawią się tutaj." : "Receptury pojawią się tutaj, gdy zostaną zatwierdzone."
             }
-            action={mayCreate ? <NewFormula /> : undefined}
+            action={mayCreate ? <NewFormula variant="outline" /> : undefined}
           />
         }
       />

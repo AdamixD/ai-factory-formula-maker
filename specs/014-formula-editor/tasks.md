@@ -69,8 +69,8 @@ description: "Tasks of 014 formula editor"
 
 - [X] T018 [US3] `src/features/formulas/NewFormulaPage.tsx` (`FormPage` with number and hint "Np. KN-08", name, product type `FormRadioGroup`; the domain's `FormulaInputSchema`; 409 at the number; on success navigate to the formula and a toast) and the route `/formulas/new` with `RequireRight right="formulas.edit"` in `src/app/routes.tsx` (before `$number`)
 - [X] T019 [US3] "Nowa receptura" as the primary action of `src/features/formulas/FormulasPage.tsx` and in its empty state, for `formulas.edit` only (#9 R4-2)
-- [X] T020 [US3] Feature tests in `src/features/formulas/NewFormulaPage.test.tsx` and `FormulasPage.test.tsx` (action per role, errors, duplicate, success opens the formula)
-- [X] T021 [US3] End-to-end `e2e/formula-new.spec.ts` with `checkState` on: empty form errors, duplicate number, the new formula's page; update `e2e/formulas.spec.ts` for the action and the empty state
+- [X] T020 [US3] Feature tests in `src/features/formulas/NewFormulaPage.test.tsx` (the list's action per role and on the empty list, errors, duplicate, success opens the formula, no access)
+- [X] T021 [US3] End-to-end `e2e/formula-new.spec.ts` with `checkState` on: empty form errors, duplicate number, the new formula's page, the empty list with the action, no access for other roles
 
 ---
 
@@ -92,8 +92,8 @@ description: "Tasks of 014 formula editor"
 **Independent Test**: spec.md US-5.
 
 - [X] T024 [US5] Read-only rendering for non-authors and non-draft versions, no section for marketing, the "Nieaktywny" badge on lines and the `Alert` naming inactive raw materials on a draft in `Composition.tsx`/`CompositionTable.tsx`
-- [X] T025 [US5] Feature tests per role in `src/features/formulas/FormulaPage.test.tsx` (author, other technologist, regulatory, marketing; approved version read-only; inactive warning)
-- [X] T026 [US5] End-to-end story 5 in `e2e/formula-editor.spec.ts` and `e2e/formula.spec.ts` with `checkState` on: read-only composition (regulatory), another version chosen, inactive warning, composition loading and error
+- [X] T025 [US5] Feature tests per role in `src/features/formulas/Composition.test.tsx` (author, senior technologist on another's draft, regulatory, marketing; approved version read-only; inactive warning)
+- [X] T026 [US5] End-to-end story 5 in `e2e/formula-editor.spec.ts` with `checkState` on: read-only composition (regulatory), another version chosen, inactive warning and its removal, composition loading and error
 
 ---
 

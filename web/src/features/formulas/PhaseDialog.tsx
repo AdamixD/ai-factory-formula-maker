@@ -1,13 +1,15 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { type Phase, PhaseInputSchema } from "@/domain/composition";
+import { FieldMessage } from "./FieldMessage";
 
 // The description of a phase (US-03 US4; FR-07): "wodna", "olejowa", "zimna – konserwant". A new
-// phase D or E opens this dialog right after it is added, with an empty description.
+// phase D or E opens this dialog right after it is added, with an empty description. A dialog with
+// a change does not close on a click outside it (UX-FORM-10).
 
 export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; onSave: (description: string) => Promise<boolean>; onClose: () => void }) {
   const id = useId();
@@ -39,7 +41,7 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
   }
 
   return (
-    <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+    <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : onClose())} disablePointerDismissal={description !== (phase?.description ?? "")}>
       {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
       <DialogContent className="sm:max-w-md" showCloseButton={false} initialFocus={inputRef}>
         <form onSubmit={submit} noValidate className="grid gap-6">
@@ -50,11 +52,7 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
           <Field data-invalid={error ? true : undefined}>
             <FieldLabel htmlFor={`${id}-description`}>Opis</FieldLabel>
             <FieldDescription id={`${id}-hint`}>Np. wodna, olejowa, zimna – konserwant. Najwyżej 60 znaków.</FieldDescription>
-            {error ? (
-              <FieldError id={`${id}-error`} role={undefined}>
-                {error}
-              </FieldError>
-            ) : null}
+            <FieldMessage id={`${id}-error`} error={error} />
             <Input
               id={`${id}-description`}
               ref={inputRef}

@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { setRawMaterialActive } from "@/api/raw-materials";
 import { signIn } from "@/api/session";
+import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
 // "Skład" of a formula's page (US-03 US1, US2, US4, US5; FR-04, FR-07, FR-08, FR-09).
@@ -15,7 +17,9 @@ async function openKn07(as = "u-tomasz-wrobel") {
 }
 
 const total = () => screen.getByRole("status", { name: "Suma składu" });
-const rowOf = (table: HTMLElement, text: string) => within(table).getAllByRole("row").find((row) => row.textContent?.includes(text));
+// Rows count even while a closing modal dialog still hides the page from accessibility queries.
+const rowsOf = (table: HTMLElement) => within(table).getAllByRole("row", { hidden: true });
+const rowOf = (table: HTMLElement, text: string) => rowsOf(table).find((row) => row.textContent?.includes(text));
 
 async function menu(u: ReturnType<typeof userEvent.setup>, label: string, item: string) {
   await u.click(screen.getByRole("button", { name: label }));
@@ -53,18 +57,17 @@ describe("composition and total (US1)", () => {
     await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
     const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
-    expect(within(dialog).getByText("Wybierz surowiec z listy")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Wybierz surowiec z listy")).toHaveLength(2);
     await u.type(within(dialog).getByRole("searchbox"), "panth");
     await u.click(within(dialog).getByRole("radio", { name: /S-017 D-Pantenol 75 L/ }));
     await u.type(within(dialog).getByLabelText("Udział % w/w"), "0,1234");
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
-    expect(within(dialog).getByText("Najwyżej 3 miejsca po przecinku")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Najwyżej 3 miejsca po przecinku")).toHaveLength(2);
     await u.clear(within(dialog).getByLabelText("Udział % w/w"));
     await u.type(within(dialog).getByLabelText("Udział % w/w"), "0.5");
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    const rows = within(table).getAllByRole("row");
-    expect(rows.at(-1)).toHaveTextContent("S-017 D-Pantenol 75 L");
+    await waitFor(() => expect(rowsOf(table).at(-1)).toHaveTextContent("S-017 D-Pantenol 75 L"));
+    expect(await screen.findByText("Dodano S-017 D-Pantenol 75 L do fazy C")).toBeInTheDocument();
     expect(total()).toHaveTextContent("100,480 %");
     expect(total()).toHaveTextContent("Nadmiar 0,480 %");
   });
@@ -78,7 +81,7 @@ describe("composition and total (US1)", () => {
     await u.click(within(dialog).getByRole("radio", { name: /S-002 Gliceryna/ }));
     await u.type(within(dialog).getByLabelText("Udział % w/w"), "1");
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
-    expect(await within(dialog).findByText("Surowiec S-002 jest już w fazie A. Zmień udział w istniejącej linii.")).toBeInTheDocument();
+    expect(await within(dialog).findAllByText("Surowiec S-002 jest już w fazie A. Zmień udział w istniejącej linii.")).toHaveLength(2);
   });
 
   it("moves a line within its phase and removes one with a toast", async () => {
@@ -86,7 +89,7 @@ describe("composition and total (US1)", () => {
     const table = await openKn07();
     await menu(u, "Akcje: S-012 Sensiva SC 50 w fazie C", "Przesuń w górę");
     await waitFor(() => {
-      const codes = within(table).getAllByRole("row").map((row) => row.textContent?.match(/S-0\d\d/)?.[0]);
+      const codes = rowsOf(table).map((row) => row.textContent?.match(/S-0\d\d/)?.[0]);
       expect(codes.indexOf("S-012")).toBeLessThan(codes.indexOf("S-011"));
     });
     await u.click(screen.getByRole("button", { name: "Akcje: S-012 Sensiva SC 50 w fazie C" }));
@@ -97,12 +100,66 @@ describe("composition and total (US1)", () => {
   });
 });
 
+describe("failures and moves (US1)", () => {
+  it("reports a failed change by toast and leaves the composition as it was", async () => {
+    server.use(http.post("/api/formulas/:number/versions/:version/composition/lines/:id/move", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    const u = user();
+    const table = await openKn07();
+    await menu(u, "Akcje: S-012 Sensiva SC 50 w fazie C", "Przesuń w górę");
+    expect(await screen.findByText("Nie udało się zapisać zmiany")).toBeInTheDocument();
+    const codes = rowsOf(table).map((row) => row.textContent?.match(/S-0\d\d/)?.[0]);
+    expect(codes.indexOf("S-011")).toBeLessThan(codes.indexOf("S-012"));
+    expect(total()).toHaveTextContent("99,980 %");
+  });
+
+  it("moves a line down, reports it, and offers no move down for the last line", async () => {
+    const u = user();
+    const table = await openKn07();
+    await menu(u, "Akcje: S-014 Kompozycja Fresh Linen 22 w fazie C", "Przesuń w dół");
+    expect(await screen.findByText("Przesunięto S-014 Kompozycja Fresh Linen 22 w dół")).toBeInTheDocument();
+    const rows = rowsOf(table);
+    expect(rows.at(-1)).toHaveTextContent("S-014");
+    await u.click(screen.getByRole("button", { name: "Akcje: S-014 Kompozycja Fresh Linen 22 w fazie C" }));
+    expect(await screen.findByRole("menuitem", { name: "Przesuń w górę" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Przesuń w dół" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer an inactive raw material in the add dialog (FR-04)", async () => {
+    await signIn("u-anna-kowal");
+    await setRawMaterialActive("S-017", false);
+    const u = user();
+    await openKn07();
+    await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
+    const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+    await u.type(within(dialog).getByRole("searchbox"), "S-017");
+    expect(within(dialog).queryByRole("radio", { name: /S-017/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Żaden aktywny surowiec nie pasuje do „S-017”.")).toBeInTheDocument();
+  });
+
+  it("offers a retry when the raw material catalogue does not load", async () => {
+    let calls = 0;
+    server.use(
+      http.get("/api/raw-materials", () => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.json({ message: "down" }, { status: 503 }) : undefined;
+      }),
+    );
+    const u = user();
+    await openKn07();
+    await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
+    const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+    expect(await within(dialog).findByText("Nie udało się wczytać katalogu surowców.")).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: "Spróbuj ponownie" }));
+    expect(await within(dialog).findByRole("radio", { name: /S-017/ })).toBeInTheDocument();
+  });
+});
+
 describe("water q.s. (US2)", () => {
   it("marks the water line q.s., follows other changes and shows an overflow", async () => {
     const u = user();
     const table = await openKn07();
     await menu(u, "Akcje: S-001 Woda demineralizowana w fazie A", "Zmień");
-    let dialog = await screen.findByRole("dialog");
+    let dialog = await screen.findByRole("dialog", { name: "Zmień S-001 Woda demineralizowana" });
     await u.click(within(dialog).getByRole("checkbox", { name: /q\.s\./ }));
     expect(within(dialog).queryByLabelText("Udział % w/w")).not.toBeInTheDocument();
     await u.click(within(dialog).getByRole("button", { name: "Zapisz linię" }));
@@ -110,7 +167,7 @@ describe("water q.s. (US2)", () => {
     expect(total()).toHaveTextContent("100,000 %");
 
     await menu(u, "Akcje: S-006 MCT Oil w fazie B", "Zmień");
-    dialog = await screen.findByRole("dialog");
+    dialog = await screen.findByRole("dialog", { name: "Zmień S-006 MCT Oil" });
     await u.clear(within(dialog).getByLabelText("Udział % w/w"));
     await u.type(within(dialog).getByLabelText("Udział % w/w"), "81");
     await u.click(within(dialog).getByRole("button", { name: "Zapisz linię" }));
@@ -118,18 +175,34 @@ describe("water q.s. (US2)", () => {
     expect(rowOf(table, "S-001")).toHaveTextContent("–");
   });
 
+  it("unmarks q.s.: the share field takes the computed share and the share stays typed", async () => {
+    const u = user();
+    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1" });
+    await menu(u, "Akcje: S-001 Woda demineralizowana w fazie A", "Zmień");
+    const dialog = await screen.findByRole("dialog", { name: "Zmień S-001 Woda demineralizowana" });
+    await u.click(within(dialog).getByRole("checkbox", { name: /q\.s\./ }));
+    expect(within(dialog).getByLabelText("Udział % w/w")).toHaveValue("92,9");
+    await u.clear(within(dialog).getByLabelText("Udział % w/w"));
+    await u.type(within(dialog).getByLabelText("Udział % w/w"), "92");
+    await u.click(within(dialog).getByRole("button", { name: "Zapisz linię" }));
+    await waitFor(() => expect(rowOf(table, "S-001")).toHaveTextContent("92,000"));
+    expect(rowOf(table, "S-001")).not.toHaveTextContent("q.s.");
+    expect(total()).toHaveTextContent("Brakuje 0,900 %");
+  });
+
   it("offers q.s. only for water and refuses a second q.s. line", async () => {
     const u = user();
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
     await screen.findByRole("table", { name: "Skład receptury TN-03 v1" });
     await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
     await u.click(within(dialog).getByRole("radio", { name: /S-002 Gliceryna/ }));
     expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
     await u.click(within(dialog).getByRole("radio", { name: /S-001 Woda/ }));
     await u.click(within(dialog).getByRole("checkbox", { name: /q\.s\./ }));
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
-    expect(await within(dialog).findByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toBeInTheDocument();
+    expect(await within(dialog).findAllByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveLength(2);
   });
 });
 
@@ -151,7 +224,33 @@ describe("phases (US4)", () => {
   });
 });
 
+describe("the only phase (US4)", () => {
+  it("offers no removal of the only phase", async () => {
+    const u = user();
+    renderApp("/formulas/new", { as: "u-kamil-duda" });
+    await u.type(await screen.findByLabelText("Numer receptury"), "TS-1");
+    await u.type(screen.getByLabelText("Nazwa"), "Test");
+    await u.click(screen.getByRole("radio", { name: /leave-on/ }));
+    await u.click(screen.getByRole("button", { name: "Utwórz recepturę" }));
+    await screen.findByRole("table", { name: "Skład receptury TS-1 v1" });
+    for (const letter of ["B", "C"]) {
+      await menu(u, `Akcje: faza ${letter}`, "Usuń fazę");
+      await waitFor(() => expect(screen.queryByRole("button", { name: `Akcje: faza ${letter}` })).not.toBeInTheDocument());
+    }
+    await u.click(screen.getByRole("button", { name: "Akcje: faza A" }));
+    expect(await screen.findByRole("menuitem", { name: "Zmień opis" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Usuń fazę" })).not.toBeInTheDocument();
+  });
+});
+
 describe("read-only and inactive raw materials (US5)", () => {
+  it("shows another technologist's draft without actions to a senior technologist", async () => {
+    await openKn07("u-anna-kowal");
+    expect(screen.queryByRole("button", { name: /Akcje:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Dodaj surowiec/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Wersję roboczą zmienia tylko jej autor (Tomasz Wróbel).")).toBeInTheDocument();
+  });
+
   it("shows another person's draft without actions and lets them choose another version", async () => {
     const u = user();
     await openKn07("u-ewa-lis");
