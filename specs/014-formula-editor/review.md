@@ -44,20 +44,39 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P0 | ui | web/src/features/formulas/FieldMessage.tsx:31 | UX-FORM-02 | The dialogs' error summary is titled "Popraw 1 błąd" / "Popraw błędy: n"; the form-page block (and UX-FORM-02) title it "Wystąpił problem". | open |
-| R2-2 | P0 | ui | web/src/features/formulas/PhaseDialog.tsx:34 | UX-FORM-02 | A failed submit of the phase dialog shows no error summary and leaves the focus where it was. | open |
-| R2-3 | P0 | ui | web/src/features/formulas/RawMaterialPicker.tsx:74 | UX-STATE-03 | The raw material list loads with a spinner and text instead of skeletons in the shape of the content. | open |
-| R2-4 | P1 | standards | web/src/features/formulas/LineDialog.tsx:114 | UX-FORM-02 | The error summary is untested: its title, the focus moving to it and its links focusing their fields. | open |
-| R2-5 | P1 | standards | web/src/features/formulas/LineDialog.tsx:129 | UX-FORM-10 | That a dialog with changes does not close on an outside click is untested. | open |
-| R2-6 | P1 | standards | web/src/features/formulas/Composition.tsx:139 | UX-FEED-01 | The toasts after changing a line, adding a phase and describing a phase are never asserted. | open |
-| R2-7 | P1 | spec | web/src/features/formulas/LineDialog.tsx:208 | AC US2/6 | Unmarking q.s. on overflow (the share field stays empty) is untested. | open |
-| R2-8 | P1 | ui | web/e2e/__screenshots__ | AC US1/1, AC US3/6 | No baselines for formula-editor.spec.ts and formula-new.spec.ts; formula-list-empty and kn-07-details baselines are stale. | open |
-| R2-9 | P2 | standards | web/src/features/formulas/LineDialog.tsx:52 | – | `validate` restates the "share required unless q.s." rule instead of using the domain's `LineInputSchema`. | open |
-| R2-10 | P2 | spec | specs/014-formula-editor/plan.md:84 | II | plan.md, tasks.md (T005) and research.md still say both reset calls remain; the plan's tree lacks FieldMessage.tsx. | open |
-| R2-11 | P2 | ui | web/src/features/formulas/LineDialog.tsx:129 | UX-FORM-10 | Escape and "Anuluj" still close a dialog with changes and drop them without asking. | open |
-| R2-12 | P2 | ui | web/src/features/formulas/RawMaterialPicker.tsx:79 | UX-STATE-04 | After a failed catalogue load the list says "Żaden aktywny surowiec nie pasuje do „”", as if a search had no matches. | open |
-| R2-13 | P2 | ui | web/src/features/formulas/LineDialog.tsx:165 | FR-013 | The loading and failed states of the raw material list have no end-to-end state. | open |
-| R2-14 | P2 | ui | web/e2e/formula-editor.spec.ts:81 | – | Toasts cover the subject of "q.s. overflow" (the total's message) and "inactive raw material warning" (the S-012 row). | open |
-| R2-15 | P3 | standards | web/src/mocks/handlers/catalogue.ts:24 | – | Two blank lines left where the reset wrappers were removed (also formulas.ts:16). | open |
+| R2-1 | P0 | ui | web/src/features/formulas/FieldMessage.tsx:31 | UX-FORM-02 | The dialogs' error summary is titled "Popraw 1 błąd" / "Popraw błędy: n"; the form-page block (and UX-FORM-02) title it "Wystąpił problem". | fixed in `4548f48` |
+| R2-2 | P0 | ui | web/src/features/formulas/PhaseDialog.tsx:34 | UX-FORM-02 | A failed submit of the phase dialog shows no error summary and leaves the focus where it was. | fixed in `4548f48` |
+| R2-3 | P0 | ui | web/src/features/formulas/RawMaterialPicker.tsx:74 | UX-STATE-03 | The raw material list loads with a spinner and text instead of skeletons in the shape of the content. | fixed in `4548f48` |
+| R2-4 | P1 | standards | web/src/features/formulas/LineDialog.tsx:114 | UX-FORM-02 | The error summary is untested: its title, the focus moving to it and its links focusing their fields. | fixed in `4548f48` |
+| R2-5 | P1 | standards | web/src/features/formulas/LineDialog.tsx:129 | UX-FORM-10 | That a dialog with changes does not close on an outside click is untested. | fixed in `4548f48` |
+| R2-6 | P1 | standards | web/src/features/formulas/Composition.tsx:139 | UX-FEED-01 | The toasts after changing a line, adding a phase and describing a phase are never asserted. | fixed in `4548f48` |
+| R2-7 | P1 | spec | web/src/features/formulas/LineDialog.tsx:208 | AC US2/6 | Unmarking q.s. on overflow (the share field stays empty) is untested. | fixed in `4548f48` |
+| R2-8 | P1 | ui | web/e2e/__screenshots__ | AC US1/1, AC US3/6 | No baselines for formula-editor.spec.ts and formula-new.spec.ts; formula-list-empty and kn-07-details baselines are stale. | fixed in `d6275d4` |
+| R2-9 | P2 | standards | web/src/features/formulas/LineDialog.tsx:52 | – | `validate` restates the "share required unless q.s." rule instead of using the domain's `LineInputSchema`. | fixed in `4548f48` |
+| R2-10 | P2 | spec | specs/014-formula-editor/plan.md:84 | II | plan.md, tasks.md (T005) and research.md still say both reset calls remain; the plan's tree lacks FieldMessage.tsx. | fixed in `4548f48` |
+| R2-11 | P2 | ui | web/src/features/formulas/LineDialog.tsx:129 | UX-FORM-10 | Escape and "Anuluj" still close a dialog with changes and drop them without asking. | fixed in `4548f48` |
+| R2-12 | P2 | ui | web/src/features/formulas/RawMaterialPicker.tsx:79 | UX-STATE-04 | After a failed catalogue load the list says "Żaden aktywny surowiec nie pasuje do „”", as if a search had no matches. | fixed in `4548f48` |
+| R2-13 | P2 | ui | web/src/features/formulas/LineDialog.tsx:165 | FR-013 | The loading and failed states of the raw material list have no end-to-end state. | fixed in `4548f48` |
+| R2-14 | P2 | ui | web/e2e/formula-editor.spec.ts:81 | – | Toasts cover the subject of "q.s. overflow" (the total's message) and "inactive raw material warning" (the S-012 row). | fixed in `4548f48` |
+| R2-15 | P3 | standards | web/src/mocks/handlers/catalogue.ts:24 | – | Two blank lines left where the reset wrappers were removed (also formulas.ts:16). | fixed in `4548f48` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-03 – `d6275d4`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | standards | web/src/features/formulas/PhaseDialog.tsx:58 | UX-FORM-02 | The phase dialog's error summary (title, focus, link to "Opis") is untested. | open |
+| R3-2 | P1 | standards | web/src/features/formulas/PhaseDialog.tsx:33 | UX-FORM-10 | The phase dialog's discard question and its staying open on an outside click are untested. | open |
+| R3-3 | P2 | spec | specs/014-formula-editor/tasks.md:43 | II | T011, T022 and research.md R7 do not describe the discard question, the phase dialog's summary or the raw material list's loading and failed states. | open |
+| R3-4 | P2 | ui | web/src/features/formulas/dialog-form.tsx:16 | UX-FORM-10 | Closing or reloading the tab with changes in a dialog gets no browser question. | open |
+| R3-5 | P3 | standards | web/src/features/formulas/LineDialog.tsx:130 | – | The new fragment and its children share one indentation (also PhaseDialog.tsx:50). | open |
+| R3-6 | P3 | standards | web/src/features/formulas/LineDialog.tsx:20 | – | A header comment line runs past the wrap width. | open |
+| R3-7 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj", the same as the button that opened it. | open |
+| R3-8 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item with two lines. | open |
 
 Verdict: blocked
