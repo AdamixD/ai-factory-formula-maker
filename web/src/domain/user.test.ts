@@ -5,6 +5,7 @@ describe("rights per role (FR-20)", () => {
   const table: Record<Right, string[]> = {
     "formulas.view": [...ROLES],
     "formulas.viewWork": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],
+    "formulas.edit": ["technologist", "senior-technologist"],
     "rawMaterials.view": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],
     "rawMaterials.edit": ["senior-technologist"],
     "ingredients.view": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],

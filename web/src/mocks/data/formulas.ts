@@ -3,10 +3,10 @@ import { ref } from "./users";
 
 // The sample formulas of the prototype (specs/006-walking-skeleton/data-model.md). KN-07 follows
 // SRC-06@v1 (v3 drafted by Tomasz Wróbel on 14.10); the other seven are fictitious and together
-// cover every state. Their compositions arrive with US-03 and must agree with what is stated
-// here: KN-07 v3 holds Sensiva SC 50 (Ethylhexylglycerin, no limit) and Parfum ("wg IFRA") as in
-// the sheet, KR-15 holds Phenoxyethanol 0.950 % (deviation accepted by dr Piotr Nowicki), BL-05
-// Xanthan Gum above its lowered internal limit and Glycerin from S-002 and S-003, SR-11
+// cover every state. Their compositions are in ./compositions.ts (US-03) and agree with what is
+// stated here: KN-07 v3 holds Sensiva SC 50 (Ethylhexylglycerin, no limit) and Parfum ("wg IFRA")
+// as in the sheet, KR-15 holds Phenoxyethanol 0.950 % (deviation accepted by dr Piotr Nowicki),
+// BL-05 Xanthan Gum above its lowered internal limit and Glycerin from S-002 and S-003, SR-11
 // Niacinamide 4.950 %, SZ-02 citric acid in phases A and C and Parfum.
 
 type Draft = Pick<FormulaVersion, "version" | "createdAt" | "changedAt"> & { author: string };

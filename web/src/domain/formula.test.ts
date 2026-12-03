@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedFormulas } from "@/mocks/data/formulas";
-import { FormulaSchema, summaryOf, visibleVersions } from "./formula";
+import { FormulaInputSchema, FormulaSchema, summaryOf, visibleVersions } from "./formula";
 
 const formula = (number: string) => {
   const found = seedFormulas().find((f) => f.number === number);
@@ -57,5 +57,24 @@ describe("FormulaSchema", () => {
     if (!open) throw new Error("no version");
     expect(FormulaSchema.safeParse({ ...kn07, versions: [open, { ...open, version: 4 }] }).success).toBe(false);
     expect(FormulaSchema.safeParse({ ...kn07, versions: [{ ...open, state: "approved" }] }).success).toBe(false);
+  });
+});
+
+describe("FormulaInputSchema (FR-06, BR-12)", () => {
+  it("stores the number in capitals without surrounding spaces", () => {
+    expect(FormulaInputSchema.parse({ number: " kr-16 ", name: " Krem pod oczy ", productType: "leave-on" })).toEqual({
+      number: "KR-16",
+      name: "Krem pod oczy",
+      productType: "leave-on",
+    });
+    expect(FormulaInputSchema.parse({ number: "żm-05", name: "Żel", productType: "rinse-off" }).number).toBe("ŻM-05");
+  });
+
+  it("refuses a number out of format, an empty name and a missing product type", () => {
+    for (const number of ["KN07", "KN-", "-07", "", "KNXYZ-1"]) {
+      expect(FormulaInputSchema.safeParse({ number, name: "X", productType: "leave-on" }).success).toBe(false);
+    }
+    expect(FormulaInputSchema.safeParse({ number: "KR-16", name: " ", productType: "leave-on" }).success).toBe(false);
+    expect(FormulaInputSchema.safeParse({ number: "KR-16", name: "X" }).success).toBe(false);
   });
 });

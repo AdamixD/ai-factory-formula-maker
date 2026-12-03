@@ -2,7 +2,8 @@ import { z } from "zod";
 import { PersonRefSchema } from "./user";
 
 // Formulas and their versions as the prototype shows them (FR-05, FR-21, FR-25;
-// docs/domain-model.md; specs/006-walking-skeleton/data-model.md). Compositions arrive with US-03.
+// docs/domain-model.md; specs/006-walking-skeleton/data-model.md). The composition of a version is
+// in ./composition.ts (US-03).
 
 export const PRODUCT_TYPES = ["leave-on", "rinse-off"] as const;
 export const ProductTypeSchema = z.enum(PRODUCT_TYPES);
@@ -14,6 +15,17 @@ export type VersionState = z.infer<typeof VersionStateSchema>;
 
 /** A formula number such as KN-07 or ŻM-04: letters, a hyphen, digits (unique, never changed, BR-12). */
 export const FormulaNumberSchema = z.string().regex(/^\p{Lu}{1,4}-\d{1,4}$/u);
+
+/** A new formula: the number in capitals without surrounding spaces (FR-06, BR-12; specs/014-formula-editor/data-model.md). */
+export const FormulaInputSchema = z.object({
+  number: z
+    .string()
+    .transform((value) => value.trim().toUpperCase())
+    .pipe(z.string().min(1, "Podaj numer receptury").regex(/^\p{Lu}{1,4}-\d{1,4}$/u, "Numer to litery, myślnik i cyfry, np. KN-08")),
+  name: z.string().trim().min(1, "Podaj nazwę receptury").max(120, "Najwyżej 120 znaków"),
+  productType: ProductTypeSchema,
+});
+export type FormulaInput = z.infer<typeof FormulaInputSchema>;
 
 export const FormulaVersionSchema = z
   .object({

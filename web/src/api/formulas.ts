@@ -1,4 +1,5 @@
-import { type Formula, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema } from "@/domain/formula";
+import { type Composition, CompositionSchema, type LineInput, type MoveDirection, type PhaseLetter } from "@/domain/composition";
+import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema } from "@/domain/formula";
 import { ApiError, request } from "./client";
 
 /** The formulas the signed-in person may see (FR-05, FR-21). */
@@ -15,3 +16,38 @@ export async function getFormula(number: string): Promise<Formula | null> {
     throw error;
   }
 }
+
+/** Creates a formula with draft version 1 and phases A, B and C (FR-06). */
+export async function createFormula(input: FormulaInput): Promise<Formula> {
+  return FormulaSchema.parse(await request("/api/formulas", { method: "POST", body: JSON.stringify(input) }));
+}
+
+// The composition of one version and its changes (FR-07, FR-08, FR-09; specs/014-formula-editor
+// research.md R3): every change answers the whole composition.
+
+const compositionPath = (number: string, version: number) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}/composition`;
+
+async function change(number: string, version: number, path: string, method: string, body?: unknown): Promise<Composition> {
+  const init: RequestInit = body === undefined ? { method } : { method, body: JSON.stringify(body) };
+  return CompositionSchema.parse(await request(`${compositionPath(number, version)}${path}`, init));
+}
+
+export async function getComposition(number: string, version: number): Promise<Composition> {
+  return CompositionSchema.parse(await request(compositionPath(number, version)));
+}
+
+export const addPhase = (number: string, version: number) => change(number, version, "/phases", "POST");
+
+export const describePhase = (number: string, version: number, letter: PhaseLetter, description: string) =>
+  change(number, version, `/phases/${letter}`, "PATCH", { description });
+
+export const removePhase = (number: string, version: number, letter: PhaseLetter) => change(number, version, `/phases/${letter}`, "DELETE");
+
+export const addLine = (number: string, version: number, input: LineInput) => change(number, version, "/lines", "POST", input);
+
+export const changeLine = (number: string, version: number, id: string, input: LineInput) => change(number, version, `/lines/${id}`, "PUT", input);
+
+export const removeLine = (number: string, version: number, id: string) => change(number, version, `/lines/${id}`, "DELETE");
+
+export const moveLine = (number: string, version: number, id: string, direction: MoveDirection) =>
+  change(number, version, `/lines/${id}/move`, "POST", { direction });
