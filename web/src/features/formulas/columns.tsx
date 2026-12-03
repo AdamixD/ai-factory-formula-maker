@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import { type DataColumn, dateColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
+import { withCell } from "@/lib/table";
 import type { FormulaSummary, ProductType } from "@/domain/formula";
 import { Current, Work } from "./cells";
 import { CURRENT_STATUS, type CurrentStatus, WORK_STATUS, type WorkStatus } from "./labels";
@@ -32,9 +32,6 @@ export function rowOf(summary: FormulaSummary): FormulaRow {
     summary,
   };
 }
-
-const withCell = (column: DataColumn<FormulaRow>, cell: (row: FormulaRow) => ReactNode): DataColumn<FormulaRow> =>
-  ({ ...column, cell: ({ row }: { row: { original: FormulaRow } }) => cell(row.original) }) as DataColumn<FormulaRow>;
 
 /** The columns for a role: marketing sees neither the work in progress nor its author (FR-21). */
 export function formulaColumns(options: { withWork: boolean }): DataColumn<FormulaRow>[] {

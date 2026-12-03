@@ -1,18 +1,17 @@
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 
-// US-01 US2 (FR-20): the menu by role, screens of later steps, no access, the quick switch and
-// signing out.
+// US-01 US2 (FR-20): the menu by role, no access, the quick switch and signing out.
 const sidebar = (page: import("@playwright/test").Page) => page.locator('[data-sidebar="sidebar"]');
 
-test("regulatory opens the ingredient dictionary, in preparation", async ({ page }) => {
+test("regulatory opens the ingredient dictionary from the menu", async ({ page }) => {
   await signedInAs(page, PEOPLE.regulatory);
   await page.goto("/formulas");
   await expect(sidebar(page).getByRole("link")).toHaveText(["Receptury", "Surowce", "Słownik INCI"]);
   await sidebar(page).getByRole("link", { name: "Słownik INCI" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Słownik INCI" })).toBeVisible();
-  await expect(page.getByText("Ekran w przygotowaniu")).toBeVisible();
-  await checkState(page, "ingredient dictionary in preparation");
+  await expect(page.getByRole("table", { name: "Słownik INCI" }).getByRole("link", { name: "Phenoxyethanol" })).toBeVisible();
+  await checkState(page, "ingredient dictionary from the menu");
 });
 
 test("marketing has only the formulas and no access to the raw materials", async ({ page }) => {

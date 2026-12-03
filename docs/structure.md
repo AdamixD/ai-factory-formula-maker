@@ -75,7 +75,9 @@ web/
     ├── domain/              Zod schemas and types shared by api, mocks and tests
     ├── api/                 shared API client (parses with domain schemas)
     ├── lib/                 shared code of features and app: the signed-in person (session.tsx,
-    │                        session-context.ts) and role names (roles.ts)
+    │                        session-context.ts), role names (roles.ts), the "Ostatnia zmiana"
+    │                        text (changed.ts), a list column with its own cell (table.ts) and a
+    │                        term of a details page (definition.tsx)
     ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts,
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here
@@ -126,7 +128,11 @@ web/
 `src/app/routes.tsx` composes the product's pages (prototype on mocks, stage P1):
 `/sign-in` (start screen and person picker, no shell), `/formulas` (data table in client mode
 with search and filters in the URL), `/formulas/$number` ("Szczegóły receptury"),
-`/raw-materials` and `/ingredients` (in preparation), each guarded by the role's right
+`/raw-materials` (raw material catalogue: list with search and filters in the URL,
+`/raw-materials/new`, `/raw-materials/$code` with its usage, `/raw-materials/$code/edit`) and
+`/ingredients` (ingredient dictionary with the effective limits, `/ingredients/new`,
+`/ingredients/$id` with its four limits, `/ingredients/$id/edit` for the name and
+`/ingredients/$id/limits/$kind/$productType` for one limit), each guarded by the role's right
 (`can` in `src/domain/user.ts`). Every address except `/sign-in` and `/catalogue` needs a
 signed-in person (the mocked session of `src/mocks/handlers/session.ts`) and renders in the
 product's shell, the not-found page included. The UI is Polish; `/catalogue` keeps the

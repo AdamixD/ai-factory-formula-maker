@@ -16,8 +16,16 @@ import { can, type Right } from "@/domain/user";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
 import { FormulasPage } from "@/features/formulas/FormulasPage";
 import { formulasSearch } from "@/features/formulas/search";
-import { InPreparationPage } from "@/features/placeholder/InPreparationPage";
+import { IngredientForm } from "@/features/ingredients/IngredientForm";
+import { IngredientPage } from "@/features/ingredients/IngredientPage";
+import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
+import { LimitForm } from "@/features/ingredients/LimitForm";
+import { ingredientsSearch } from "@/features/ingredients/search";
 import { NoAccess } from "@/features/placeholder/NoAccess";
+import { RawMaterialForm } from "@/features/raw-materials/RawMaterialForm";
+import { RawMaterialPage } from "@/features/raw-materials/RawMaterialPage";
+import { RawMaterialsPage } from "@/features/raw-materials/RawMaterialsPage";
+import { rawMaterialsSearch } from "@/features/raw-materials/search";
 import { SignInPage } from "@/features/sign-in/SignInPage";
 import { signInSearch } from "@/features/sign-in/search";
 import { useSession } from "@/lib/session-context";
@@ -102,31 +110,95 @@ const formula = createRoute({
     </RequireRight>
   ),
 });
-const rawMaterials = createRoute({
-  getParentRoute: () => root,
-  path: "raw-materials",
-  staticData: { title: SCREENS.rawMaterials.title },
+const rawMaterials = createRoute({ getParentRoute: () => root, path: "raw-materials", staticData: { title: SCREENS.rawMaterials.title } });
+const rawMaterialList = createRoute({
+  getParentRoute: () => rawMaterials,
+  path: "/",
+  ...routeSearch(rawMaterialsSearch),
   component: () => (
     <RequireRight right={SCREENS.rawMaterials.right}>
-      <InPreparationPage
-        title={SCREENS.rawMaterials.title}
-        description="Katalog surowców handlowych z ceną i składem INCI."
-        inPreparation="Katalog surowców pojawi się w kolejnym kroku prototypu."
-      />
+      <RawMaterialsPage />
     </RequireRight>
   ),
 });
-const ingredients = createRoute({
-  getParentRoute: () => root,
-  path: "ingredients",
-  staticData: { title: SCREENS.ingredients.title },
+const rawMaterialNew = createRoute({
+  getParentRoute: () => rawMaterials,
+  path: "new",
+  staticData: { title: "Dodaj surowiec" },
+  component: () => (
+    <RequireRight right="rawMaterials.edit">
+      <RawMaterialForm />
+    </RequireRight>
+  ),
+});
+const rawMaterial = createRoute({ getParentRoute: () => rawMaterials, path: "$code", staticData: { title: "Szczegóły surowca" } });
+const rawMaterialDetails = createRoute({
+  getParentRoute: () => rawMaterial,
+  path: "/",
+  component: () => (
+    <RequireRight right={SCREENS.rawMaterials.right}>
+      <RawMaterialPage />
+    </RequireRight>
+  ),
+});
+const rawMaterialEdit = createRoute({
+  getParentRoute: () => rawMaterial,
+  path: "edit",
+  staticData: { title: "Edytuj" },
+  component: () => (
+    <RequireRight right="rawMaterials.edit">
+      <RawMaterialForm />
+    </RequireRight>
+  ),
+});
+const ingredients = createRoute({ getParentRoute: () => root, path: "ingredients", staticData: { title: SCREENS.ingredients.title } });
+const ingredientList = createRoute({
+  getParentRoute: () => ingredients,
+  path: "/",
+  ...routeSearch(ingredientsSearch),
   component: () => (
     <RequireRight right={SCREENS.ingredients.right}>
-      <InPreparationPage
-        title={SCREENS.ingredients.title}
-        description="Składniki INCI z limitami prawnymi i wewnętrznymi."
-        inPreparation="Słownik składników z limitami pojawi się w kolejnym kroku prototypu."
-      />
+      <IngredientsPage />
+    </RequireRight>
+  ),
+});
+const ingredientNew = createRoute({
+  getParentRoute: () => ingredients,
+  path: "new",
+  staticData: { title: "Dodaj składnik" },
+  component: () => (
+    <RequireRight right="ingredients.edit">
+      <IngredientForm />
+    </RequireRight>
+  ),
+});
+const ingredient = createRoute({ getParentRoute: () => ingredients, path: "$id", staticData: { title: "Szczegóły składnika" } });
+const ingredientDetails = createRoute({
+  getParentRoute: () => ingredient,
+  path: "/",
+  component: () => (
+    <RequireRight right={SCREENS.ingredients.right}>
+      <IngredientPage />
+    </RequireRight>
+  ),
+});
+const ingredientEdit = createRoute({
+  getParentRoute: () => ingredient,
+  path: "edit",
+  staticData: { title: "Zmień nazwę" },
+  component: () => (
+    <RequireRight right="ingredients.edit">
+      <IngredientForm />
+    </RequireRight>
+  ),
+});
+const limitEdit = createRoute({
+  getParentRoute: () => ingredient,
+  path: "limits/$kind/$productType",
+  staticData: { title: "Edytuj limit" },
+  component: () => (
+    <RequireRight right="ingredients.edit">
+      <LimitForm />
     </RequireRight>
   ),
 });
@@ -137,7 +209,14 @@ const catalogue = createRoute({
   component: CatalogueShowcase,
 });
 
-const routeTree = root.addChildren([signIn, home, formulas.addChildren([formulaList, formula]), rawMaterials, ingredients, catalogue]);
+const routeTree = root.addChildren([
+  signIn,
+  home,
+  formulas.addChildren([formulaList, formula]),
+  rawMaterials.addChildren([rawMaterialList, rawMaterialNew, rawMaterial.addChildren([rawMaterialDetails, rawMaterialEdit])]),
+  ingredients.addChildren([ingredientList, ingredientNew, ingredient.addChildren([ingredientDetails, ingredientEdit, limitEdit])]),
+  catalogue,
+]);
 
 function createAppRouter(history: RouterHistory) {
   return createRouter({

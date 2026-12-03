@@ -32,10 +32,10 @@ describe("the product's shell", () => {
     expect(screen.getByRole("link", { name: "Przejdź do receptur" })).toBeInTheDocument();
   });
 
-  it("shows a screen of a later step as in preparation", async () => {
+  it("opens the ingredient dictionary of US-02 from its address", async () => {
     renderApp("/ingredients", { as: "u-ewa-lis" });
     expect(await screen.findByRole("heading", { level: 1, name: "Słownik INCI" })).toBeInTheDocument();
-    expect(screen.getByText("Ekran w przygotowaniu")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Phenoxyethanol" })).toBeInTheDocument();
   });
 
   it("switches the person and opens the formula list when the new one may not stay", async () => {

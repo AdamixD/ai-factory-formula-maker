@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
+import { resetCatalogue } from "@/mocks/handlers/catalogue";
 import { resetFormulas } from "@/mocks/handlers/formulas";
 import { resetSession } from "@/mocks/handlers/session";
 import { server } from "@/mocks/node";
@@ -26,5 +27,6 @@ afterEach(() => {
   server.resetHandlers();
   resetSession();
   resetFormulas();
+  resetCatalogue();
 });
 afterAll(() => server.close());
