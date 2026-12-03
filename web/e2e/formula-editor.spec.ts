@@ -9,7 +9,7 @@ import { checkState, expect, test } from "./state";
 const total = (page: Page) => page.getByRole("status", { name: "Suma składu" });
 const composition = (page: Page, version: string) => page.getByRole("table", { name: `Skład receptury ${version}` });
 /** The "Skład" section, for states whose subject is below the fold. */
-const section = (page: Page) => page.getByRole("region", { name: "Skład" });
+const section = (page: Page) => page.getByRole("region", { name: "Skład", exact: true });
 
 /** Waits for the toasts to leave (5 s) so a capture shows the state, not the notice of the change. */
 async function closeToasts(page: Page) {
