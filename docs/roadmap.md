@@ -12,11 +12,11 @@
 | E1 | Prototype v1 on mocks | – | – | in-progress | #5 | – |
 | US-01 | Walking skeleton: layout, navigation, role switch and formula list on mocks | FR-05, FR-20 | – | done | #6 | – |
 | US-02 | Raw material catalogue and ingredient dictionary with limits | FR-02, FR-03, FR-04, FR-28 | US-01 | done | #11 | – |
-| US-03 | Create a formula and edit its phases and lines with the live total and water q.s. | FR-06, FR-07, FR-08, FR-09 | US-02 | in-progress | #14 | – |
-| US-04 | Live limit check per ingredient with warnings, product type changes and the compliance flag | FR-10, FR-25, FR-27, FR-29 | US-03 | planned | – | – |
+| US-03 | Create a formula and edit its phases and lines with the live total and water q.s. | FR-06, FR-07, FR-08, FR-09 | US-02 | done | #14 | – |
+| US-04 | Live limit check per ingredient with warnings, product type changes and the compliance flag | FR-10, FR-25, FR-27, FR-29 | US-03 | in-progress | #17 | – |
 | US-05 | Submit, withdraw, approve or return a version, with limit blocks and deviations | FR-12, FR-13, FR-14, FR-15 | US-04 | planned | – | – |
 | US-06 | New versions, copy a formula, take over and discard a draft | FR-16, FR-22, FR-23, FR-24 | US-05 | planned | – | – |
-| US-07 | Batch scaling and batch cost | FR-17, FR-18 | US-03 | planned | – | – |
+| US-07 | Batch scaling and batch cost | FR-17, FR-18 | US-03 | ready | #18 | – |
 | US-08 | Formula sheet preview and marketing view | FR-19, FR-21 | US-05 | planned | – | – |
 
 ## Next
