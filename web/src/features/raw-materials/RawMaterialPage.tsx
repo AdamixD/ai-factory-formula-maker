@@ -1,5 +1,5 @@
 import { CircleAlertIcon, PencilIcon, PowerIcon, PowerOffIcon, Trash2Icon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { refusalOf } from "@/api/client";
 import { deleteRawMaterial, getRawMaterial, setRawMaterialActive } from "@/api/raw-materials";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
@@ -15,6 +15,7 @@ import { toast } from "@/components/ui/toast";
 import type { RawMaterialDetails } from "@/domain/raw-material";
 import { can } from "@/domain/user";
 import { changedBy } from "@/lib/changed";
+import { DefinitionRow } from "@/lib/definition";
 import { useSession } from "@/lib/session-context";
 import { inFormulas, STATE } from "./labels";
 
@@ -25,37 +26,28 @@ import { inFormulas, STATE } from "./labels";
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; rawMaterial: RawMaterialDetails | null };
 type Dialog = "inactivate" | "activate" | "delete" | null;
 
-function Row({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-1 sm:grid-cols-3 sm:gap-4">
-      <dt className="text-muted-foreground">{term}</dt>
-      <dd className="sm:col-span-2">{children}</dd>
-    </div>
-  );
-}
-
 function Data({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
   const format = useFormat();
   return (
     <dl className="grid gap-3">
-      <Row term="Kod">
+      <DefinitionRow term="Kod">
         <span className="font-mono">{rawMaterial.code}</span>
-      </Row>
-      <Row term="Nazwa handlowa">{rawMaterial.tradeName}</Row>
-      <Row term="Funkcja">{rawMaterial.function}</Row>
-      <Row term="Dostawca">{rawMaterial.supplier}</Row>
-      <Row term="Cena">
+      </DefinitionRow>
+      <DefinitionRow term="Nazwa handlowa">{rawMaterial.tradeName}</DefinitionRow>
+      <DefinitionRow term="Funkcja">{rawMaterial.function}</DefinitionRow>
+      <DefinitionRow term="Dostawca">{rawMaterial.supplier}</DefinitionRow>
+      <DefinitionRow term="Cena">
         <span className="tabular-nums">{format.currency(rawMaterial.price, "PLN")} / kg</span>
-      </Row>
-      <Row term="Data ceny">
+      </DefinitionRow>
+      <DefinitionRow term="Data ceny">
         <span className="tabular-nums">{format.date(rawMaterial.priceDate, "medium")}</span>
-      </Row>
-      <Row term="Stan">
+      </DefinitionRow>
+      <DefinitionRow term="Stan">
         <StatusBadge {...STATE[rawMaterial.active ? "active" : "inactive"]} />
-      </Row>
-      <Row term="Ostatnia zmiana">
+      </DefinitionRow>
+      <DefinitionRow term="Ostatnia zmiana">
         {changedBy(rawMaterial.changed)} · <span className="tabular-nums">{format.dateTime(rawMaterial.changed.at)}</span>
-      </Row>
+      </DefinitionRow>
     </dl>
   );
 }

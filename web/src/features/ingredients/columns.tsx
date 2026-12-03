@@ -33,7 +33,6 @@ export function rowOf(summary: IngredientSummary): IngredientRow {
   };
 }
 
-
 const limitCell = (limit: (row: IngredientRow) => EffectiveLimit) => (row: IngredientRow) => <EffectiveLimitText limit={limit(row)} />;
 
 export const ingredientColumns: DataColumn<IngredientRow>[] = [

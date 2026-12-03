@@ -76,6 +76,17 @@ describe("RawMaterialsPage", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
+  it("clears the refusal once the senior technologist follows its advice", async () => {
+    const user = userEvent.setup();
+    renderApp("/raw-materials/S-003", { as: "u-anna-kowal" });
+    await user.click(await screen.findByRole("button", { name: "Usuń" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie można usunąć surowca S-003");
+    await user.click(screen.getByRole("button", { name: "Oznacz jako nieaktywny" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Oznacz jako nieaktywny" }));
+    expect(await screen.findByRole("button", { name: "Aktywuj" })).toBeInTheDocument();
+    expect(screen.queryByText("Nie można usunąć surowca S-003")).not.toBeInTheDocument();
+  });
+
   it("gives viewers no change actions", async () => {
     renderApp("/raw-materials/S-017", { as: "u-piotr-nowicki" });
     expect(await screen.findByRole("heading", { level: 1, name: "S-017 D-Pantenol 75 L" })).toBeInTheDocument();

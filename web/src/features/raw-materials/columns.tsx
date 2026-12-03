@@ -31,14 +31,13 @@ export function rowOf(summary: RawMaterialSummary): RawMaterialRow {
   };
 }
 
-
 export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
   withCell(textColumn<RawMaterialRow>("code", "Kod", { variant: "mono", hideable: false }), (row) => (
     <Link to="/raw-materials/$code" params={{ code: row.code }} className="font-mono font-medium text-foreground underline-offset-4 hover:underline">
       {row.code}
     </Link>
   )),
-  // The function reads under the trade name, so the eight columns fit a 1280 px page.
+  // The function reads under the trade name, so the seven columns fit a 1280 px page.
   withCell(textColumn<RawMaterialRow>("tradeName", "Nazwa handlowa / funkcja", { hideable: false }), (row) => (
     <span className="grid">
       <span className="font-medium">{row.tradeName}</span>

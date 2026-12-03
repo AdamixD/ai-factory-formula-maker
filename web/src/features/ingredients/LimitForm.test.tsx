@@ -107,5 +107,10 @@ describe("LimitForm", () => {
     await user.click(screen.getByRole("button", { name: "Usuń" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nie można usunąć składnikaSkładnik jest w składzie 2 surowców.");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    // the refusal goes away once regulatory does something else on the page
+    await user.click(screen.getByRole("button", { name: "Akcje: limit wewnętrzny Leave-on" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Potwierdź aktualność" }));
+    await waitFor(() => expect(screen.queryByText("Nie można usunąć składnika")).not.toBeInTheDocument());
   });
 });

@@ -1,5 +1,5 @@
 import { CheckIcon, CircleAlertIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { refusalOf } from "@/api/client";
 import { confirmLimit, deleteIngredient, getIngredient } from "@/api/ingredients";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
@@ -17,6 +17,7 @@ import { PRODUCT_TYPES, type ProductType } from "@/domain/formula";
 import { effectiveLimit, type IngredientDetails, LIMIT_KINDS, type LimitKind } from "@/domain/ingredient";
 import { can } from "@/domain/user";
 import { changedBy } from "@/lib/changed";
+import { DefinitionRow } from "@/lib/definition";
 import { useSession } from "@/lib/session-context";
 import { KIND, PRODUCT_TYPE } from "./labels";
 import { EffectiveLimitText, LimitFormText } from "./LimitText";
@@ -29,15 +30,6 @@ import { EffectiveLimitText, LimitFormText } from "./LimitText";
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: IngredientDetails | null };
 
 const SLOTS: Array<{ productType: ProductType; kind: LimitKind }> = PRODUCT_TYPES.flatMap((productType) => LIMIT_KINDS.map((kind) => ({ productType, kind })));
-
-function Row({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-1 sm:grid-cols-3 sm:gap-4">
-      <dt className="text-muted-foreground">{term}</dt>
-      <dd className="sm:col-span-2">{children}</dd>
-    </div>
-  );
-}
 
 function LimitActions({ name, edit, onConfirm }: { name: string; edit: { id: string; kind: LimitKind; productType: ProductType }; onConfirm?: () => void }) {
   return (
@@ -249,13 +241,13 @@ export function IngredientPage() {
             {ingredient ? (
               <dl className="grid gap-3">
                 {PRODUCT_TYPES.map((type) => (
-                  <Row key={type} term={PRODUCT_TYPE[type]}>
+                  <DefinitionRow key={type} term={PRODUCT_TYPE[type]}>
                     <EffectiveLimitText limit={effectiveLimit(ingredient.limits, type)} />
-                  </Row>
+                  </DefinitionRow>
                 ))}
-                <Row term="Ostatnia zmiana">
+                <DefinitionRow term="Ostatnia zmiana">
                   {changedBy(ingredient.changed)} · <span className="tabular-nums">{format.dateTime(ingredient.changed.at)}</span>
-                </Row>
+                </DefinitionRow>
               </dl>
             ) : (
               <LoadingState rows={2} label="Wczytywanie składnika" />

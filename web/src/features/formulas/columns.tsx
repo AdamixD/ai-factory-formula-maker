@@ -33,7 +33,6 @@ export function rowOf(summary: FormulaSummary): FormulaRow {
   };
 }
 
-
 /** The columns for a role: marketing sees neither the work in progress nor its author (FR-21). */
 export function formulaColumns(options: { withWork: boolean }): DataColumn<FormulaRow>[] {
   const columns: DataColumn<FormulaRow>[] = [
