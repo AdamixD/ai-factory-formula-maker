@@ -40,3 +40,18 @@ Reviewers: subagent, claude-opus-5-5
 | R2-6 | P3 | ui | web/src/features/ingredients/LimitForm.tsx:91 | – | The lower-limit confirmation breaks "BL-05 v1" at its hyphen ("BL-" / "05 v1."). | deferred: #15 |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-03 – `397e850`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | ui | web/e2e/formula-editor.spec.ts:113 | – | "second q.s. refused" captures the dialog's form, which the long error message widens about 17 px past the dialog, so the baseline keeps a strip of the page behind and locks in the overflow (the cause of #15 R7-1). | deferred: #15 |
+| R3-2 | P3 | ui | web/e2e/formula-editor.spec.ts:42 | – | The editing dialogs capture the inner form, not the dialog, so their baselines leave out its surface and crop the focus ring in "phase description dialog"; the alert dialogs capture the whole popup. | deferred: #15 |
+| R3-3 | P3 | standards | web/e2e/formula-editor.spec.ts:112 | – | A per-call comment repeats the file-level note on dialog captures and calls the issue "review #17". | deferred: #15 |
+| R3-4 | P3 | standards | web/e2e/formula-editor.spec.ts:6 | – | The note on dialog captures sits above the file's header comment. | deferred: #15 |
+
+Verdict: pass with remarks
