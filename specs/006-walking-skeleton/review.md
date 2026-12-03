@@ -70,18 +70,38 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | standards | web/src/app/ProductShell.tsx:83 | FR-002 | The account menu's loading item ("Wczytywanie listy osób…") is new behaviour that no test opens. | open |
-| R3-2 | P2 | ui | web/src/features/formulas/FormulaPage.tsx:18 | UX-TABLE-01 | The version history uses Table markup instead of the data-table block. | open |
-| R3-3 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | open |
-| R3-4 | P2 | ui | web/src/app/ProductShell.tsx:56 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | open |
-| R3-5 | P2 | spec | specs/006-walking-skeleton/tasks.md:44 | I | T014 still says the person and the account menu are in the header. | open |
-| R3-6 | P2 | ui | web/src/app/ProductShell.tsx:116 | FR-002 | With the sidebar collapsed or on a narrow screen, the signed-in person's name and role are not visible at a glance. | open |
-| R3-7 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | open |
-| R3-8 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | open |
-| R3-9 | P3 | spec | web/src/mocks/handlers/session.ts:31 | – | plan.md and T006 do not list the new `session` mock scenario. | open |
-| R3-10 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | open |
-| R3-11 | P3 | standards | web/e2e/states.spec.ts:140 | – | The header comment of states.spec.ts does not list the two new states. | open |
-| R3-12 | P3 | standards | web/src/app/shell.test.tsx:7 | – | Extra blank lines after the imports (also SignInPage.test.tsx) and at the end of states.spec.ts. | open |
+| R3-1 | P1 | standards | web/src/app/ProductShell.tsx:83 | FR-002 | The account menu's loading item ("Wczytywanie listy osób…") is new behaviour that no test opens. | fixed in `f09b8b4` |
+| R3-2 | P2 | ui | web/src/features/formulas/FormulaPage.tsx:18 | UX-TABLE-01 | The version history uses Table markup instead of the data-table block. | carried: R4-1 |
+| R3-3 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | carried: R4-2 |
+| R3-4 | P2 | ui | web/src/app/ProductShell.tsx:56 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | carried: R4-3 |
+| R3-5 | P2 | spec | specs/006-walking-skeleton/tasks.md:44 | I | T014 still says the person and the account menu are in the header. | fixed in `f09b8b4` |
+| R3-6 | P2 | ui | web/src/app/ProductShell.tsx:116 | FR-002 | With the sidebar collapsed or on a narrow screen, the signed-in person's name and role are not visible at a glance. | carried: R4-4 |
+| R3-7 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | carried: R4-5 |
+| R3-8 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | carried: R4-6 |
+| R3-9 | P3 | spec | web/src/mocks/handlers/session.ts:31 | – | plan.md and T006 do not list the new `session` mock scenario. | fixed in `f09b8b4` |
+| R3-10 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | carried: R4-7 |
+| R3-11 | P3 | standards | web/e2e/states.spec.ts:140 | – | The header comment of states.spec.ts does not list the two new states. | fixed in `f09b8b4` |
+| R3-12 | P3 | standards | web/src/app/shell.test.tsx:7 | – | Extra blank lines after the imports (also SignInPage.test.tsx) and at the end of states.spec.ts. | fixed in `f09b8b4` |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-03 – `f09b8b4`
+
+Escalated: Tak, jeszcze jedna runda (Rekomendowane)
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | ui | web/src/features/formulas/FormulaPage.tsx:18 | UX-TABLE-01 | The version history uses Table markup instead of the data-table block. | open |
+| R4-2 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | open |
+| R4-3 | P2 | ui | web/src/app/ProductShell.tsx:56 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | open |
+| R4-4 | P2 | ui | web/src/app/ProductShell.tsx:116 | FR-002 | With the sidebar collapsed or on a narrow screen, the signed-in person's name and role are not visible at a glance. | open |
+| R4-5 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | open |
+| R4-6 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | open |
+| R4-7 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | open |
+
+Verdict: pass with remarks
 
