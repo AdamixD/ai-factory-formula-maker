@@ -200,21 +200,25 @@ test("the raw material list of the line dialog while loading", async ({ page }) 
   await useScenario(page, { rawMaterials: "loading" });
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
+  // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
+  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17);
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   await expect(page.getByRole("dialog").getByRole("status", { name: "Wczytywanie surowców" })).toBeAttached();
-  // the dialog alone: the page behind it is scrolled by a varying amount when the dialog opens
-  await checkState(page, "raw material list loading", { region: page.getByRole("dialog") });
+  // the dialog's form alone: its state is the subject, and the dialog's rounded corners would show the page behind
+  await checkState(page, "raw material list loading", { region: page.getByRole("dialog").locator("form") });
 });
 
 test("the raw material list of the line dialog when it fails", async ({ page }) => {
   await useScenario(page, { rawMaterials: "error" });
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
+  // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
+  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17);
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   await expect(page.getByRole("dialog").getByText("Nie udało się wczytać katalogu surowców.")).toBeVisible();
   await expect(page.getByRole("dialog").getByText("Lista surowców jest niedostępna.")).toBeVisible();
-  // the dialog alone: the page behind it is scrolled by a varying amount when the dialog opens
-  await checkState(page, "raw material list failed", { region: page.getByRole("dialog") });
+  // the dialog's form alone: its state is the subject, and the dialog's rounded corners would show the page behind
+  await checkState(page, "raw material list failed", { region: page.getByRole("dialog").locator("form") });
 });
 
 test("leaving the page with changes in a dialog asks first (UX-FORM-10)", async ({ page }) => {
