@@ -145,7 +145,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R7-1 | P2 | ui | web/e2e/__screenshots__/formula-editor.spec.ts/second-q-s-refused-light.png | ui-patterns text-overflow | The re-accepted baseline (light and dark) shows the line dialog's content about 16 px past the dialog card's right edge (error summary, raw material list, "Dodaj surowiec"); likely the summary's link-variant Button in FieldMessage.tsx:41 keeps the long message on one line and widens the form grid. Already in the round 6 baseline. | open |
-| R7-2 | P3 | ui | web/e2e/formula-editor.spec.ts:101 | web-interface-guidelines | In "no q.s. for glycerin" the list filtered to one item still shows a scrollbar thumb. | open |
+| R7-1 | P2 | ui | web/e2e/__screenshots__/formula-editor.spec.ts/second-q-s-refused-light.png | ui-patterns text-overflow | The re-accepted baseline (light and dark) shows the line dialog's content about 16 px past the dialog card's right edge (error summary, raw material list, "Dodaj surowiec"); likely the summary's link-variant Button in FieldMessage.tsx:41 keeps the long message on one line and widens the form grid. Already in the round 6 baseline. | deferred: #15 |
+| R7-2 | P3 | ui | web/e2e/formula-editor.spec.ts:101 | web-interface-guidelines | In "no q.s. for glycerin" the list filtered to one item still shows a scrollbar thumb. | deferred: #15 |
 
 Verdict: pass with remarks
