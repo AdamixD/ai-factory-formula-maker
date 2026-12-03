@@ -45,20 +45,43 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | ui | web/src/app/ProductShell.tsx:110 | AC US1/1, FR-002 | The menus now hold the same items, but the screen still has two account controls (header and sidebar footer); the header one is built by hand from Avatar, Button and DropdownMenu as a copy of the block's account trigger. | open |
-| R2-2 | P1 | standards | web/src/features/formulas/FormulaPage.tsx:85 | UX-STATE-03, UX-STATE-04 | No test checks that the details page keeps its header and sections while loading and after a failure, or that the retry loads the formula. | open |
-| R2-3 | P2 | ui | web/src/features/formulas/FormulaPage.tsx:18 | UX-TABLE-01 | The version history uses Table markup instead of the data-table block. | open |
-| R2-4 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | open |
-| R2-5 | P2 | ui | web/src/app/ProductShell.tsx:66 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | open |
-| R2-6 | P2 | spec | docs/structure.md:69 | II | The `app/` entry of docs/structure.md does not list screens.ts and showcase.ts. | open |
-| R2-7 | P2 | ui | web/src/features/sign-in/SignInPage.tsx:121 | UX-FEED-02 | The failed-sign-in alert and the account menu after a failed load of the people list have no end-to-end state with checkState. | open |
-| R2-8 | P2 | ui | web/src/app/ProductShell.tsx:94 | – | The people-list failure is one long menu item that is both message and retry; while loading, "Przełącz osobę" has nothing under it. | open |
-| R2-9 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | open |
-| R2-10 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | open |
-| R2-11 | P3 | spec | web/src/app/showcase.ts:5 | – | research.md R6 still says the locale is always pl. | open |
-| R2-12 | P3 | spec | web/e2e/formulas.spec.ts:46 | – | tasks.md T024 does not list the new end-to-end tests. | open |
-| R2-13 | P3 | ui | web/src/features/sign-in/SignInPage.tsx:112 | – | The h1 "Logowanie" is smaller than the brand line above it. | open |
-| R2-14 | P3 | standards | web/src/app/screens.ts:18 | – | The group lookup in navFor is hard to read. | open |
+| R2-1 | P1 | ui | web/src/app/ProductShell.tsx:110 | AC US1/1, FR-002 | The menus now hold the same items, but the screen still has two account controls (header and sidebar footer); the header one is built by hand from Avatar, Button and DropdownMenu as a copy of the block's account trigger. | fixed in `046ea63` |
+| R2-2 | P1 | standards | web/src/features/formulas/FormulaPage.tsx:85 | UX-STATE-03, UX-STATE-04 | No test checks that the details page keeps its header and sections while loading and after a failure, or that the retry loads the formula. | fixed in `046ea63` |
+| R2-3 | P2 | ui | web/src/features/formulas/FormulaPage.tsx:18 | UX-TABLE-01 | The version history uses Table markup instead of the data-table block. | carried: R3-2 |
+| R2-4 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | carried: R3-3 |
+| R2-5 | P2 | ui | web/src/app/ProductShell.tsx:66 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | carried: R3-4 |
+| R2-6 | P2 | spec | docs/structure.md:69 | II | The `app/` entry of docs/structure.md does not list screens.ts and showcase.ts. | fixed in `046ea63` |
+| R2-7 | P2 | ui | web/src/features/sign-in/SignInPage.tsx:121 | UX-FEED-02 | The failed-sign-in alert and the account menu after a failed load of the people list have no end-to-end state with checkState. | fixed in `046ea63` |
+| R2-8 | P2 | ui | web/src/app/ProductShell.tsx:94 | – | The people-list failure is one long menu item that is both message and retry; while loading, "Przełącz osobę" has nothing under it. | fixed in `046ea63` |
+| R2-9 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | carried: R3-7 |
+| R2-10 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | carried: R3-8 |
+| R2-11 | P3 | spec | web/src/app/showcase.ts:5 | – | research.md R6 still says the locale is always pl. | fixed in `046ea63` |
+| R2-12 | P3 | spec | web/e2e/formulas.spec.ts:46 | – | tasks.md T024 does not list the new end-to-end tests. | fixed in `046ea63` |
+| R2-13 | P3 | ui | web/src/features/sign-in/SignInPage.tsx:112 | – | The h1 "Logowanie" is smaller than the brand line above it. | fixed in `046ea63` |
+| R2-14 | P3 | standards | web/src/app/screens.ts:18 | – | The group lookup in navFor is hard to read. | fixed in `046ea63` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-03 – `046ea63`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | standards | web/src/app/ProductShell.tsx:83 | FR-002 | The account menu's loading item ("Wczytywanie listy osób…") is new behaviour that no test opens. | open |
+| R3-2 | P2 | ui | web/src/features/formulas/FormulaPage.tsx:18 | UX-TABLE-01 | The version history uses Table markup instead of the data-table block. | open |
+| R3-3 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | open |
+| R3-4 | P2 | ui | web/src/app/ProductShell.tsx:56 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | open |
+| R3-5 | P2 | spec | specs/006-walking-skeleton/tasks.md:44 | I | T014 still says the person and the account menu are in the header. | open |
+| R3-6 | P2 | ui | web/src/app/ProductShell.tsx:116 | FR-002 | With the sidebar collapsed or on a narrow screen, the signed-in person's name and role are not visible at a glance. | open |
+| R3-7 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | open |
+| R3-8 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | open |
+| R3-9 | P3 | spec | web/src/mocks/handlers/session.ts:31 | – | plan.md and T006 do not list the new `session` mock scenario. | open |
+| R3-10 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | open |
+| R3-11 | P3 | standards | web/e2e/states.spec.ts:140 | – | The header comment of states.spec.ts does not list the two new states. | open |
+| R3-12 | P3 | standards | web/src/app/shell.test.tsx:7 | – | Extra blank lines after the imports (also SignInPage.test.tsx) and at the end of states.spec.ts. | open |
 
 Verdict: blocked
 
