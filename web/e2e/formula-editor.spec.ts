@@ -210,3 +210,27 @@ test("the raw material list of the line dialog when it fails", async ({ page }) 
   await expect(page.getByRole("dialog").getByText("Lista surowców jest niedostępna.")).toBeVisible();
   await checkState(page, "raw material list failed");
 });
+
+test("leaving the page with changes in a dialog asks first (UX-FORM-10)", async ({ page }) => {
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas");
+  await page.getByRole("link", { name: "KN-07" }).click();
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+  await dialog.getByLabel("Udział % w/w").fill("1");
+
+  // the browser's Back inside the application waits for the answer
+  await page.goBack();
+  const question = page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" });
+  await expect(question).toBeVisible();
+  await question.getByRole("button", { name: "Anuluj" }).click();
+  await expect(page).toHaveURL(/\/formulas\/KN-07$/);
+  await expect(dialog.getByLabel("Udział % w/w")).toHaveValue("1");
+
+  // closing the tab gets the browser's own question
+  const asked = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const prompt = await asked;
+  expect(prompt.type()).toBe("beforeunload");
+  await prompt.accept();
+});

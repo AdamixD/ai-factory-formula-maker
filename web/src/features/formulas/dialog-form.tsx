@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
+import { useLeaveGuard } from "@/components/blocks/navigation";
 
 // Behaviour of the editor's dialog forms shared by the line and phase dialogs (./FieldMessage.tsx
 // has their error components; specs/014-formula-editor research.md R7).
@@ -11,29 +12,30 @@ export function focusSummary(id: string): void {
 
 /**
  * Closing a dialog form: without changes it closes at once; with changes (Escape, "Anuluj") it
- * first asks whether to drop them, and closing the tab asks the browser's question (UX-FORM-10).
- * Render `question` next to the dialog.
+ * first asks whether to drop them. While it has changes, leaving the page inside the application
+ * (a link, the browser's Back) asks the same question, and closing or reloading the tab asks the
+ * browser's own, through the navigation block's leave guard (UX-FORM-10). Render `question` next
+ * to the dialog.
  */
 export function useDiscardGuard(dirty: boolean, close: () => void) {
   const [asking, setAsking] = useState(false);
-  // Closing or reloading the tab with changes asks the browser's own question (as the form block).
-  useEffect(() => {
-    if (!dirty) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [dirty]);
+  const leaving = useLeaveGuard(dirty);
   const requestClose = () => (dirty ? setAsking(true) : close());
   const question = (
     <ConfirmDialog
-      open={asking}
-      onOpenChange={setAsking}
+      open={asking || leaving.blocked}
+      onOpenChange={(open) => {
+        if (open) return;
+        if (leaving.blocked) leaving.stay();
+        setAsking(false);
+      }}
       title="Odrzucić wpisane zmiany?"
       description="Zmiany w tym oknie nie zostały zapisane i zostaną utracone."
       confirmLabel="Odrzuć zmiany"
       destructive
       onConfirm={() => {
         setAsking(false);
+        if (leaving.blocked) leaving.leave();
         close();
       }}
     />
