@@ -100,7 +100,9 @@ are the technical ones made within them.
     its field with "Błąd:" and in a "Wystąpił problem" summary that takes the focus, as the form
     block does (UX-FORM-01, UX-FORM-02, UX-FORM-03); refusals of the mock (409) at their field. A
     dialog with changes asks "Odrzucić wpisane zmiany?" before closing, ignores a click outside
-    it, and makes the browser ask before the tab is closed or reloaded (UX-FORM-10).
+    it, asks the same question before a link or the browser's Back leaves the page, and makes the
+    browser ask before the tab is closed or reloaded (the navigation block's `useLeaveGuard`,
+    UX-FORM-10).
   - Removing a line or an empty phase needs no confirmation (spec Clarifications) and reports by
     toast what was removed (UX-FEED-01). Moves that are impossible are not offered.
 - **Rationale**: the composition is a small grouped document (≤ about 30 lines, never searched,

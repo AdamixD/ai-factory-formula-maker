@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
+import { useMessages } from "@/components/blocks/i18n";
 import { useLeaveGuard } from "@/components/blocks/navigation";
 
 // Behaviour of the editor's dialog forms shared by the line and phase dialogs (./FieldMessage.tsx
@@ -18,22 +19,29 @@ export function focusSummary(id: string): void {
  * to the dialog.
  */
 export function useDiscardGuard(dirty: boolean, close: () => void) {
+  const t = useMessages();
   const [asking, setAsking] = useState(false);
   const leaving = useLeaveGuard(dirty);
+  // ConfirmDialog calls onConfirm and then onOpenChange(false); after a confirmed leave the second
+  // call must not cancel the navigation that is already going on (`stay` after `leave`).
+  const confirmed = useRef(false);
   const requestClose = () => (dirty ? setAsking(true) : close());
   const question = (
     <ConfirmDialog
       open={asking || leaving.blocked}
       onOpenChange={(open) => {
         if (open) return;
-        if (leaving.blocked) leaving.stay();
+        if (leaving.blocked && !confirmed.current) leaving.stay();
+        confirmed.current = false;
         setAsking(false);
       }}
-      title="Odrzucić wpisane zmiany?"
-      description="Zmiany w tym oknie nie zostały zapisane i zostaną utracone."
-      confirmLabel="Odrzuć zmiany"
+      // Leaving the page words it as the form block does; closing the dialog asks about the dialog.
+      title={leaving.blocked ? t.form.unsavedTitle : "Odrzucić wpisane zmiany?"}
+      description={leaving.blocked ? t.form.unsavedDescription : "Zmiany w tym oknie nie zostały zapisane i zostaną utracone."}
+      confirmLabel={leaving.blocked ? t.form.leave : "Odrzuć zmiany"}
       destructive
       onConfirm={() => {
+        confirmed.current = true;
         setAsking(false);
         if (leaving.blocked) leaving.leave();
         close();

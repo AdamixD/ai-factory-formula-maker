@@ -221,13 +221,22 @@ test("leaving the page with changes in a dialog asks first (UX-FORM-10)", async 
 
   // the browser's Back inside the application waits for the answer
   await page.goBack();
-  const question = page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" });
+  const question = page.getByRole("alertdialog", { name: "Wyjść bez zapisywania?" });
   await expect(question).toBeVisible();
   await question.getByRole("button", { name: "Anuluj" }).click();
   await expect(page).toHaveURL(/\/formulas\/KN-07$/);
   await expect(dialog.getByLabel("Udział % w/w")).toHaveValue("1");
 
-  // closing the tab gets the browser's own question
+  // confirming the question carries on with the navigation
+  await page.goBack();
+  await question.getByRole("button", { name: "Wyjdź bez zapisywania" }).click();
+  await expect(page).toHaveURL(/\/formulas$/);
+  await expect(page.getByRole("table", { name: "Receptury" })).toBeVisible();
+
+  // closing the tab with changes in a dialog gets the browser's own question
+  await page.getByRole("link", { name: "KN-07" }).click();
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  await dialog.getByLabel("Udział % w/w").fill("1");
   const asked = page.waitForEvent("dialog");
   await page.close({ runBeforeUnload: true });
   const prompt = await asked;
