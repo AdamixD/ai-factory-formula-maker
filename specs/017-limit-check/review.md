@@ -32,11 +32,11 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | ui | web/src/features/formulas/ProductType.tsx:18 | ui-patterns heuristic 4 | The formula page writes "leave-on"/"rinse-off" (also "dla typu produktu leave-on", "typ leave-on") while the dictionary's shared term is "Leave-on"/"Rinse-off". | open |
-| R2-2 | P3 | standards | web/src/domain/limit-check.ts:32 | – | `inciKey` is exported but used only inside the module, which keeps the alias `keyOf` as a second name. | open |
-| R2-3 | P3 | standards | web/src/features/formulas/LimitTable.tsx:28 | – | `isFlagged` is imported as `flaggedIn` only because a local variable takes its name. | open |
-| R2-4 | P3 | spec | specs/017-limit-check/spec.md:27 | AC US3/2 | The spec and T015 quote "niezgodny z aktualnym limitem" in lowercase; the badge now reads "Niezgodny z aktualnym limitem". | open |
-| R2-5 | P3 | spec | specs/017-limit-check/plan.md:95 | I | The plan's tree and T019 do not name formula-new.spec.ts, whose baselines the branch changes. | open |
-| R2-6 | P3 | ui | web/src/features/ingredients/LimitForm.tsx:91 | – | The lower-limit confirmation breaks "BL-05 v1" at its hyphen ("BL-" / "05 v1."). | open |
+| R2-1 | P3 | ui | web/src/features/formulas/ProductType.tsx:18 | ui-patterns heuristic 4 | The formula page writes "leave-on"/"rinse-off" (also "dla typu produktu leave-on", "typ leave-on") while the dictionary's shared term is "Leave-on"/"Rinse-off". | deferred: #15 |
+| R2-2 | P3 | standards | web/src/domain/limit-check.ts:32 | – | `inciKey` is exported but used only inside the module, which keeps the alias `keyOf` as a second name. | deferred: #15 |
+| R2-3 | P3 | standards | web/src/features/formulas/LimitTable.tsx:28 | – | `isFlagged` is imported as `flaggedIn` only because a local variable takes its name. | deferred: #15 |
+| R2-4 | P3 | spec | specs/017-limit-check/spec.md:27 | AC US3/2 | The spec and T015 quote "niezgodny z aktualnym limitem" in lowercase; the badge now reads "Niezgodny z aktualnym limitem". | deferred: #15 |
+| R2-5 | P3 | spec | specs/017-limit-check/plan.md:95 | I | The plan's tree and T019 do not name formula-new.spec.ts, whose baselines the branch changes. | deferred: #15 |
+| R2-6 | P3 | ui | web/src/features/ingredients/LimitForm.tsx:91 | – | The lower-limit confirmation breaks "BL-05 v1" at its hyphen ("BL-" / "05 v1."). | deferred: #15 |
 
 Verdict: pass with remarks
