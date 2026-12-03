@@ -24,3 +24,13 @@ export async function request(path: string, init?: RequestInit): Promise<unknown
   }
   return response.status === 204 ? undefined : response.json();
 }
+
+/** What the API said about a refused request: the field it concerns and its message, when given. */
+export function refusalOf(error: unknown): { field?: string; message?: string } | undefined {
+  if (!(error instanceof ApiError) || (error.status !== 400 && error.status !== 409)) return undefined;
+  const body = (typeof error.body === "object" && error.body !== null ? error.body : {}) as Record<string, unknown>;
+  return {
+    field: typeof body.field === "string" ? body.field : undefined,
+    message: typeof body.message === "string" ? body.message : undefined,
+  };
+}

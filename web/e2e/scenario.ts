@@ -2,6 +2,6 @@ import type { Page } from "@playwright/test";
 import type { Scenario } from "../src/mocks/scenario";
 
 /** Puts mock endpoints into a scenario (src/mocks/scenario.ts) for the pages this test loads next. */
-export async function useScenario(page: Page, scenarios: Partial<Record<"users" | "session" | "formulas" | "formula", Scenario>>) {
+export async function useScenario(page: Page, scenarios: Partial<Record<"users" | "session" | "formulas" | "formula" | "rawMaterials" | "rawMaterial" | "ingredients" | "ingredient", Scenario>>) {
   await page.addInitScript((value) => window.sessionStorage.setItem("mock-scenario", value), JSON.stringify(scenarios));
 }
