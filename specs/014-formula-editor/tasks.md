@@ -37,13 +37,13 @@ description: "Tasks of 014 formula editor"
 
 **Independent Test**: spec.md US-1 (KN-07 v3 as the sheet, "Brakuje 0,020 %", water to 72,25 → "W tolerancji").
 
-- [ ] T008 [P] [US1] Version choice kept in the address (`?version=`) in `src/features/formulas/search.ts` and the route `/formulas/$number` in `src/app/routes.tsx` with `routeSearch`
-- [ ] T009 [US1] `src/features/formulas/useComposition.ts`: loads the composition of the chosen version, applies every change through `src/api/formulas.ts`, keeps the last answer, reports a failed change by toast and leaves the composition as it was
-- [ ] T010 [US1] `src/features/formulas/CompositionTable.tsx` (one `TableBody` per phase with its header row; line rows with code and trade name, the function as a muted second line, INCI, share with 3 decimals right-aligned; row `DropdownMenu` "Zmień", "Przesuń w górę", "Przesuń w dół", "Usuń" for the author, moves not offered at the ends) and `src/features/formulas/Total.tsx` (total with 3 decimals and `StatusBadge` "W tolerancji", "Brakuje …", "Nadmiar …")
-- [ ] T011 [US1] `src/features/formulas/RawMaterialPicker.tsx` (search `InputGroup` over a `RadioGroup` of active raw materials in a `ScrollArea`, matching code, trade name or INCI ignoring case) and `src/features/formulas/LineDialog.tsx` (phase `Select`, raw material, share accepting a comma or a dot; errors at the field from the domain schema and from a 409 of the mock; add and change modes)
-- [ ] T012 [US1] `src/features/formulas/Composition.tsx`: the "Skład" section with the version `Select`, the table, the total, "Dodaj surowiec" per phase, removal with a toast; `src/features/formulas/FormulaPage.tsx` puts it before "Wersje" (default version: the open one, otherwise the one in force)
-- [ ] T013 [US1] Feature tests in `src/features/formulas/Composition.test.tsx` (KN-07 v3 lines and total, change a share, add with errors, duplicate in a phase refused, move, remove)
-- [ ] T014 [US1] End-to-end `e2e/formula-editor.spec.ts` story 1 with `checkState` on: KN-07 v3 composition, line dialog with errors, duplicate refused, total within tolerance, after a removal
+- [X] T008 [P] [US1] Version choice kept in the address (`?version=`) in `src/features/formulas/search.ts` and the route `/formulas/$number` in `src/app/routes.tsx` with `routeSearch`
+- [X] T009 [US1] `src/features/formulas/useComposition.ts`: loads the composition of the chosen version, applies every change through `src/api/formulas.ts`, keeps the last answer, reports a failed change by toast and leaves the composition as it was
+- [X] T010 [US1] `src/features/formulas/CompositionTable.tsx` (one `TableBody` per phase with its header row; line rows with code and trade name, the function as a muted second line, INCI, share with 3 decimals right-aligned; row `DropdownMenu` "Zmień", "Przesuń w górę", "Przesuń w dół", "Usuń" for the author, moves not offered at the ends) and `src/features/formulas/Total.tsx` (total with 3 decimals and `StatusBadge` "W tolerancji", "Brakuje …", "Nadmiar …")
+- [X] T011 [US1] `src/features/formulas/RawMaterialPicker.tsx` (search `InputGroup` over a `RadioGroup` of active raw materials in a `ScrollArea`, matching code, trade name or INCI ignoring case) and `src/features/formulas/LineDialog.tsx` (phase `Select`, raw material, share accepting a comma or a dot; errors at the field from the domain schema and from a 409 of the mock; add and change modes)
+- [X] T012 [US1] `src/features/formulas/Composition.tsx`: the "Skład" section with the version `Select`, the table, the total, "Dodaj surowiec" per phase, removal with a toast; `src/features/formulas/FormulaPage.tsx` puts it before "Wersje" (default version: the open one, otherwise the one in force)
+- [X] T013 [US1] Feature tests in `src/features/formulas/Composition.test.tsx` (KN-07 v3 lines and total, change a share, add with errors, duplicate in a phase refused, move, remove)
+- [X] T014 [US1] End-to-end `e2e/formula-editor.spec.ts` story 1 with `checkState` on: KN-07 v3 composition, line dialog with errors, duplicate refused, total within tolerance, after a removal
 
 **Checkpoint**: US-1 works on its own (MVP).
 
@@ -55,9 +55,9 @@ description: "Tasks of 014 formula editor"
 
 **Independent Test**: spec.md US-2.
 
-- [ ] T015 [US2] q.s. in `src/features/formulas/LineDialog.tsx` (a `Checkbox` only for water; ticking hides the share; unticking fills the computed share; a second q.s. refused at the field) and in `CompositionTable.tsx`/`Total.tsx` (the computed share with a "q.s." badge, "–" and the red error "Pozostałe składniki przekraczają 100 % o …" on overflow)
-- [ ] T016 [US2] Feature tests for q.s. in `src/features/formulas/Composition.test.tsx` (mark, follow a change, overflow, second q.s. refused, unmark)
-- [ ] T017 [US2] End-to-end story 2 in `e2e/formula-editor.spec.ts` with `checkState` on: q.s. marked, overflow error, second q.s. refused
+- [X] T015 [US2] q.s. in `src/features/formulas/LineDialog.tsx` (a `Checkbox` only for water; ticking hides the share; unticking fills the computed share; a second q.s. refused at the field) and in `CompositionTable.tsx`/`Total.tsx` (the computed share with a "q.s." badge, "–" and the red error "Pozostałe składniki przekraczają 100 % o …" on overflow)
+- [X] T016 [US2] Feature tests for q.s. in `src/features/formulas/Composition.test.tsx` (mark, follow a change, overflow, second q.s. refused, unmark)
+- [X] T017 [US2] End-to-end story 2 in `e2e/formula-editor.spec.ts` with `checkState` on: q.s. marked, overflow error, second q.s. refused
 
 ---
 
@@ -67,10 +67,10 @@ description: "Tasks of 014 formula editor"
 
 **Independent Test**: spec.md US-3.
 
-- [ ] T018 [US3] `src/features/formulas/NewFormulaPage.tsx` (`FormPage` with number and hint "Np. KN-08", name, product type `FormRadioGroup`; the domain's `FormulaInputSchema`; 409 at the number; on success navigate to the formula and a toast) and the route `/formulas/new` with `RequireRight right="formulas.edit"` in `src/app/routes.tsx` (before `$number`)
-- [ ] T019 [US3] "Nowa receptura" as the primary action of `src/features/formulas/FormulasPage.tsx` and in its empty state, for `formulas.edit` only (#9 R4-2)
-- [ ] T020 [US3] Feature tests in `src/features/formulas/NewFormulaPage.test.tsx` and `FormulasPage.test.tsx` (action per role, errors, duplicate, success opens the formula)
-- [ ] T021 [US3] End-to-end `e2e/formula-new.spec.ts` with `checkState` on: empty form errors, duplicate number, the new formula's page; update `e2e/formulas.spec.ts` for the action and the empty state
+- [X] T018 [US3] `src/features/formulas/NewFormulaPage.tsx` (`FormPage` with number and hint "Np. KN-08", name, product type `FormRadioGroup`; the domain's `FormulaInputSchema`; 409 at the number; on success navigate to the formula and a toast) and the route `/formulas/new` with `RequireRight right="formulas.edit"` in `src/app/routes.tsx` (before `$number`)
+- [X] T019 [US3] "Nowa receptura" as the primary action of `src/features/formulas/FormulasPage.tsx` and in its empty state, for `formulas.edit` only (#9 R4-2)
+- [X] T020 [US3] Feature tests in `src/features/formulas/NewFormulaPage.test.tsx` and `FormulasPage.test.tsx` (action per role, errors, duplicate, success opens the formula)
+- [X] T021 [US3] End-to-end `e2e/formula-new.spec.ts` with `checkState` on: empty form errors, duplicate number, the new formula's page; update `e2e/formulas.spec.ts` for the action and the empty state
 
 ---
 
@@ -80,8 +80,8 @@ description: "Tasks of 014 formula editor"
 
 **Independent Test**: spec.md US-4.
 
-- [ ] T022 [US4] `src/features/formulas/PhaseDialog.tsx` (description `Input`, 0–60 characters) and the phase menu "Zmień opis", "Usuń fazę" (not offered for the last phase; a phase with lines refused with the reason) and "Dodaj fazę" (not offered with five phases; opens the description dialog for the new phase) in `Composition.tsx`/`CompositionTable.tsx`; a phase without a description shows "bez opisu"
-- [ ] T023 [US4] Feature tests for phases in `src/features/formulas/Composition.test.tsx` and end-to-end story 4 in `e2e/formula-editor.spec.ts` with `checkState` on: TN-03 after removing B, phase D added with its dialog, refusal for a phase with lines
+- [X] T022 [US4] `src/features/formulas/PhaseDialog.tsx` (description `Input`, 0–60 characters) and the phase menu "Zmień opis", "Usuń fazę" (not offered for the last phase; a phase with lines refused with the reason) and "Dodaj fazę" (not offered with five phases; opens the description dialog for the new phase) in `Composition.tsx`/`CompositionTable.tsx`; a phase without a description shows "bez opisu"
+- [X] T023 [US4] Feature tests for phases in `src/features/formulas/Composition.test.tsx` and end-to-end story 4 in `e2e/formula-editor.spec.ts` with `checkState` on: TN-03 after removing B, phase D added with its dialog, refusal for a phase with lines
 
 ---
 
@@ -91,17 +91,17 @@ description: "Tasks of 014 formula editor"
 
 **Independent Test**: spec.md US-5.
 
-- [ ] T024 [US5] Read-only rendering for non-authors and non-draft versions, no section for marketing, the "Nieaktywny" badge on lines and the `Alert` naming inactive raw materials on a draft in `Composition.tsx`/`CompositionTable.tsx`
-- [ ] T025 [US5] Feature tests per role in `src/features/formulas/FormulaPage.test.tsx` (author, other technologist, regulatory, marketing; approved version read-only; inactive warning)
-- [ ] T026 [US5] End-to-end story 5 in `e2e/formula-editor.spec.ts` and `e2e/formula.spec.ts` with `checkState` on: read-only composition (regulatory), another version chosen, inactive warning, composition loading and error
+- [X] T024 [US5] Read-only rendering for non-authors and non-draft versions, no section for marketing, the "Nieaktywny" badge on lines and the `Alert` naming inactive raw materials on a draft in `Composition.tsx`/`CompositionTable.tsx`
+- [X] T025 [US5] Feature tests per role in `src/features/formulas/FormulaPage.test.tsx` (author, other technologist, regulatory, marketing; approved version read-only; inactive warning)
+- [X] T026 [US5] End-to-end story 5 in `e2e/formula-editor.spec.ts` and `e2e/formula.spec.ts` with `checkState` on: read-only composition (regulatory), another version chosen, inactive warning, composition loading and error
 
 ---
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T027 [P] `docs/structure.md`: the store, the composition files and the new route
-- [ ] T028 [P] Core gaps (grouped table, dialog form, combobox) in the notes folder `core-observations.md` (outside the repository)
-- [ ] T029 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` in `web/` and the quickstart walkthrough; mark the tasks done
+- [X] T027 [P] `docs/structure.md`: the store, the composition files and the new route
+- [X] T028 [P] Core gaps (grouped table, dialog form, combobox) in the notes folder `core-observations.md` (outside the repository)
+- [X] T029 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` in `web/` and the quickstart walkthrough; mark the tasks done
 
 ---
 

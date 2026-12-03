@@ -1,17 +1,20 @@
-import { ConstructionIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getFormula } from "@/api/formulas";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
 import { useRouteParams } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
-import { EmptyState, ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
+import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Formula } from "@/domain/formula";
+import { can } from "@/domain/user";
+import { useSession } from "@/lib/session-context";
+import { Composition } from "./Composition";
 import { NOT_COMPLIANT, VERSION_STATE } from "./labels";
 
-// "Szczegóły receptury" (US-01): the formula's header and its version history, newest first.
-// The composition comes with US-03. The mock sends marketing only versions that were approved.
+// "Szczegóły receptury" (US-01, US-03): the formula's header, its composition ("Skład", edited by
+// the author of a draft) and its version history, newest first. The mock sends marketing only
+// versions that were approved, and no composition (the marketing view is US-08).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
 
@@ -60,6 +63,8 @@ function Versions({ formula }: { formula: Formula }) {
 
 export function FormulaPage() {
   const { number = "" } = useRouteParams();
+  const { user } = useSession();
+  const withWork = user ? can(user.role, "formulas.viewWork") : false;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -80,28 +85,29 @@ export function FormulaPage() {
   };
   if (load.status === "ready" && !load.formula) return <NotFound />;
   const formula = load.status === "ready" ? load.formula : null;
-  // Loading and a failure keep the page's frame: the header with the number from the address
-  // and the sections, so nothing jumps when the formula arrives (UX-STATE-03, UX-STATE-04).
+  // Loading keeps the page's frame: the header with the number from the address and the sections,
+  // so nothing jumps when the formula arrives (UX-STATE-03); a failure is one error with a retry
+  // under the header (UX-STATE-04).
   return (
     <PageContainer>
       <PageHeader
         title={formula ? `${formula.number} ${formula.name}` : number}
         description={formula ? `Szczegóły receptury · typ produktu: ${formula.productType}` : "Szczegóły receptury"}
       />
+      {load.status === "failed" ? (
+        <ErrorState description="Nie udało się wczytać receptury." onRetry={retry} />
+      ) : (
       <PageSections>
+        {withWork ? (
+          <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w z sumą liczoną na bieżąco.">
+            {formula ? <Composition formula={formula} user={user} /> : <LoadingState rows={6} label="Wczytywanie składu" />}
+          </PageSection>
+        ) : null}
         <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">
-          {formula ? (
-            <Versions formula={formula} />
-          ) : load.status === "failed" ? (
-            <ErrorState description="Nie udało się wczytać receptury." onRetry={retry} />
-          ) : (
-            <LoadingState rows={3} label="Wczytywanie receptury" />
-          )}
-        </PageSection>
-        <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w.">
-          <EmptyState icon={<ConstructionIcon />} title="Ekran w przygotowaniu" description="Skład receptury pojawi się w kolejnym kroku prototypu." />
+          {formula ? <Versions formula={formula} /> : <LoadingState rows={3} label="Wczytywanie receptury" />}
         </PageSection>
       </PageSections>
+      )}
     </PageContainer>
   );
 }

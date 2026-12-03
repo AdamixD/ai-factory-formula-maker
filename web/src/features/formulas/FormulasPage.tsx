@@ -1,7 +1,8 @@
-import { FlaskConicalIcon } from "lucide-react";
+import { FlaskConicalIcon, PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { listFormulas } from "@/api/formulas";
 import { DataTable, type DataTableFilter } from "@/components/blocks/data-table";
+import { ButtonLink } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { PRODUCT_TYPES } from "@/domain/formula";
@@ -12,7 +13,8 @@ import { CURRENT_STATUS, options, WORK_STATUS } from "./labels";
 import { formulasSearch } from "./search";
 
 // The formula list (US-01; FR-05, FR-21, FR-25): every formula the signed-in person may see,
-// with the version in force and, for R&D and regulatory, the version in progress.
+// with the version in force and, for R&D and regulatory, the version in progress. Technologists
+// and senior technologists create a formula from here (US-03; FR-06), also from the empty list.
 
 const getRowId = (row: FormulaRow) => row.number;
 const rowLabel = (row: FormulaRow) => row.number;
@@ -31,9 +33,19 @@ const FILTERS: Record<"withWork" | "approvedOnly", Record<Filter, DataTableFilte
   approvedOnly: { current, productType } as Record<Filter, DataTableFilter>,
 };
 
+function NewFormula() {
+  return (
+    <ButtonLink to="/formulas/new">
+      <PlusIcon data-icon="inline-start" aria-hidden />
+      Nowa receptura
+    </ButtonLink>
+  );
+}
+
 export function FormulasPage() {
   const { user } = useSession();
   const withWork = user ? can(user.role, "formulas.viewWork") : false;
+  const mayCreate = user ? can(user.role, "formulas.edit") : false;
   const [rows, setRows] = useState<FormulaRow[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -66,6 +78,7 @@ export function FormulasPage() {
             ? "Wszystkie receptury działu R&D: wersja obowiązująca i wersja, nad którą trwa praca."
             : "Zatwierdzone receptury z wersją obowiązującą i datą jej zatwierdzenia."
         }
+        actions={mayCreate ? <NewFormula /> : undefined}
       />
       <DataTable
         mode="client"
@@ -87,6 +100,7 @@ export function FormulasPage() {
             description={
               withWork ? "Receptury utworzone przez technologów pojawią się tutaj." : "Receptury pojawią się tutaj, gdy zostaną zatwierdzone."
             }
+            action={mayCreate ? <NewFormula /> : undefined}
           />
         }
       />

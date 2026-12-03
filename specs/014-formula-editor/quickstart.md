@@ -18,7 +18,7 @@ Changes last until the page is reloaded.
    the sheet and "Suma 99,980 %" with "Brakuje 0,020 %"; change the water to 72,25 → "W
    tolerancji"; add S-017 to phase C at 0,5, move it up, remove it.
 2. **Water q.s.**: in KN-07 v3, "Zmień" the water line of phase A, tick q.s. → 72,250 "q.s.",
-   total 100,000 %; raise MCT Oil to 80 → red "Pozostałe składniki przekraczają 100 % o …".
+   total 100,000 %; raise MCT Oil to 81 → red "Pozostałe składniki przekraczają 100 % o …".
 3. **Create a formula**: as Kamil Duda, "Nowa receptura" → KR-16, "Krem pod oczy", leave-on →
    the formula page with draft v1 and empty phases A, B, C; try KN-07 → refused.
 4. **Phases**: in TN-03 v1 (Kamil Duda), remove the empty phase B, add it back, add D, describe

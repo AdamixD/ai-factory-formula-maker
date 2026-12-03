@@ -92,7 +92,7 @@ A technologist or senior technologist creates a formula with its number, name an
 **Acceptance Scenarios**:
 
 1. **Given** a technologist or senior technologist on "Receptury", **When** they choose "Nowa receptura", **Then** a form asks for the number, the name and the product type (leave-on or rinse-off).
-2. **Given** the form with a new number "KR-16", the name "Krem pod oczy" and leave-on, **When** they create it, **Then** the formula page opens with draft version 1 authored by them, created today, and phases A "wodna", B "olejowa" and C "chłodzenia (cool-down)" without lines, and the formula appears on the list with "v1 Wersja robocza".
+2. **Given** the form with a new number "KR-16", the name "Krem pod oczy" and leave-on, **When** they create it, **Then** the formula page opens with draft version 1 authored by them, created today, and phases A "wodna", B "olejowa" and C "chłodzenia (cool-down)" without lines, and the formula appears on the list with v1 in progress as "Szkic".
 3. **Given** the form, **When** the number already exists (also typed in lower case or with spaces around it, such as " kn-07"), **Then** creation is refused with a message at the number.
 4. **Given** the form, **When** the number does not follow the format (letters, a hyphen, digits, such as "KN07" or "KN-"), the name is empty or no product type is chosen, **Then** creation is refused with a message at the field.
 5. **Given** a head of R&D, regulatory or marketing user, **When** they open "Receptury", **Then** "Nowa receptura" is not offered, and the form's address shows "no access".

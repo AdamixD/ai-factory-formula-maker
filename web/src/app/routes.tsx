@@ -15,7 +15,8 @@ import { ErrorState, NotFound, RouteError, RoutePending } from "@/components/blo
 import { can, type Right } from "@/domain/user";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
 import { FormulasPage } from "@/features/formulas/FormulasPage";
-import { formulasSearch } from "@/features/formulas/search";
+import { NewFormulaPage } from "@/features/formulas/NewFormulaPage";
+import { formulaSearch, formulasSearch } from "@/features/formulas/search";
 import { IngredientForm } from "@/features/ingredients/IngredientForm";
 import { IngredientPage } from "@/features/ingredients/IngredientPage";
 import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
@@ -100,10 +101,21 @@ const formulaList = createRoute({
     </RequireRight>
   ),
 });
+const formulaNew = createRoute({
+  getParentRoute: () => formulas,
+  path: "new",
+  staticData: { title: "Nowa receptura" },
+  component: () => (
+    <RequireRight right="formulas.edit">
+      <NewFormulaPage />
+    </RequireRight>
+  ),
+});
 const formula = createRoute({
   getParentRoute: () => formulas,
   path: "$number",
   staticData: { title: "Szczegóły receptury" },
+  ...routeSearch(formulaSearch),
   component: () => (
     <RequireRight right={SCREENS.formulas.right}>
       <FormulaPage />
@@ -212,7 +224,7 @@ const catalogue = createRoute({
 const routeTree = root.addChildren([
   signIn,
   home,
-  formulas.addChildren([formulaList, formula]),
+  formulas.addChildren([formulaList, formulaNew, formula]),
   rawMaterials.addChildren([rawMaterialList, rawMaterialNew, rawMaterial.addChildren([rawMaterialDetails, rawMaterialEdit])]),
   ingredients.addChildren([ingredientList, ingredientNew, ingredient.addChildren([ingredientDetails, ingredientEdit, limitEdit])]),
   catalogue,

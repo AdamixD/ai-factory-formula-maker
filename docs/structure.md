@@ -78,7 +78,10 @@ web/
     │                        session-context.ts), role names (roles.ts), the "Ostatnia zmiana"
     │                        text (changed.ts), a list column with its own cell (table.ts) and a
     │                        term of a details page (definition.tsx)
-    ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts,
+    ├── mocks/               MSW: handlers/<feature>.ts, handlers/http.ts (shared answers: 401,
+    │                        403, 400, 409, 404), handlers.ts, browser.ts, node.ts, store.ts (the
+    │                        in-memory data every handler reads and changes: formulas with their
+    │                        compositions, raw materials, ingredients), data/ (sample data),
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here
     ├── components/ui/       catalogue components, managed by ai-factory-core: never edited here;
@@ -127,7 +130,9 @@ web/
 ### Pages of the product
 `src/app/routes.tsx` composes the product's pages (prototype on mocks, stage P1):
 `/sign-in` (start screen and person picker, no shell), `/formulas` (data table in client mode
-with search and filters in the URL), `/formulas/$number` ("Szczegóły receptury"),
+with search and filters in the URL, "Nowa receptura" for technologists), `/formulas/new` (create a
+formula), `/formulas/$number` ("Szczegóły receptury": "Skład" with the composition of the version
+in `?version=`, edited in dialogs by the author of a draft, and "Wersje"),
 `/raw-materials` (raw material catalogue: list with search and filters in the URL,
 `/raw-materials/new`, `/raw-materials/$code` with its usage, `/raw-materials/$code/edit`) and
 `/ingredients` (ingredient dictionary with the effective limits, `/ingredients/new`,

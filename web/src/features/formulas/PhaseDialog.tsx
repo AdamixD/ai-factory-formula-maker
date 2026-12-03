@@ -1,0 +1,81 @@
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { type Phase, PhaseInputSchema } from "@/domain/composition";
+
+// The description of a phase (US-03 US4; FR-07): "wodna", "olejowa", "zimna – konserwant". A new
+// phase D or E opens this dialog right after it is added, with an empty description.
+
+export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; onSave: (description: string) => Promise<boolean>; onClose: () => void }) {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  // A newly opened phase starts from its own description (state derived while rendering).
+  const [shown, setShown] = useState(phase);
+  if (phase !== shown) {
+    setShown(phase);
+    setDescription(phase?.description ?? "");
+    setError(undefined);
+    setPending(false);
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const result = PhaseInputSchema.safeParse({ description });
+    if (!result.success) {
+      setError(result.error.issues[0]?.message);
+      return;
+    }
+    setPending(true);
+    const saved = await onSave(result.data.description);
+    setPending(false);
+    if (saved) onClose();
+  }
+
+  return (
+    <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+      {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
+      <DialogContent className="sm:max-w-md" showCloseButton={false} initialFocus={inputRef}>
+        <form onSubmit={submit} noValidate className="grid gap-6">
+          <DialogHeader>
+            <DialogTitle>Opis fazy {phase?.letter}</DialogTitle>
+            <DialogDescription>Opis mówi, jak faza jest przygotowywana. Litera fazy się nie zmienia.</DialogDescription>
+          </DialogHeader>
+          <Field data-invalid={error ? true : undefined}>
+            <FieldLabel htmlFor={`${id}-description`}>Opis</FieldLabel>
+            <FieldDescription id={`${id}-hint`}>Np. wodna, olejowa, zimna – konserwant. Najwyżej 60 znaków.</FieldDescription>
+            {error ? (
+              <FieldError id={`${id}-error`} role={undefined}>
+                {error}
+              </FieldError>
+            ) : null}
+            <Input
+              id={`${id}-description`}
+              ref={inputRef}
+              className="max-w-sm"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+            />
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Anuluj
+            </Button>
+            <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
+              {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
+              Zapisz opis
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

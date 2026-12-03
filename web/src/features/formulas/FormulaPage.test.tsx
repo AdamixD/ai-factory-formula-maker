@@ -20,7 +20,7 @@ describe("FormulaPage", () => {
     expect(rows[1]).toHaveTextContent("15 cze 2026"); // created
     expect(rows[1]).toHaveTextContent("10 lip 2026"); // approved
     expect(rows[2]).toHaveTextContent("Zastąpiona");
-    expect(screen.getByText("Ekran w przygotowaniu")).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Skład receptury KN-07 v3" })).toBeInTheDocument();
   });
 
   it("marks a version approved with a deviation", async () => {
@@ -53,7 +53,7 @@ describe("FormulaPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeInTheDocument();
   });
 
-  it("keeps the frame after a failure and loads the formula on retry", async () => {
+  it("shows one error under the header after a failure and loads the formula on retry", async () => {
     let calls = 0;
     server.use(
       http.get("/api/formulas/:number", () => {
@@ -65,7 +65,8 @@ describe("FormulaPage", () => {
     renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
     expect(await screen.findByText("Nie udało się wczytać receptury.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "KN-07" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Wersje" })).toBeInTheDocument();
+    expect(screen.getAllByText("Nie udało się wczytać receptury.")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { level: 2, name: "Wersje" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Spróbuj ponownie" }));
     expect(await screen.findByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeInTheDocument();
   });
