@@ -125,7 +125,7 @@ export function FormulaPage() {
           {withWork ? (
             <PageSection id="batch" title="Partia" description="Masy i koszt wybranej wersji dla wielkości partii; nic nie jest zapisywane.">
               {formula ? (
-                <Batch load={composition.load} retry={composition.retry} param={search.batch} onParamChange={(batch) => setSearch({ batch }, { replace: true })} />
+                <Batch load={composition.load} param={search.batch} onParamChange={(batch) => setSearch({ batch }, { replace: true })} />
               ) : (
                 <LoadingState rows={4} label="Wczytywanie partii" />
               )}

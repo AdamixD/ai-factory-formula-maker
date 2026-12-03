@@ -1,7 +1,7 @@
 import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useFormat } from "@/components/blocks/i18n";
-import { ErrorState, LoadingState } from "@/components/blocks/states";
+import { LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -175,7 +175,7 @@ function Summary({ batch }: { batch: BatchOf }) {
   );
 }
 
-export function Batch({ load, retry, param, onParamChange }: { load: CompositionLoad; retry: () => void; param: string; onParamChange: (param: string) => void }) {
+export function Batch({ load, param, onParamChange }: { load: CompositionLoad; param: string; onParamChange: (param: string) => void }) {
   const format = useFormat();
   const size = batchOfParam(param)?.size ?? 50_000;
   const composition = load.status === "ready" ? load.composition : null;
@@ -186,7 +186,8 @@ export function Batch({ load, retry, param, onParamChange }: { load: Composition
     <div className="grid gap-4">
       <SizeField value={param} onChange={onParamChange} />
       {load.status === "failed" ? (
-        <ErrorState description="Nie udało się wczytać składu." onRetry={retry} />
+        // one error with its retry per page: "Skład" above offers it (UX-STATE-04)
+        <p className="text-muted-foreground">Partii nie można przeliczyć, bo nie udało się wczytać składu.</p>
       ) : !composition || !batch || !total ? (
         <LoadingState rows={4} label="Wczytywanie partii" />
       ) : !hasLines ? (
