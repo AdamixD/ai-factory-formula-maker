@@ -48,6 +48,7 @@ test("a text condition and confirming a limit as current", async ({ page }) => {
   for (const name of ["prawny Leave-on", "prawny Rinse-off"]) {
     await page.getByRole("button", { name: `Akcje: limit ${name}` }).click();
     await page.getByRole("menuitem", { name: "Potwierdź aktualność" }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0); // the menu has closed before the next one opens
   }
   await expect(page.getByText("niezweryfikowany")).toHaveCount(0);
   await checkState(page, "limits confirmed");
