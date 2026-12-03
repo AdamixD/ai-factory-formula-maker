@@ -42,7 +42,7 @@ test("a state name needs letters or digits", async ({ page }) => {
 
 test("a state is checked once per test and copied for the ui review", async ({ page }, testInfo) => {
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { level: 1, name: "formula-maker" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Logowanie" })).toBeVisible();
   const directory = await mkdtemp(path.join(tmpdir(), "af-shots-"));
   const before = process.env.AF_SCREENSHOTS;
   process.env.AF_SCREENSHOTS = directory;

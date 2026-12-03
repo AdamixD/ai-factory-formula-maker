@@ -26,7 +26,7 @@ description: "Tasks of 006 walking skeleton"
 - [X] T005 [P] Sample people in `src/mocks/data/users.ts` and sample formulas in `src/mocks/data/formulas.ts` (data-model.md › Sample formulas), each parsed with the domain schemas
 - [X] T006 Session mock in `src/mocks/handlers/session.ts` (`GET /api/users`, `POST /api/session`, `GET /api/me`, `DELETE /api/session`, session in `sessionStorage` key `mock-session`) and scenarios `users`, `formulas`, `formula` in `src/mocks/scenario.ts`; register in `src/mocks/handlers.ts`; reset in `src/test/setup.ts`
 - [X] T007 API client `src/api/session.ts` (`listUsers`, `signIn`, `me`, `signOut`) parsing with `domain/user.ts`
-- [X] T008 `SessionProvider` and `useSession` in `src/lib/session.tsx` (loads `/api/me`, `signIn`, `signOut`, `switchTo`)
+- [X] T008 `SessionProvider` in `src/lib/session.tsx` and `useSession` in `src/lib/session-context.ts` (loads `/api/me`, `signIn`, `signOut`; the quick switch signs in another person through `signIn`)
 - [X] T009 Polish locale and `SessionProvider` in `src/app/App.tsx`; `renderApp(path, { as })` signing a sample person in for feature tests in `src/test/render.tsx`
 - [X] T010 `ReferenceShell` in `src/app/ReferenceShell.tsx` (template shell in English for `/catalogue`, research.md R4) and the route tree skeleton in `src/app/routes.tsx`: root, `/sign-in`, `/catalogue` in the reference shell, pathless `app` layout
 
@@ -54,7 +54,7 @@ description: "Tasks of 006 walking skeleton"
 
 - [X] T018 [P] [US2] "Ekran w przygotowaniu" and "Brak dostępu" in `src/features/placeholder/InPreparationPage.tsx` and `NoAccess.tsx`
 - [X] T019 [US2] Menu from `can()` in `src/app/ProductShell.tsx`; routes `/raw-materials`, `/ingredients` with `RequireRight` in `src/app/routes.tsx`; quick switch keeps the page when allowed, otherwise `/formulas`
-- [X] T020 [US2] Feature tests in `src/app/routes.test.tsx` (menu per role, marketing at `/raw-materials` sees "Brak dostępu", switch and sign-out)
+- [X] T020 [US2] Feature tests in `src/app/shell.test.tsx` (menu per role, marketing at `/raw-materials` sees "Brak dostępu", switch and sign-out)
 - [X] T021 [US2] End-to-end `e2e/navigation.spec.ts` (menu per role, placeholder, no access, quick switch, sign-out) with `checkState`
 
 ---

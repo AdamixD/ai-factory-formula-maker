@@ -7,11 +7,14 @@ describe("FormulaPage", () => {
   it("shows KN-07 with its versions newest first", async () => {
     renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
     expect(await screen.findByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeInTheDocument();
+    expect(screen.getByText("Szczegóły receptury · typ produktu: leave-on")).toBeInTheDocument();
     const rows = within(screen.getByRole("table", { name: "Wersje receptury KN-07" })).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual(["v3", "v2", "v1"]);
     expect(rows[0]).toHaveTextContent("Szkic");
     expect(rows[1]).toHaveTextContent("ZatwierdzonaTomasz Wróbel");
     expect(rows[1]).toHaveTextContent("Anna Kowal");
+    expect(rows[1]).toHaveTextContent("15 cze 2026"); // created
+    expect(rows[1]).toHaveTextContent("10 lip 2026"); // approved
     expect(rows[2]).toHaveTextContent("Zastąpiona");
     expect(screen.getByText("Ekran w przygotowaniu")).toBeInTheDocument();
   });

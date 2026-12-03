@@ -43,6 +43,7 @@ describe("FormulasPage", () => {
     expect(within(table).queryByRole("columnheader", { name: /Autor/ })).not.toBeInTheDocument();
     expect(within(table).getByRole("columnheader", { name: /Data zatwierdzenia/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^W toku/ })).not.toBeInTheDocument();
+    expect(rowOf(table, "BL-05")).toHaveTextContent("Niezgodna z aktualnym limitem");
   });
 
   it("restores the search and the filters from the address", async () => {
@@ -51,7 +52,7 @@ describe("FormulasPage", () => {
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["ŻM-04"]);
   });
 
-  it("filters by the compliance flag and searches by number", async () => {
+  it("filters by the compliance flag", async () => {
     renderApp('/formulas?current=%5B%22not-compliant%22%5D', { as: "u-ewa-lis" });
     const table = await loadedTable();
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["BL-05"]);
@@ -61,5 +62,23 @@ describe("FormulasPage", () => {
     renderApp("/formulas?q=kn", { as: "u-ewa-lis" });
     const table = await loadedTable();
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["KN-07"]);
+  });
+
+  it("searches by part of the name, ignoring case", async () => {
+    renderApp("/formulas?q=SZAMPON", { as: "u-ewa-lis" });
+    const table = await loadedTable();
+    await waitFor(() => expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["SZ-02"]));
+  });
+
+  it.each([
+    ["productType", "rinse-off", ["ML-09", "SZ-02", "ŻM-04"]],
+    ["work", "draft", ["KN-07", "ML-09", "TN-03"]],
+    ["work", "none", ["BL-05", "KR-15", "SR-11", "SZ-02"]],
+    ["current", "compliant", ["KN-07", "KR-15", "ML-09", "SR-11", "SZ-02", "ŻM-04"]],
+    ["current", "none", ["TN-03"]],
+  ])("filters %s by %s", async (filter, value, expected) => {
+    renderApp(`/formulas?${filter}=${encodeURIComponent(JSON.stringify([value]))}`, { as: "u-anna-kowal" });
+    const table = await loadedTable();
+    await waitFor(() => expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(expected));
   });
 });

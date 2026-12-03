@@ -6,7 +6,7 @@ import type { UrlSearch } from "@/components/blocks/navigation";
 const localPath = z
   .string()
   .max(500)
-  .regex(/^\/(?!\/)[^\s]*$/)
+  .regex(/^\/(?![/\\])[^\s\\]*$/)
   .refine((path) => !path.startsWith("/sign-in"));
 
 export const signInSearch: UrlSearch<{ redirect: string }> = {

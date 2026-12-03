@@ -9,7 +9,7 @@ import {
   RouterProvider,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useState } from "react";
 import { routeSearch, useCurrentPath } from "@/components/blocks/navigation";
 import { ErrorState, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { can, type Right } from "@/domain/user";
@@ -24,6 +24,8 @@ import { useSession } from "@/lib/session-context";
 import { CatalogueShowcase } from "./CatalogueShowcase";
 import { ProductShell } from "./ProductShell";
 import { ReferenceShell } from "./ReferenceShell";
+import { SCREENS } from "./screens";
+import { isShowcase, localeFor, SetLocale } from "./showcase";
 
 // The routes of the product (ai-factory-core ADR-0035): the only file that imports the router.
 // `staticData.title` names a page for the breadcrumbs and the document title; a page that keeps
@@ -55,8 +57,11 @@ function ProductFrame() {
 
 function Frame() {
   const path = useCurrentPath();
+  const setLocale = useContext(SetLocale);
+  const locale = localeFor(path);
+  useEffect(() => setLocale(locale), [locale, setLocale]);
   if (path === "/sign-in") return <Outlet />;
-  if (path === "/catalogue") {
+  if (isShowcase(path)) {
     return (
       <ReferenceShell>
         <Outlet />
@@ -76,13 +81,13 @@ const root = createRootRoute({ component: Frame, notFoundComponent: NotFound });
 
 const signIn = createRoute({ getParentRoute: () => root, path: "sign-in", ...routeSearch(signInSearch), component: SignInPage });
 const home = createRoute({ getParentRoute: () => root, path: "/", component: () => <Navigate to="/formulas" replace /> });
-const formulas = createRoute({ getParentRoute: () => root, path: "formulas", staticData: { title: "Receptury" } });
+const formulas = createRoute({ getParentRoute: () => root, path: "formulas", staticData: { title: SCREENS.formulas.title } });
 const formulaList = createRoute({
   getParentRoute: () => formulas,
   path: "/",
   ...routeSearch(formulasSearch),
   component: () => (
-    <RequireRight right="formulas.view">
+    <RequireRight right={SCREENS.formulas.right}>
       <FormulasPage />
     </RequireRight>
   ),
@@ -92,7 +97,7 @@ const formula = createRoute({
   path: "$number",
   staticData: { title: "Szczegóły receptury" },
   component: () => (
-    <RequireRight right="formulas.view">
+    <RequireRight right={SCREENS.formulas.right}>
       <FormulaPage />
     </RequireRight>
   ),
@@ -100,11 +105,11 @@ const formula = createRoute({
 const rawMaterials = createRoute({
   getParentRoute: () => root,
   path: "raw-materials",
-  staticData: { title: "Surowce" },
+  staticData: { title: SCREENS.rawMaterials.title },
   component: () => (
-    <RequireRight right="rawMaterials.view">
+    <RequireRight right={SCREENS.rawMaterials.right}>
       <InPreparationPage
-        title="Surowce"
+        title={SCREENS.rawMaterials.title}
         description="Katalog surowców handlowych z ceną i składem INCI."
         inPreparation="Katalog surowców pojawi się w kolejnym kroku prototypu."
       />
@@ -114,11 +119,11 @@ const rawMaterials = createRoute({
 const ingredients = createRoute({
   getParentRoute: () => root,
   path: "ingredients",
-  staticData: { title: "Słownik INCI" },
+  staticData: { title: SCREENS.ingredients.title },
   component: () => (
-    <RequireRight right="ingredients.view">
+    <RequireRight right={SCREENS.ingredients.right}>
       <InPreparationPage
-        title="Słownik INCI"
+        title={SCREENS.ingredients.title}
         description="Składniki INCI z limitami prawnymi i wewnętrznymi."
         inPreparation="Słownik składników z limitami pojawi się w kolejnym kroku prototypu."
       />

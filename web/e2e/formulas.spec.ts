@@ -13,6 +13,9 @@ test("search by number and filters by the work in progress and the compliance fl
   await expect(numbers(page)).toHaveCount(8);
   await page.getByPlaceholder("Szukaj po numerze lub nazwie").fill("KN");
   await expect(numbers(page)).toHaveText(["KN-07"]);
+  await checkState(page, "search by number");
+  await page.getByPlaceholder("Szukaj po numerze lub nazwie").fill("szampon");
+  await expect(numbers(page)).toHaveText(["SZ-02"]);
   await page.getByPlaceholder("Szukaj po numerze lub nazwie").fill("");
   await expect(numbers(page)).toHaveCount(8);
 
@@ -38,4 +41,31 @@ test("no formula matches and the filters are cleared", async ({ page }) => {
   await checkState(page, "no results");
   await page.getByRole("button", { name: "Wyczyść filtry" }).click();
   await expect(numbers(page)).toHaveCount(8);
+});
+
+test("the product type filter, chosen in its control", async ({ page }) => {
+  await page.goto("/formulas");
+  await expect(numbers(page)).toHaveCount(8);
+  await page.locator('[aria-haspopup="menu"]').filter({ hasText: "Typ produktu" }).click();
+  await page.getByRole("menuitemcheckbox", { name: /rinse-off/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(numbers(page)).toHaveText(["ML-09", "SZ-02", "ŻM-04"]);
+  await checkState(page, "rinse-off products");
+});
+
+// UX-FILTER-01 and UX-FILTER-03 on the product's list: an outdated address falls back to the
+// defaults, and the search keeps reserved characters exactly.
+test("an outdated address falls back to the defaults", async ({ page }) => {
+  await page.goto('/formulas?work=%5B%22bogus%22%5D&page=9&size=7&sort=%25%25');
+  await expect(numbers(page)).toHaveCount(8);
+  await expect(page).toHaveURL(/\/formulas$/);
+});
+
+test("the search keeps reserved characters exactly", async ({ page }) => {
+  await page.goto("/formulas");
+  const text = "KN-07 & 50%/ml?#";
+  await page.getByPlaceholder("Szukaj po numerze lub nazwie").fill(text);
+  await expect(page.getByText("Brak wyników")).toBeVisible();
+  await page.reload();
+  await expect(page.getByPlaceholder("Szukaj po numerze lub nazwie")).toHaveValue(text);
 });

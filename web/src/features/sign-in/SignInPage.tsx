@@ -1,12 +1,12 @@
-import { FlaskConicalIcon, LogInIcon } from "lucide-react";
+import { CircleAlertIcon, FlaskConicalIcon, LogInIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { listUsers } from "@/api/session";
 import { useNavigateTo, useUrlState } from "@/components/blocks/navigation";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import type { User } from "@/domain/user";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useSession } from "@/lib/session-context";
@@ -75,6 +75,7 @@ export function SignInPage() {
   const [{ redirect }] = useUrlState(signInSearch);
   const [picking, setPicking] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     document.title = "Logowanie · formula-maker";
@@ -83,12 +84,13 @@ export function SignInPage() {
   const pick = useCallback(
     async (person: User) => {
       setPending(person.id);
+      setFailed(false);
       try {
         await signIn(person.id);
         navigateTo(redirect || "/formulas");
       } catch {
         setPending(null);
-        toast.add({ title: "Nie udało się zalogować. Spróbuj ponownie.", type: "error" });
+        setFailed(true); // kept on the card until the next attempt (UX-FEED-02)
       }
     },
     [signIn, navigateTo, redirect],
@@ -103,17 +105,25 @@ export function SignInPage() {
               <FlaskConicalIcon className="size-5" />
             </span>
             <div className="grid">
-              <h1 className="text-xl font-semibold">formula-maker</h1>
+              <span className="text-xl font-semibold">formula-maker</span>
               <span className="text-muted-foreground">Lumena Cosmetics · Receptury R&D</span>
             </div>
           </div>
-          <CardDescription className="pt-2">
+          <h1 className="pt-4 text-base font-semibold">Logowanie</h1>
+          <CardDescription>
             {picking ? "Wybierz osobę, którą chcesz się zalogować." : "Zaloguj się kontem firmowym, aby otworzyć receptury."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {picking ? (
             <>
+              {failed ? (
+                <Alert variant="destructive">
+                  <CircleAlertIcon />
+                  <AlertTitle>Nie udało się zalogować</AlertTitle>
+                  <AlertDescription>Wybierz osobę jeszcze raz.</AlertDescription>
+                </Alert>
+              ) : null}
               <People onPick={(person) => void pick(person)} pending={pending} />
               <p className="text-xs text-muted-foreground">Prototyp: logowanie bez hasła, osoby są przykładowe.</p>
             </>

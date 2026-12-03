@@ -40,8 +40,12 @@ All decisions below are technical; the product decisions are in `spec.md` › Cl
 ## R4 – The catalogue showcase keeps the template shell
 - **Decision**: `/catalogue` stays outside the product's shell and sign-in, inside a
   `ReferenceShell` in `src/app/` that renders the `AppShell` exactly as the template did
-  (application "Product", groups Operate/Administration, Anna Nowak, English texts through a
-  nested `AppProviders locale="en"`), its links pointing at `/catalogue`.
+  (application "Product", groups Operate/Administration, Anna Nowak, English texts). The
+  locale follows the address (`src/app/showcase.ts`): English on `/catalogue`, Polish
+  everywhere else, so one set of providers serves both (two nested `AppProviders` would mount
+  two toasters). The reference links must keep distinct addresses so only "UI catalogue" is
+  marked current; they lead into the product (`/formulas`, `/raw-materials`, `/ingredients`),
+  which then speaks Polish (review round 1, R1-1, R1-13).
 - **Rationale**: the screenshots of `e2e/catalogue.spec.ts` are core's baselines
   (`e2e/__screenshots__/catalogue.spec.ts/`, CI `Catalogue`); they capture the whole viewport,
   shell included, so the product's own shell (Polish, its menu, its people) would break them and

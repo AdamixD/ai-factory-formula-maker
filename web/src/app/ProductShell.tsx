@@ -1,8 +1,8 @@
-import { BookOpenIcon, FlaskConicalIcon, LogOutIcon, PackageIcon, UserRoundIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { FlaskConicalIcon, LogOutIcon, RotateCwIcon, UserRoundIcon } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { getFormula } from "@/api/formulas";
 import { listUsers } from "@/api/session";
-import { AppShell, type NavGroup } from "@/components/blocks/app-shell";
+import { AppShell } from "@/components/blocks/app-shell";
 import { useCurrentPath, useNavigateTo } from "@/components/blocks/navigation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,50 +16,40 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
-import { can, type Right, type User } from "@/domain/user";
+import { can, type User } from "@/domain/user";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useSession } from "@/lib/session-context";
+import { formulaNumberOf, navFor, rightFor } from "./screens";
 
 // The product's shell (US-01, FR-20): the menu holds only the screens the signed-in role may
-// view; the person and the role are shown top right with an account menu that switches to
-// another sample person (for demonstrations) and signs out.
+// view. The person and the role are shown top right, as the product owner asked, with the
+// account menu; the shell block also shows the person in the sidebar footer, with the same
+// menu, so both places offer the same actions.
 
-/** The right a screen needs, by its address (as the guards of routes.tsx require). */
-const SCREEN_RIGHTS: Array<{ path: string; right: Right }> = [
-  { path: "/raw-materials", right: "rawMaterials.view" },
-  { path: "/ingredients", right: "ingredients.view" },
-  { path: "/formulas", right: "formulas.view" },
-];
+type People = { status: "loading" } | { status: "failed" } | { status: "ready"; users: User[] };
 
-function rightFor(path: string): Right | undefined {
-  return SCREEN_RIGHTS.find((screen) => path === screen.path || path.startsWith(`${screen.path}/`))?.right;
-}
-
-function navFor(user: User): NavGroup[] {
-  const groups: NavGroup[] = [{ title: "Praca", items: [{ title: "Receptury", to: "/formulas", icon: FlaskConicalIcon }] }];
-  const catalogue: NavGroup["items"] = [];
-  if (can(user.role, "rawMaterials.view")) catalogue.push({ title: "Surowce", to: "/raw-materials", icon: PackageIcon });
-  if (can(user.role, "ingredients.view")) catalogue.push({ title: "Słownik INCI", to: "/ingredients", icon: BookOpenIcon });
-  if (catalogue.length) groups.push({ title: "Katalog", items: catalogue });
-  return groups;
-}
-
-/** What the account menus do: switch to another sample person, sign out. */
+/** What the account menu does: switch to another sample person, sign out. */
 function useAccount(user: User) {
   const { signIn, signOut } = useSession();
   const path = useCurrentPath();
   const navigateTo = useNavigateTo();
-  const [people, setPeople] = useState<User[]>([]);
+  const [people, setPeople] = useState<People>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
     listUsers().then(
-      (users) => current && setPeople(users),
-      () => current && setPeople([]),
+      (users) => current && setPeople({ status: "ready", users }),
+      () => current && setPeople({ status: "failed" }),
     );
     return () => {
       current = false;
     };
+  }, [attempt]);
+
+  const reloadPeople = useCallback(() => {
+    setPeople({ status: "loading" });
+    setAttempt((n) => n + 1);
   }, []);
 
   async function switchTo(person: User) {
@@ -68,8 +58,8 @@ function useAccount(user: User) {
       // Stay on the page when the new person may see it, otherwise open the formula list.
       const right = rightFor(path);
       let stays = right ? can(next.role, right) : true;
-      const formula = /^\/formulas\/(.+)$/.exec(path)?.[1];
-      if (stays && formula && !can(next.role, "formulas.viewWork")) stays = (await getFormula(decodeURIComponent(formula))) !== null;
+      const formula = formulaNumberOf(path);
+      if (stays && formula && !can(next.role, "formulas.viewWork")) stays = (await getFormula(formula)) !== null;
       if (!stays) navigateTo("/formulas");
       toast.add({ title: `Zalogowano jako ${next.name}`, type: "success" });
     } catch {
@@ -86,20 +76,45 @@ function useAccount(user: User) {
     }
   }
 
-  return { others: people.filter((person) => person.id !== user.id), switchTo, leave };
+  const others = people.status === "ready" ? people.users.filter((person) => person.id !== user.id) : [];
+  return { people: people.status, others, reloadPeople, switchTo, leave };
 }
 
-function SignOutItem({ onSelect }: { onSelect: () => void }) {
+type Account = ReturnType<typeof useAccount>;
+
+/** The account menu's items, the same in the header and in the sidebar footer. */
+function AccountMenuItems({ account }: { account: Account }) {
   return (
-    <DropdownMenuItem onClick={onSelect}>
-      <LogOutIcon />
-      Wyloguj
-    </DropdownMenuItem>
+    <>
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Przełącz osobę</DropdownMenuLabel>
+        {account.people === "failed" ? (
+          <DropdownMenuItem onClick={account.reloadPeople}>
+            <RotateCwIcon />
+            Nie udało się wczytać listy osób – wczytaj ponownie
+          </DropdownMenuItem>
+        ) : (
+          account.others.map((person) => (
+            <DropdownMenuItem key={person.id} onClick={() => void account.switchTo(person)}>
+              <UserRoundIcon />
+              {person.name} – {ROLE_LABEL[person.role]}
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem onClick={() => void account.leave()}>
+          <LogOutIcon />
+          Wyloguj
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </>
   );
 }
 
 /** The person and the role, top right (US-01 grilling). */
-function HeaderAccount({ user, account }: { user: User; account: ReturnType<typeof useAccount> }) {
+function HeaderAccount({ user, account }: { user: User; account: Account }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" className="h-auto gap-2 py-1" />}>
@@ -112,23 +127,7 @@ function HeaderAccount({ user, account }: { user: User; account: ReturnType<type
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-64">
-        {account.others.length ? (
-          <>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Przełącz osobę</DropdownMenuLabel>
-              {account.others.map((person) => (
-                <DropdownMenuItem key={person.id} onClick={() => void account.switchTo(person)}>
-                  <UserRoundIcon />
-                  {person.name} – {ROLE_LABEL[person.role]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-          </>
-        ) : null}
-        <DropdownMenuGroup>
-          <SignOutItem onSelect={() => void account.leave()} />
-        </DropdownMenuGroup>
+        <AccountMenuItems account={account} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -140,8 +139,8 @@ export function ProductShell({ user, children }: { user: User; children: ReactNo
     <AppShell
       appName="formula-maker"
       context={{ name: "Lumena Cosmetics", description: "Receptury R&D", icon: FlaskConicalIcon }}
-      nav={navFor(user)}
-      account={{ name: user.name, email: ROLE_LABEL[user.role], initials: user.initials, menu: <SignOutItem onSelect={() => void account.leave()} /> }}
+      nav={navFor(user.role)}
+      account={{ name: user.name, email: ROLE_LABEL[user.role], initials: user.initials, menu: <AccountMenuItems account={account} /> }}
       actions={<HeaderAccount user={user} account={account} />}
     >
       {children}

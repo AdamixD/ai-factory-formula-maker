@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
+import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
 /** The page header with the person top right (the sidebar's footer shows the person too). */
@@ -70,5 +72,86 @@ describe("the product's shell", () => {
     await user.click(within(header()).getByRole("button", { name: /Anna Kowal.*Senior technolog/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Wyloguj" }));
     expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
+  });
+
+  it("keeps a formula's details when the new person may see it", async () => {
+    const user = userEvent.setup();
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    await screen.findByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" });
+    await user.click(within(header()).getByRole("button", { name: /Tomasz Wróbel/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Julia Bąk – Marketing" }));
+    await waitFor(() => expect(within(header()).getByRole("button", { name: /Julia Bąk/ })).toBeInTheDocument());
+    const versions = await screen.findByRole("table", { name: "Wersje receptury KN-07" });
+    await waitFor(() => expect(within(versions).getAllByRole("row")).toHaveLength(3)); // header, v2, v1
+  });
+
+  it("leaves a formula's details for the list when the new person may not see it", async () => {
+    const user = userEvent.setup();
+    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    await screen.findByRole("heading", { level: 1, name: "TN-03 Tonik złuszczający" });
+    await user.click(within(header()).getByRole("button", { name: /Kamil Duda/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Julia Bąk – Marketing" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Receptury" })).toBeInTheDocument();
+  });
+
+  it("says so when the switch fails and keeps the person", async () => {
+    server.use(http.post("/api/session", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    const user = userEvent.setup();
+    renderApp("/formulas", { as: "u-ewa-lis" });
+    await screen.findByRole("heading", { level: 1, name: "Receptury" });
+    await user.click(within(header()).getByRole("button", { name: /Ewa Lis/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Julia Bąk – Marketing" }));
+    expect(await screen.findByText("Nie udało się przełączyć osoby. Spróbuj ponownie.")).toBeInTheDocument();
+    expect(within(header()).getByRole("button", { name: /Ewa Lis/ })).toBeInTheDocument();
+  });
+
+  it("offers to load the people again when their list fails", async () => {
+    let calls = 0;
+    server.use(
+      http.get("/api/users", () => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.json({ message: "down" }, { status: 503 }) : undefined;
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp("/formulas", { as: "u-ewa-lis" });
+    await screen.findByRole("heading", { level: 1, name: "Receptury" });
+    await user.click(within(header()).getByRole("button", { name: /Ewa Lis/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Nie udało się wczytać listy osób/ }));
+    await user.click(within(header()).getByRole("button", { name: /Ewa Lis/ }));
+    expect(await screen.findByRole("menuitem", { name: "Julia Bąk – Marketing" })).toBeInTheDocument();
+  });
+
+  it("says so when signing out fails", async () => {
+    server.use(http.delete("/api/session", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    const user = userEvent.setup();
+    renderApp("/formulas", { as: "u-anna-kowal" });
+    await screen.findByRole("heading", { level: 1, name: "Receptury" });
+    await user.click(within(header()).getByRole("button", { name: /Anna Kowal/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Wyloguj" }));
+    expect(await screen.findByText("Nie udało się wylogować. Spróbuj ponownie.")).toBeInTheDocument();
+  });
+
+  it("shows the start screen for an application address after signing out", async () => {
+    const user = userEvent.setup();
+    const first = renderApp("/formulas", { as: "u-anna-kowal" });
+    await screen.findByRole("heading", { level: 1, name: "Receptury" });
+    await user.click(within(header()).getByRole("button", { name: /Anna Kowal/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Wyloguj" }));
+    await screen.findByRole("button", { name: "Zaloguj się" });
+    first.unmount();
+    renderApp("/formulas/KN-07");
+    expect(await screen.findByRole("button", { name: "Zaloguj się" })).toBeInTheDocument();
+  });
+
+  it("speaks Polish after leaving the catalogue showcase for the product", async () => {
+    const user = userEvent.setup();
+    renderApp("/catalogue", { as: "u-tomasz-wrobel" });
+    await screen.findByRole("heading", { level: 1, name: "UI catalogue" });
+    expect(document.documentElement.lang).toBe("en");
+    await user.click(within(menu()).getByRole("link", { name: "Tasks" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Receptury" })).toBeInTheDocument();
+    await waitFor(() => expect(document.documentElement.lang).toBe("pl"));
+    expect(screen.getAllByRole("button", { name: "Pokaż lub ukryj panel boczny" }).length).toBeGreaterThan(0);
   });
 });

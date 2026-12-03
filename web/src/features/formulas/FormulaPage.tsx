@@ -74,27 +74,29 @@ export function FormulaPage() {
     };
   }, [number, attempt]);
 
-  if (load.status === "loading") return <LoadingState rows={6} label="Wczytywanie receptury" />;
-  if (load.status === "failed") {
-    return (
-      <ErrorState
-        className="min-h-96"
-        description="Nie udało się wczytać receptury."
-        onRetry={() => {
-          setLoad({ status: "loading" });
-          setAttempt((n) => n + 1);
-        }}
-      />
-    );
-  }
-  const { formula } = load;
-  if (!formula) return <NotFound />;
+  const retry = () => {
+    setLoad({ status: "loading" });
+    setAttempt((n) => n + 1);
+  };
+  if (load.status === "ready" && !load.formula) return <NotFound />;
+  const formula = load.status === "ready" ? load.formula : null;
+  // Loading and a failure keep the page's frame: the header with the number from the address
+  // and the sections, so nothing jumps when the formula arrives (UX-STATE-03, UX-STATE-04).
   return (
     <PageContainer>
-      <PageHeader title={`${formula.number} ${formula.name}`} description={`Szczegóły receptury · typ produktu: ${formula.productType}`} />
+      <PageHeader
+        title={formula ? `${formula.number} ${formula.name}` : number}
+        description={formula ? `Szczegóły receptury · typ produktu: ${formula.productType}` : "Szczegóły receptury"}
+      />
       <PageSections>
         <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">
-          <Versions formula={formula} />
+          {formula ? (
+            <Versions formula={formula} />
+          ) : load.status === "failed" ? (
+            <ErrorState description="Nie udało się wczytać receptury." onRetry={retry} />
+          ) : (
+            <LoadingState rows={3} label="Wczytywanie receptury" />
+          )}
         </PageSection>
         <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w.">
           <EmptyState icon={<ConstructionIcon />} title="Ekran w przygotowaniu" description="Skład receptury pojawi się w kolejnym kroku prototypu." />

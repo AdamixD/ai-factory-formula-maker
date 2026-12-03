@@ -26,7 +26,7 @@ export const WORK_STATUS: StatusOptions<WorkStatus> = {
 };
 
 /** The flag of FR-25, next to the version in force. */
-export const NOT_COMPLIANT = "Niezgodna z aktualnym limitem";
+export const NOT_COMPLIANT = CURRENT_STATUS["not-compliant"].label;
 
 export const options = <T extends string>(labels: StatusOptions<T>) =>
   (Object.entries(labels) as Array<[T, { label: string }]>).map(([value, { label }]) => ({ value, label }));

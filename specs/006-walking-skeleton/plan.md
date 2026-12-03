@@ -68,14 +68,16 @@ No `contracts/` (stage P1, af-prototype).
 web/src/
 ├── domain/user.ts, domain/formula.ts            # schemas, roles, rights
 ├── api/session.ts, api/formulas.ts              # client calls parsed with the schemas
-├── lib/session.tsx                              # SessionProvider, useSession
+├── lib/session.tsx, lib/session-context.ts      # SessionProvider; useSession and the context
+├── lib/roles.ts                                 # Polish role names
 ├── mocks/data/users.ts, mocks/data/formulas.ts  # sample people and formulas
 ├── mocks/handlers/session.ts, mocks/handlers/formulas.ts, mocks/handlers.ts, mocks/scenario.ts
 ├── features/sign-in/SignInPage.tsx
-├── features/formulas/FormulasPage.tsx, FormulaPage.tsx, labels.ts, search.ts, columns.tsx
+├── features/formulas/FormulasPage.tsx, FormulaPage.tsx, labels.ts, search.ts, columns.tsx, cells.tsx
 ├── features/placeholder/InPreparationPage.tsx, NoAccess.tsx
-├── app/App.tsx (locale pl, SessionProvider), app/routes.tsx, app/ProductShell.tsx,
-│   app/ReferenceShell.tsx, app/CatalogueShowcase.tsx (unchanged)
+├── app/App.tsx (locale, SessionProvider), app/routes.tsx, app/ProductShell.tsx,
+│   app/screens.ts (screens and their rights), app/showcase.ts (locale by address),
+│   app/ReferenceShell.tsx, app/CatalogueShowcase.tsx (unchanged), app/shell.test.tsx
 └── test/setup.ts, test/render.tsx (signed-in helper)
 web/e2e/
 ├── session.ts (sign-in helper), scenario.ts
