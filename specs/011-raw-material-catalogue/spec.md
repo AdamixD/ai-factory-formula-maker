@@ -34,9 +34,12 @@
 - Q: Who decided that the five ingredients are not restricted? → A: The product owner, not regulatory: their source is "decyzja PO 2026-12-03" and they have no verification date, so they wait for regulatory's confirmation while raising no warning in formulas.
 - Q: Which filter does the dictionary list offer? → A: "Do weryfikacji": ingredients with a missing limit or with a limit that has no verification date (it replaces "Tylko brak danych").
 
+- Q: Is the wording of FR-28 and FR-29 (CR-001) accepted? → A: Yes; the product owner: "akceptuję CR-001 oraz treść FR-28 i FR-29 (FR-01 i FR-11 do archiwum, specyfikacja i plan wskazują nowe numery)".
+
 ### Session 2026-12-03 (developer defaults, plan)
 
 - Q: How does the "Stan" filter default to active raw materials? → A: The list block's filters start empty, so an empty "Stan" filter lists the active raw materials only and the page says so; choosing "Nieaktywny" lists the inactive ones and choosing both lists all. A default value for a filter is requested from ai-factory-core.
+- Q: How is "Do weryfikacji" offered? → A: As the value "Do weryfikacji" of the list's filter "Weryfikacja", next to "Zweryfikowane" (the list block's filters choose among values of a column).
 
 ## User Scenarios & Testing *(mandatory)*
 

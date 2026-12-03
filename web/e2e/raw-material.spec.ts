@@ -31,28 +31,34 @@ test("add a raw material: errors, then the next code", async ({ page }) => {
   await checkState(page, "delete dialog");
   await page.getByRole("button", { name: "Usuń surowiec" }).click();
   await expect(page).toHaveURL(/\/raw-materials$/);
+  await expect(page.getByRole("table", { name: "Surowce" }).locator("tbody tr")).toHaveCount(17);
   await expect(page.getByRole("link", { name: "S-018" })).toHaveCount(0);
+  await checkState(page, "list after deletion");
 });
 
-test("a used raw material: its ingredient locked, deletion refused, made inactive", async ({ page }) => {
+test("a used raw material: deletion refused, ingredient shown as text, inactivated and activated again", async ({ page }) => {
   await page.goto("/raw-materials/S-011");
-  await expect(page.getByRole("button", { name: "Usuń" })).toBeDisabled();
-  await expect(page.getByText(/Surowca nie można usunąć, bo jest użyty w 8 recepturach/)).toBeVisible();
-  await checkState(page, "used raw material");
+  await page.getByRole("button", { name: "Usuń" }).click();
+  await expect(page.getByRole("alert")).toContainText("Surowiec jest użyty w 8 recepturach. Zamiast usuwać, oznacz go jako nieaktywny.");
+  await checkState(page, "delete refused");
 
   await page.getByRole("link", { name: "Edytuj" }).click();
-  await expect(page.getByRole("combobox", { name: "Składnik INCI" })).toBeDisabled();
+  await expect(page.getByText(/jego składu nie można zmienić/)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Składnik INCI" })).toHaveCount(0);
   await page.getByLabel("Cena PLN/kg").fill("32,40");
   await checkState(page, "edit form");
   await page.getByRole("button", { name: "Zapisz zmiany" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "S-011 PHENOXETOL-P" })).toBeVisible();
   await expect(page.getByText("32,40 zł / kg")).toBeVisible();
+  await expect(page.getByText(/Anna Kowal ·/)).toBeVisible();
+  await checkState(page, "price changed");
 
   await page.getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("w 8 recepturach");
   await checkState(page, "inactivate dialog");
   await page.getByRole("alertdialog").getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
   await expect(page.getByRole("button", { name: "Aktywuj" })).toBeVisible();
+  await checkState(page, "inactive raw material");
 
   await page.getByRole("link", { name: "Surowce" }).first().click();
   await expect(page.getByRole("link", { name: "S-011" })).toHaveCount(0);
@@ -61,4 +67,11 @@ test("a used raw material: its ingredient locked, deletion refused, made inactiv
   await page.keyboard.press("Escape");
   await expect(page.getByRole("table", { name: "Surowce" }).locator("tbody tr")).toHaveCount(1);
   await checkState(page, "inactive raw materials");
+
+  await page.getByRole("link", { name: "S-011" }).click();
+  await page.getByRole("button", { name: "Aktywuj" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Aktywuj" }).click();
+  await expect(page.getByRole("button", { name: "Oznacz jako nieaktywny" })).toBeVisible();
+  await expect(page.getByText("Aktywny", { exact: true })).toBeVisible();
+  await checkState(page, "activated again");
 });

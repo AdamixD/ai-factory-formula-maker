@@ -89,7 +89,7 @@ description: "Tasks of 011 raw material catalogue"
 
 - [X] T028 Update `e2e/navigation.spec.ts` and `src/app/shell.test.tsx` for the two screens that are no longer placeholders; remove `InPreparationPage`, which no screen uses any more (the composition area of a formula shows its own empty state)
 - [X] T029 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` in `web/` and walk quickstart.md in the browser
-- [X] T030 Record the two catalogue gaps (date field, text field with suggestions) as observations for ai-factory-core in the notes folder
+- [X] T030 Record the catalogue gaps (date field, text field with suggestions, a default value of a filter) as observations for ai-factory-core in the notes folder (outside the repository)
 
 ---
 

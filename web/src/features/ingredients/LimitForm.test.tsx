@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { getIngredient, listIngredients } from "@/api/ingredients";
 import { renderApp } from "@/test/render";
 
 // Regulatory keeps the limits and the dictionary (US-02 US4; FR-28, BR-21, BR-23).
@@ -46,13 +47,41 @@ describe("LimitForm", () => {
     expect(limitRow("Phenoxyethanol", 1)).toHaveTextContent("0,700 %");
   });
 
+  it("keeps the limit when the lowering is cancelled", async () => {
+    const user = userEvent.setup();
+    renderApp("/ingredients/phenoxyethanol/limits/internal/leave-on", { as: "u-ewa-lis" });
+    const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
+    await user.clear(value);
+    await user.type(value, "0,7");
+    await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Anuluj" }));
+    expect((await screen.findAllByText("Limit nie został zapisany.")).length).toBeGreaterThan(0);
+    const ingredient = await getIngredient("phenoxyethanol");
+    expect(ingredient?.limits.find((l) => l.kind === "internal" && l.productType === "leave-on")?.form).toEqual({ type: "number", value: 0.8 });
+  });
+
+  it("removes a limit with \"Brak danych\" without asking for a source", async () => {
+    const user = userEvent.setup();
+    renderApp("/ingredients/glycerin/limits/internal/rinse-off", { as: "u-ewa-lis" });
+    await user.click(await screen.findByRole("radio", { name: /Brak danych/ }));
+    expect(screen.queryByLabelText("Źródło")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
+    await screen.findByRole("heading", { level: 1, name: "Glycerin" });
+    expect(limitRow("Glycerin", 3)).toHaveTextContent("brak danych");
+  });
+
   it("confirms a limit as current without changing it", async () => {
     const user = userEvent.setup();
     renderApp("/ingredients/aqua", { as: "u-ewa-lis" });
     expect(await screen.findAllByText("niezweryfikowany")).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: "Potwierdź aktualność: limit prawny Leave-on" }));
-    expect(await screen.findAllByText("niezweryfikowany")).toHaveLength(1);
+    for (const name of ["prawny Leave-on", "prawny Rinse-off"]) {
+      await user.click(screen.getByRole("button", { name: `Akcje: limit ${name}` }));
+      await user.click(await screen.findByRole("menuitem", { name: "Potwierdź aktualność" }));
+    }
+    await waitFor(() => expect(screen.queryByText("niezweryfikowany")).not.toBeInTheDocument());
     expect(limitRow("Aqua", 0)).toHaveTextContent("bez ograniczeńdecyzja PO 2026-12-03");
+    // Aqua leaves "Do weryfikacji" once both its limits have a date
+    expect((await listIngredients()).find((i) => i.inci === "Aqua")?.toVerify).toBe(false);
   });
 
   it("adds an ingredient with missing limits and refuses an existing name", async () => {
@@ -68,10 +97,13 @@ describe("LimitForm", () => {
     expect(screen.getAllByText("brak danych").length).toBeGreaterThan(0);
   });
 
-  it("refuses to rename or delete an ingredient a raw material consists of", async () => {
+  it("refuses to rename or delete an ingredient a raw material consists of, with the reason", async () => {
+    const user = userEvent.setup();
     renderApp("/ingredients/glycerin", { as: "u-ewa-lis" });
-    expect(await screen.findByText(/jest w składzie 2 surowców/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Usuń" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Zmień nazwę" })).toBeDisabled();
+    await user.click(await screen.findByRole("button", { name: "Zmień nazwę" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie można zmienić nazwy składnika");
+    await user.click(screen.getByRole("button", { name: "Usuń" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nie można usunąć składnikaSkładnik jest w składzie 2 surowców.");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

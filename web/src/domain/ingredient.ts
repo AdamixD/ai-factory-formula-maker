@@ -20,7 +20,7 @@ export const LimitValueSchema = z
 
 export const LimitFormSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("number"), value: LimitValueSchema }),
-  z.object({ type: z.literal("text"), text: z.string().trim().min(1).max(200) }),
+  z.object({ type: z.literal("text"), text: z.string().trim().min(1, "Wpisz treść warunku, np. wg IFRA").max(200, "Najwyżej 200 znaków") }),
   z.object({ type: z.literal("not-restricted") }),
 ]);
 export type LimitForm = z.infer<typeof LimitFormSchema>;
@@ -126,8 +126,10 @@ export function verificationDateSchema(today: string) {
     .refine((value) => value <= today, "Data weryfikacji nie może być z przyszłości");
 }
 
+export const LimitSourceSchema = z.string().trim().min(1, "Podaj źródło limitu, np. CosIng – zał. V").max(200, "Najwyżej 200 znaków");
+
 export function limitInputSchema(today: string) {
-  return z.object({ form: LimitFormSchema, source: z.string().trim().min(1, "Podaj źródło limitu").max(200), verifiedAt: verificationDateSchema(today) });
+  return z.object({ form: LimitFormSchema, source: LimitSourceSchema, verifiedAt: verificationDateSchema(today) });
 }
 export type LimitInput = z.infer<ReturnType<typeof limitInputSchema>>;
 

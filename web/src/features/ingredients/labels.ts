@@ -28,7 +28,7 @@ export const FORM_TYPE: Record<FormType, { label: string; description: string }>
 export const percentText = (format: { number(value: number, options?: Intl.NumberFormatOptions): string }, value: number) =>
   `${format.number(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} %`;
 
-/** Plain text of an effective limit, for search and sorting. */
+/** Plain text of an effective limit: the value of its column in a list row. */
 export function effectiveLimitPlain(limit: EffectiveLimit): string {
   switch (limit.state) {
     case "missing":

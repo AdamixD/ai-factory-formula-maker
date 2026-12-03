@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderApp } from "@/test/render";
@@ -32,12 +32,19 @@ describe("RawMaterialForm", () => {
     expect(screen.getByText("Surowiec nie jest użyty w żadnej recepturze.")).toBeInTheDocument();
   });
 
-  it("locks the ingredient of a raw material that formulas use", async () => {
+  it("shows the ingredient of a used raw material as text and saves a new price", async () => {
+    const user = userEvent.setup();
     renderApp("/raw-materials/S-011/edit", { as: "u-anna-kowal" });
-    const select = await screen.findByRole("combobox", { name: "Składnik INCI" });
-    await waitFor(() => expect(select).toHaveTextContent("Phenoxyethanol"));
-    expect(select).toBeDisabled();
-    expect(screen.getByText(/jego składu nie można zmienić/)).toBeInTheDocument();
+    expect(await screen.findByText(/jego składu nie można zmienić/)).toBeInTheDocument();
+    expect(screen.getByText("Phenoxyethanol")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Składnik INCI" })).not.toBeInTheDocument();
+    const price = screen.getByLabelText("Cena PLN/kg");
+    await user.clear(price);
+    await user.type(price, "32,40");
+    await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "S-011 PHENOXETOL-P" })).toBeInTheDocument();
+    expect(screen.getByText(/32,40\s*zł \/ kg/)).toBeInTheDocument();
+    expect(screen.getByText(/Anna Kowal ·/)).toBeInTheDocument();
   });
 
   it("is not open to a technologist", async () => {

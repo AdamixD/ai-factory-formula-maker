@@ -70,7 +70,7 @@ export function summaryOfRawMaterial(rawMaterial: RawMaterial, inUse: boolean): 
 
 export const RawMaterialInputSchema = z.object({
   tradeName: z.string().trim().min(1, "Podaj nazwę handlową").max(120, "Najwyżej 120 znaków"),
-  function: z.string().trim().min(1, "Podaj funkcję").max(80, "Najwyżej 80 znaków"),
+  function: z.string().trim().min(1, "Podaj funkcję, np. humektant").max(80, "Najwyżej 80 znaków"),
   supplier: z.string().trim().min(1, "Podaj dostawcę").max(120, "Najwyżej 120 znaków"),
   price: PriceSchema,
   ingredientId: IngredientIdSchema,

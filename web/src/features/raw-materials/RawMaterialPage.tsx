@@ -8,6 +8,7 @@ import { useFormat } from "@/components/blocks/i18n";
 import { Link, useNavigateTo, useRouteParams } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
@@ -19,7 +20,7 @@ import { inFormulas, STATE } from "./labels";
 
 // The details of a raw material (US-02 US1, US2; FR-02, FR-04): its data, composition, last
 // change and the formulas that use it; a senior technologist edits, inactivates, activates and
-// deletes it (deletion only when no formula uses it, BR-14).
+// deletes it. Deleting a used raw material is refused with the reason on the page (BR-14).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; rawMaterial: RawMaterialDetails | null };
 type Dialog = "inactivate" | "activate" | "delete" | null;
@@ -123,6 +124,7 @@ export function RawMaterialPage() {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -179,7 +181,7 @@ export function RawMaterialPage() {
             Aktywuj
           </Button>
         )}
-        <Button variant="outline" disabled={used > 0} aria-describedby={used > 0 ? "delete-refused" : undefined} onClick={() => setDialog("delete")}>
+        <Button variant="destructive" onClick={() => (used > 0 ? setRefused(true) : setDialog("delete"))}>
           <Trash2Icon data-icon="inline-start" aria-hidden />
           Usuń
         </Button>
@@ -194,28 +196,27 @@ export function RawMaterialPage() {
         description={rawMaterial ? `Surowiec · ${rawMaterial.composition[0]?.inci ?? ""} · ${rawMaterial.supplier}` : "Surowiec"}
         actions={actions}
       />
-      {canEdit && used > 0 ? (
-        <p id="delete-refused" className="text-muted-foreground">
-          Surowca nie można usunąć, bo jest użyty {inFormulas(used)}. Możesz oznaczyć go jako nieaktywny.
-        </p>
+      {refused && used > 0 ? (
+        <Alert variant="destructive">
+          <AlertTitle>Nie można usunąć surowca {code}</AlertTitle>
+          <AlertDescription>Surowiec jest użyty {inFormulas(used)}. Zamiast usuwać, oznacz go jako nieaktywny.</AlertDescription>
+        </Alert>
       ) : null}
-      <PageSections>
-        <PageSection id="data" title="Dane surowca" description="Cena w PLN za kilogram; data ceny zmienia się przy każdej zmianie ceny.">
-          {rawMaterial ? (
-            <Data rawMaterial={rawMaterial} />
-          ) : load.status === "failed" ? (
-            <ErrorState description="Nie udało się wczytać surowca." onRetry={retry} />
-          ) : (
-            <LoadingState rows={4} label="Wczytywanie surowca" />
-          )}
-        </PageSection>
-        <PageSection id="composition" title="Skład" description="Składnik ze Słownika INCI i jego udział w surowcu.">
-          {rawMaterial ? <Composition rawMaterial={rawMaterial} /> : <LoadingState rows={1} label="Wczytywanie składu" />}
-        </PageSection>
-        <PageSection id="usage" title="Używany w recepturach" description="Receptury i ich wersje, w których jest ten surowiec.">
-          {rawMaterial ? <Usage rawMaterial={rawMaterial} /> : <LoadingState rows={2} label="Wczytywanie receptur" />}
-        </PageSection>
-      </PageSections>
+      {load.status === "failed" ? (
+        <ErrorState description="Nie udało się wczytać surowca." onRetry={retry} />
+      ) : (
+        <PageSections>
+          <PageSection id="data" title="Dane surowca" description="Cena w PLN za kilogram; data ceny zmienia się przy każdej zmianie ceny.">
+            {rawMaterial ? <Data rawMaterial={rawMaterial} /> : <LoadingState rows={4} label="Wczytywanie surowca" />}
+          </PageSection>
+          <PageSection id="composition" title="Skład" description="Składnik ze Słownika INCI i jego udział w surowcu.">
+            {rawMaterial ? <Composition rawMaterial={rawMaterial} /> : <LoadingState rows={1} label="Wczytywanie składu" />}
+          </PageSection>
+          <PageSection id="usage" title="Używany w recepturach" description="Receptury i ich wersje, w których jest ten surowiec.">
+            {rawMaterial ? <Usage rawMaterial={rawMaterial} /> : <LoadingState rows={2} label="Wczytywanie receptur" />}
+          </PageSection>
+        </PageSections>
+      )}
       <ConfirmDialog
         open={dialog === "inactivate"}
         onOpenChange={(open) => setDialog(open ? "inactivate" : null)}

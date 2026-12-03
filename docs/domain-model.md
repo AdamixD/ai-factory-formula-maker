@@ -40,7 +40,7 @@ erDiagram
 | formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
 | ingredient | A substance identified by its INCI name (International Nomenclature of Cosmetic Ingredients); limits belong to it. | formula-maker (initial load from SRC-03@v1) | yes | – |
-| limit | The maximum concentration of an ingredient in % w/w for a product type: a number, a text condition or not restricted, with its source and verification date. | formula-maker (kept by regulatory; initial load from SRC-02@v1 §5.1 and SRC-03@v1) | yes | – |
+| limit | The maximum concentration of an ingredient in % w/w for a product type: a number, a text condition or not restricted, with its source and the date regulatory verified it (empty until then). | formula-maker (kept by regulatory; initial load from SRC-02@v1 §5.1 and SRC-03@v1) | yes | – |
 | applied limit | The effective limit of an ingredient recorded with a formula version when it is approved. | formula-maker | yes | – |
 | compliance flag | The mark on an approved formula version that exceeds a limit changed after its approval. | formula-maker | no, computed on request | – |
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | formula-maker | yes | [deviation](#deviation) |
@@ -97,7 +97,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
 | BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |
 | BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-02; product grilling 2026-12-03 |
-| BR-16 | An approval records the effective limits it applied as applied limits; an approved current version gets the compliance flag when, for an ingredient, the version's total exceeds the current numeric effective limit and that limit is lower than the applied limit or the applied limit was not a number (missing or a text condition). | FR-13, FR-25 |
+| BR-16 | An approval records the effective limits it applied as applied limits; an approved current version gets the compliance flag when, for an ingredient, the version's total exceeds the current numeric effective limit and that limit is lower than the applied limit or the applied limit was not a number (missing, a text condition or not restricted). | FR-13, FR-25 |
 | BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
 | BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials and prices. | FR-28, FR-02, FR-20 |
 | BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares, masses or cost. | FR-21; SRC-01@v1 §6 |

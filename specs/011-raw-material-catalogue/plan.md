@@ -28,7 +28,7 @@ functions (research.md R1–R8).
 
 **Project Type**: web application (prototype on mocks, stage P1)
 
-**Performance Goals**: 17 raw materials and 19 ingredients in client mode (≤ 1,000 rows, UX-TABLE-05)
+**Performance Goals**: 17 raw materials and 17 ingredients in client mode (≤ 1,000 rows, UX-TABLE-05)
 
 **Constraints**: catalogue, tokens and e2e gates are core-managed and unchanged; features do not import each other; no contract before P3
 
@@ -39,7 +39,7 @@ functions (research.md R1–R8).
 | Principle | Status |
 |---|---|
 | I. Spec-Driven | ✓ branch `feat/11-raw-material-catalogue`, spec with Sources, plan, tasks to follow |
-| II. Specs are history, docs living state | ✓ CR-001 changed the register, glossary, domain model and roadmap on this branch; `docs/structure.md` needs no change (same layout) |
+| II. Specs are history, docs living state | ✓ CR-001 changed the register, glossary, domain model and roadmap on this branch; `docs/structure.md` gains the new pages and `lib/changed.ts` |
 | III. Stable identifiers | ✓ cites FR-02, FR-03, FR-04, FR-20, FR-28, FR-29, NFR-01, NFR-02, BR-14, BR-15, BR-21, BR-22, BR-23 |
 | IV. Sources are evidence | ✓ seed data cites SRC-02@v1 §5.1, SRC-03@v1, SRC-06@v1; no change to `docs/sources/` |
 | V. Stages and gates | ✓ US-02 is the in-progress Now item of P1 |
@@ -77,7 +77,7 @@ web/src/
 ├── features/ingredients/IngredientsPage.tsx, IngredientPage.tsx, IngredientForm.tsx,
 │   LimitForm.tsx, LimitText.tsx, columns.tsx, labels.ts, search.ts (+ feature tests)
 ├── lib/changed.ts                         # "Ostatnia zmiana" text, shared by both features
-├── app/routes.tsx                         # 10 routes replace the two placeholders
+├── app/routes.tsx                         # 9 routes replace the two placeholders
 └── test/setup.ts                          # resets the catalogue mocks
 web/e2e/
 ├── scenario.ts (new endpoint names), raw-materials.spec.ts, raw-material.spec.ts,

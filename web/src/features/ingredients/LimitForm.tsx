@@ -11,36 +11,41 @@ import { ErrorState, NotFound } from "@/components/blocks/states";
 import { toast } from "@/components/ui/toast";
 import { today } from "@/domain/change";
 import { ProductTypeSchema } from "@/domain/formula";
-import { type IngredientDetails, type Limit, LimitKindSchema, LimitValueSchema } from "@/domain/ingredient";
+import { type IngredientDetails, type Limit, LimitFormSchema, LimitKindSchema, LimitSourceSchema, LimitValueSchema, verificationDateSchema } from "@/domain/ingredient";
 import { FORM_TYPE, type FormType, KIND, percentText, PRODUCT_TYPE } from "./labels";
 
 // Edit one limit of an ingredient (US-02 US4; FR-28, BR-21): a number in % w/w, a text condition,
 // not restricted, or missing (removes it), with its source and verification date. Saving a lower
-// number asks first: approved formulas may stop complying (FR-25, computed in US-04).
+// number asks first; approved formulas stay unchanged (their compliance flag comes with US-04).
 
 const NUMBER = /^\d+([,.]\d{1,3})?$/;
 
+/** The first message of a domain schema for a value, if it refuses it. */
+function refusal(schema: z.ZodType, value: unknown): string | undefined {
+  const result = schema.safeParse(value);
+  return result.success ? undefined : result.error.issues[0]?.message;
+}
+
+/** The form's text values, checked with the rules of limitInputSchema for the chosen kind of limit. */
 function schemaFor(todayIso: string) {
   return z
     .object({
       type: z.enum(["number", "text", "not-restricted", "missing"]),
       value: z.string().trim(),
-      text: z.string().trim().max(200, "Najwyżej 200 znaków"),
-      source: z.string().trim().max(200, "Najwyżej 200 znaków"),
+      text: z.string(),
+      source: z.string(),
       verifiedAt: z.string().trim(),
     })
     .superRefine((values, ctx) => {
+      const issue = (path: string, message: string | undefined) => message && ctx.addIssue({ code: "custom", path: [path], message });
       if (values.type === "number") {
-        const value = Number(values.value.replace(",", "."));
-        if (!NUMBER.test(values.value) || !LimitValueSchema.safeParse(value).success) {
-          ctx.addIssue({ code: "custom", path: ["value"], message: "Podaj liczbę większą od 0 i nie większą niż 100, do 3 miejsc po przecinku, np. 0,800" });
-        }
+        const valid = NUMBER.test(values.value) && LimitValueSchema.safeParse(Number(values.value.replace(",", "."))).success;
+        issue("value", valid ? undefined : "Podaj liczbę większą od 0 i nie większą niż 100, do 3 miejsc po przecinku, np. 0,800");
       }
-      if (values.type === "text" && values.text === "") ctx.addIssue({ code: "custom", path: ["text"], message: "Wpisz treść warunku, np. wg IFRA" });
+      if (values.type === "text") issue("text", refusal(LimitFormSchema, { type: "text", text: values.text }));
       if (values.type === "missing") return;
-      if (values.source === "") ctx.addIssue({ code: "custom", path: ["source"], message: "Podaj źródło limitu, np. CosIng – zał. V" });
-      if (!z.iso.date().safeParse(values.verifiedAt).success) ctx.addIssue({ code: "custom", path: ["verifiedAt"], message: "Podaj datę w formacie RRRR-MM-DD" });
-      else if (values.verifiedAt > todayIso) ctx.addIssue({ code: "custom", path: ["verifiedAt"], message: "Data weryfikacji nie może być z przyszłości" });
+      issue("source", refusal(LimitSourceSchema, values.source));
+      issue("verifiedAt", refusal(verificationDateSchema(todayIso), values.verifiedAt));
     });
 }
 type Values = z.infer<ReturnType<typeof schemaFor>>;
@@ -68,7 +73,7 @@ function ValueFields() {
       {type !== "missing" ? (
         <>
           <FormInput name="source" label="Źródło" description="Np. CosIng – zał. V, PR-RD-04 pkt 5.1, certyfikat IFRA dostawcy." />
-          <FormInput name="verifiedAt" label="Data weryfikacji" description="RRRR-MM-DD; dzisiejsza albo wcześniejsza." width="short" />
+          <FormInput name="verifiedAt" label="Data weryfikacji" description="Np. 2026-09-02 (RRRR-MM-DD); dzisiejsza albo wcześniejsza." width="short" />
         </>
       ) : null}
     </>
@@ -182,7 +187,7 @@ export function LimitForm() {
         title={`Obniżyć limit ${name}?`}
         description={
           asking
-            ? `Limit zmieni się z ${percentText(format, asking.from)} na ${percentText(format, asking.to)}. Zatwierdzone receptury pozostaną bez zmian, ale te, które przekroczą nowy limit, zostaną oznaczone jako niezgodne z aktualnym limitem.`
+            ? `Limit zmieni się z ${percentText(format, asking.from)} na ${percentText(format, asking.to)}. Zatwierdzone receptury pozostaną bez zmian.`
             : ""
         }
         confirmLabel="Obniż limit"

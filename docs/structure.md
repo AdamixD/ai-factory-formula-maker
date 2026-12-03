@@ -127,7 +127,11 @@ web/
 `src/app/routes.tsx` composes the product's pages (prototype on mocks, stage P1):
 `/sign-in` (start screen and person picker, no shell), `/formulas` (data table in client mode
 with search and filters in the URL), `/formulas/$number` ("Szczegóły receptury"),
-`/raw-materials` and `/ingredients` (in preparation), each guarded by the role's right
+`/raw-materials` (raw material catalogue: list with search and filters in the URL,
+`/raw-materials/new`, `/raw-materials/$code` with its usage, `/raw-materials/$code/edit`) and
+`/ingredients` (ingredient dictionary with the effective limits, `/ingredients/new`,
+`/ingredients/$id` with its four limits, `/ingredients/$id/edit` for the name and
+`/ingredients/$id/limits/$kind/$productType` for one limit), each guarded by the role's right
 (`can` in `src/domain/user.ts`). Every address except `/sign-in` and `/catalogue` needs a
 signed-in person (the mocked session of `src/mocks/handlers/session.ts`) and renders in the
 product's shell, the not-found page included. The UI is Polish; `/catalogue` keeps the

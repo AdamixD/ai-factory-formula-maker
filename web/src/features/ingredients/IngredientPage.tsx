@@ -1,4 +1,4 @@
-import { CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { refusalOf } from "@/api/client";
 import { confirmLimit, deleteIngredient, getIngredient } from "@/api/ingredients";
@@ -8,7 +8,9 @@ import { useFormat } from "@/components/blocks/i18n";
 import { Link, useNavigateTo, useRouteParams } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { PRODUCT_TYPES, type ProductType } from "@/domain/formula";
@@ -37,19 +39,47 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
+function LimitActions({ name, onEdit, onConfirm }: { name: string; onEdit: () => void; onConfirm?: () => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Akcje: limit ${name}`} />}>
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={onEdit}>
+            <PencilIcon />
+            Edytuj limit
+          </DropdownMenuItem>
+          {onConfirm ? (
+            <DropdownMenuItem onClick={onConfirm}>
+              <CheckIcon />
+              Potwierdź aktualność
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** The four limits; regulatory's actions sit in one menu per row, so the table fits (review R1-10). */
 function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDetails; canEdit: boolean; onConfirm: (kind: LimitKind, productType: ProductType) => void }) {
   const format = useFormat();
+  const navigateTo = useNavigateTo();
   return (
     <Table aria-label={`Limity składnika ${ingredient.inci}`}>
       <TableHeader>
         <TableRow>
-          <TableHead>Typ produktu</TableHead>
           <TableHead>Rodzaj</TableHead>
           <TableHead>Limit</TableHead>
-          <TableHead>Źródło</TableHead>
-          <TableHead>Weryfikacja</TableHead>
+          <TableHead>Źródło i weryfikacja</TableHead>
           <TableHead>Ostatnia zmiana</TableHead>
-          {canEdit ? <TableHead>Akcje</TableHead> : null}
+          {canEdit ? (
+            <TableHead>
+              <span className="sr-only">Akcje</span>
+            </TableHead>
+          ) : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -58,14 +88,28 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
           const name = `${KIND[kind].label.toLowerCase()} ${PRODUCT_TYPE[productType]}`;
           return (
             <TableRow key={`${kind}-${productType}`}>
-              <TableCell>{PRODUCT_TYPE[productType]}</TableCell>
-              <TableCell>{KIND[kind].label}</TableCell>
+              <TableCell>
+                <span className="grid">
+                  <span>{PRODUCT_TYPE[productType]}</span>
+                  <span className="text-muted-foreground">{KIND[kind].label}</span>
+                </span>
+              </TableCell>
               <TableCell>
                 <LimitFormText form={limit?.form ?? null} />
               </TableCell>
-              <TableCell className="text-muted-foreground">{limit?.source ?? "–"}</TableCell>
-              <TableCell className="tabular-nums">
-                {limit ? limit.verifiedAt ? format.date(limit.verifiedAt, "medium") : <StatusBadge label="niezweryfikowany" tone="warning" /> : "–"}
+              <TableCell>
+                {limit ? (
+                  <span className="grid gap-1">
+                    <span>{limit.source}</span>
+                    {limit.verifiedAt ? (
+                      <span className="text-muted-foreground tabular-nums">{format.date(limit.verifiedAt, "medium")}</span>
+                    ) : (
+                      <StatusBadge label="niezweryfikowany" tone="warning" />
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">–</span>
+                )}
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {limit ? (
@@ -78,24 +122,12 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
                 )}
               </TableCell>
               {canEdit ? (
-                <TableCell>
-                  <span className="flex flex-wrap gap-2">
-                    <Link
-                      to="/ingredients/$id/limits/$kind/$productType"
-                      params={{ id: ingredient.id, kind, productType }}
-                      className={buttonVariants({ variant: "outline", size: "sm" })}
-                      aria-label={`Edytuj limit ${name}`}
-                    >
-                      <PencilIcon data-icon="inline-start" aria-hidden />
-                      Edytuj
-                    </Link>
-                    {limit ? (
-                      <Button variant="ghost" size="sm" aria-label={`Potwierdź aktualność: limit ${name}`} onClick={() => onConfirm(kind, productType)}>
-                        <CheckIcon data-icon="inline-start" aria-hidden />
-                        Potwierdź aktualność
-                      </Button>
-                    ) : null}
-                  </span>
+                <TableCell className="text-end">
+                  <LimitActions
+                    name={name}
+                    onEdit={() => navigateTo(`/ingredients/${encodeURIComponent(ingredient.id)}/limits/${kind}/${productType}`)}
+                    onConfirm={limit ? () => onConfirm(kind, productType) : undefined}
+                  />
                 </TableCell>
               ) : null}
             </TableRow>
@@ -132,6 +164,7 @@ export function IngredientPage() {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [deleting, setDeleting] = useState(false);
+  const [refused, setRefused] = useState<"rename" | "delete" | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -178,7 +211,7 @@ export function IngredientPage() {
     canEdit && ingredient ? (
       <div className="flex flex-wrap gap-2">
         {used > 0 ? (
-          <Button variant="outline" disabled aria-describedby="ingredient-locked">
+          <Button variant="outline" onClick={() => setRefused("rename")}>
             <PencilIcon data-icon="inline-start" aria-hidden />
             Zmień nazwę
           </Button>
@@ -188,7 +221,7 @@ export function IngredientPage() {
             Zmień nazwę
           </Link>
         )}
-        <Button variant="outline" disabled={used > 0} aria-describedby={used > 0 ? "ingredient-locked" : undefined} onClick={() => setDeleting(true)}>
+        <Button variant="destructive" onClick={() => (used > 0 ? setRefused("delete") : setDeleting(true))}>
           <Trash2Icon data-icon="inline-start" aria-hidden />
           Usuń
         </Button>
@@ -198,37 +231,42 @@ export function IngredientPage() {
   return (
     <PageContainer>
       <PageHeader title={ingredient ? ingredient.inci : "Składnik INCI"} description="Składnik Słownika INCI z limitami prawnymi i wewnętrznymi." actions={actions} />
-      {canEdit && used > 0 ? (
-        <p id="ingredient-locked" className="text-muted-foreground">
-          Nazwy nie można zmienić ani usunąć składnika, bo jest w składzie {used === 1 ? "1 surowca" : `${used} surowców`}.
-        </p>
+      {refused && used > 0 ? (
+        <Alert variant="destructive">
+          <AlertTitle>{refused === "rename" ? "Nie można zmienić nazwy składnika" : "Nie można usunąć składnika"}</AlertTitle>
+          <AlertDescription>
+            Składnik jest w składzie {used === 1 ? "1 surowca" : `${used} surowców`}. Nazwę zmienia się i usuwa tylko w składniku, którego nie ma w żadnym surowcu.
+          </AlertDescription>
+        </Alert>
       ) : null}
-      <PageSections>
-        <PageSection id="effective" title="Obowiązujący limit" description="Niższy z limitu prawnego i wewnętrznego dla każdego typu produktu.">
-          {ingredient ? (
-            <dl className="grid gap-3">
-              {PRODUCT_TYPES.map((type) => (
-                <Row key={type} term={PRODUCT_TYPE[type]}>
-                  <EffectiveLimitText limit={effectiveLimit(ingredient.limits, type)} />
+      {load.status === "failed" ? (
+        <ErrorState description="Nie udało się wczytać składnika." onRetry={retry} />
+      ) : (
+        <PageSections>
+          <PageSection id="effective" title="Obowiązujący limit" description="Niższy z limitu prawnego i wewnętrznego dla każdego typu produktu.">
+            {ingredient ? (
+              <dl className="grid gap-3">
+                {PRODUCT_TYPES.map((type) => (
+                  <Row key={type} term={PRODUCT_TYPE[type]}>
+                    <EffectiveLimitText limit={effectiveLimit(ingredient.limits, type)} />
+                  </Row>
+                ))}
+                <Row term="Ostatnia zmiana">
+                  {changedBy(ingredient.changed)} · <span className="tabular-nums">{format.dateTime(ingredient.changed.at)}</span>
                 </Row>
-              ))}
-              <Row term="Ostatnia zmiana">
-                {changedBy(ingredient.changed)} · <span className="tabular-nums">{format.dateTime(ingredient.changed.at)}</span>
-              </Row>
-            </dl>
-          ) : load.status === "failed" ? (
-            <ErrorState description="Nie udało się wczytać składnika." onRetry={retry} />
-          ) : (
-            <LoadingState rows={2} label="Wczytywanie składnika" />
-          )}
-        </PageSection>
-        <PageSection id="limits" title="Limity" description="Prawny i wewnętrzny dla leave-on i rinse-off, ze źródłem i datą weryfikacji.">
-          {ingredient ? <Limits ingredient={ingredient} canEdit={canEdit} onConfirm={confirm} /> : <LoadingState rows={4} label="Wczytywanie limitów" />}
-        </PageSection>
-        <PageSection id="raw-materials" title="Surowce" description="Surowce, w których składzie jest ten składnik.">
-          {ingredient ? <RawMaterials ingredient={ingredient} /> : <LoadingState rows={1} label="Wczytywanie surowców" />}
-        </PageSection>
-      </PageSections>
+              </dl>
+            ) : (
+              <LoadingState rows={2} label="Wczytywanie składnika" />
+            )}
+          </PageSection>
+          <PageSection id="limits" title="Limity" description="Prawny i wewnętrzny dla leave-on i rinse-off, ze źródłem i datą weryfikacji.">
+            {ingredient ? <Limits ingredient={ingredient} canEdit={canEdit} onConfirm={confirm} /> : <LoadingState rows={4} label="Wczytywanie limitów" />}
+          </PageSection>
+          <PageSection id="raw-materials" title="Surowce" description="Surowce, w których składzie jest ten składnik.">
+            {ingredient ? <RawMaterials ingredient={ingredient} /> : <LoadingState rows={1} label="Wczytywanie surowców" />}
+          </PageSection>
+        </PageSections>
+      )}
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

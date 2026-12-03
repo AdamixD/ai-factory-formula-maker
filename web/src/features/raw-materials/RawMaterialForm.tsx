@@ -8,24 +8,24 @@ import { useNavigateTo, useRouteParams } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { ErrorState, NotFound } from "@/components/blocks/states";
 import { toast } from "@/components/ui/toast";
-import type { RawMaterialDetails, RawMaterialInput } from "@/domain/raw-material";
+import { PriceSchema, type RawMaterialDetails, type RawMaterialInput, RawMaterialInputSchema } from "@/domain/raw-material";
 import { inFormulas } from "./labels";
 
 // Add or edit a raw material (US-02 US2; FR-02, BR-15, BR-22). The system gives a new raw
 // material its code and sets the price date when the price changes; the ingredient is picked from
 // the dictionary and is locked once a formula uses the raw material.
 
-/** The form's text values; the price is typed as Polish text ("7,80") and saved as a number. */
-const schema = z.object({
-  tradeName: z.string().trim().min(1, "Podaj nazwę handlową").max(120, "Najwyżej 120 znaków"),
-  function: z.string().trim().min(1, "Podaj funkcję, np. humektant").max(80, "Najwyżej 80 znaków"),
-  supplier: z.string().trim().min(1, "Podaj dostawcę").max(120, "Najwyżej 120 znaków"),
+/**
+ * The form's values: the rules of RawMaterialInputSchema, with the price typed as Polish text
+ * ("7,80") and saved as a number.
+ */
+const schema = RawMaterialInputSchema.extend({
   price: z
     .string()
     .trim()
     .regex(/^\d+([,.]\d{1,2})?$/, "Podaj cenę w PLN/kg z najwyżej 2 miejscami po przecinku, np. 7,80")
     .transform((value) => Number(value.replace(",", ".")))
-    .refine((value) => value > 0, "Cena musi być większa od 0"),
+    .pipe(PriceSchema),
   ingredientId: z.string().min(1, "Wybierz składnik ze Słownika INCI"),
 });
 type Values = z.input<typeof schema>;
@@ -114,18 +114,24 @@ export function RawMaterialForm() {
           </FormSection>
           <FormSection title="Cena i skład" description="W pierwszym wydaniu surowiec ma jeden składnik INCI w 100 %.">
             <FormInput name="price" label="Cena PLN/kg" description="Np. 7,80." numeric width="short" />
-            <FormSelect
-              name="ingredientId"
-              label="Składnik INCI"
-              description={
-                used > 0
-                  ? `Surowiec jest użyty ${inFormulas(used)}, więc jego składu nie można zmienić. Dla innego składu dodaj nowy surowiec.`
-                  : "Brakującą nazwę dodaje najpierw dział regulatory w Słowniku INCI."
-              }
-              placeholder="Wybierz składnik"
-              options={load.ingredients}
-              disabled={used > 0}
-            />
+            {used > 0 ? (
+              // A used raw material keeps its composition (BR-22): the ingredient is text, not a field (UX-ACT-06).
+              <dl className="grid gap-1">
+                <dt className="font-medium">Składnik INCI</dt>
+                <dd>{rawMaterial?.composition[0]?.inci}</dd>
+                <dd className="text-muted-foreground">
+                  Surowiec jest użyty {inFormulas(used)}, więc jego składu nie można zmienić. Dla innego składu dodaj nowy surowiec.
+                </dd>
+              </dl>
+            ) : (
+              <FormSelect
+                name="ingredientId"
+                label="Składnik INCI"
+                description="Brakującą nazwę dodaje najpierw dział regulatory w Słowniku INCI."
+                placeholder="Wybierz składnik"
+                options={load.ingredients}
+              />
+            )}
           </FormSection>
         </FormPage>
       )}
