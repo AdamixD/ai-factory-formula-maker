@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
-
 // The start screen (US-01 US1): "Zaloguj się", then a sample person; the person and the role
 // are shown in the shell afterwards.
 describe("SignInPage", () => {

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
-
 const menu = () => {
   const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]');
   if (!sidebar) throw new Error("no sidebar");
@@ -147,5 +146,18 @@ describe("the product's shell", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Receptury" })).toBeInTheDocument();
     await waitFor(() => expect(document.documentElement.lang).toBe("pl"));
     expect(screen.getAllByRole("button", { name: "Pokaż lub ukryj panel boczny" }).length).toBeGreaterThan(0);
+  });
+
+  it("says the people are loading while their list is on its way", async () => {
+    let answer: (() => void) | undefined;
+    server.use(http.get("/api/users", () => new Promise<Response>((resolve) => (answer = () => resolve(HttpResponse.json([]))))));
+    const user = userEvent.setup();
+    renderApp("/formulas", { as: "u-ewa-lis" });
+    await screen.findByRole("heading", { level: 1, name: "Receptury" });
+    await user.click(screen.getByRole("button", { name: /Ewa Lis/ }));
+    expect(await screen.findByRole("menuitem", { name: "Wczytywanie listy osób…" })).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(answer).toBeDefined());
+    answer?.();
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Wczytywanie listy osób…" })).not.toBeInTheDocument());
   });
 });

@@ -112,7 +112,7 @@ per screen group (sign-in, formulas, placeholder); the session is shared code in
 - **API and mocks**: `api/session.ts` (`listUsers`, `signIn`, `me`, `signOut`),
   `api/formulas.ts` (`listFormulas`, `getFormula`); handlers `mocks/handlers/session.ts` and
   `mocks/handlers/formulas.ts` with the session in `sessionStorage` and role filtering;
-  scenarios for `formulas`, `formula`, `users`. No `specs/006-walking-skeleton/contracts/`, no
+  scenarios for `formulas`, `formula`, `users`, `session`. No `specs/006-walking-skeleton/contracts/`, no
   `contracts/openapi.yaml` (P1).
 - **Components and tokens**: `AppShell`, `PageContainer`, `PageHeader`, `PageSection`,
   `DataTable` with `textColumn`, `dateColumn`, `statusColumn`, `StatusBadge`, states block,

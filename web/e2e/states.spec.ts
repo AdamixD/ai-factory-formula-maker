@@ -5,9 +5,10 @@ import { PEOPLE, signedInAs } from "./session";
 
 // The states of the UX standard as the product's pages compose them (spec 063 FR-010, SC-002 of
 // ai-factory-core): the formula list loading, failing and empty, the details of a formula
-// loading and failing, and the person picker failing, each scanned by axe in light and dark
-// mode, in Polish. The mocks hang, fail or answer nothing on request (src/mocks/scenario.ts).
-// The not-found view in the shell is scanned in shell.spec.ts.
+// loading and failing, the person picker failing, a failed sign-in and the account menu when the
+// list of people cannot be loaded, each scanned by axe in light and dark mode, in Polish. The
+// mocks hang, fail or answer nothing on request (src/mocks/scenario.ts). The not-found view in
+// the shell is scanned in shell.spec.ts.
 
 async function listOpened(page: Page, person: string = PEOPLE.technologist) {
   await signedInAs(page, person);
@@ -84,4 +85,3 @@ test("the account menu when the list of people cannot be loaded", async ({ page 
   await expect(page.getByRole("menuitem", { name: "Wczytaj ponownie" })).toBeVisible();
   await checkState(page, "account menu, people failed");
 });
-
