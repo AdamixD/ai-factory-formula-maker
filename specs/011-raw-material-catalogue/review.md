@@ -65,9 +65,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | standards | web/src/features/raw-materials/RawMaterialPage.tsx:150 | FR-005, AC US2/5, AC US4/6 | The refusal alert now clears after another action (also IngredientPage.tsx:190), but no test checks it. | open |
-| R3-2 | P3 | standards | web/src/features/ingredients/IngredientPage.tsx:33 | – | The term/description Row component is copied in IngredientPage.tsx and RawMaterialPage.tsx:28. | open |
-| R3-3 | P3 | spec | web/src/features/raw-materials/columns.tsx:41 | FR-001 | The comment speaks of eight columns; the list has seven. | open |
-| R3-4 | P3 | standards | web/src/features/ingredients/columns.tsx:36 | – | Removing the local withCell left two blank lines in a row (also raw-materials and formulas columns.tsx). | open |
+| R3-1 | P1 | standards | web/src/features/raw-materials/RawMaterialPage.tsx:150 | FR-005, AC US2/5, AC US4/6 | The refusal alert now clears after another action (also IngredientPage.tsx:190), but no test checks it. | fixed in `e703aae` |
+| R3-2 | P3 | standards | web/src/features/ingredients/IngredientPage.tsx:33 | – | The term/description Row component is copied in IngredientPage.tsx and RawMaterialPage.tsx:28. | fixed in `e703aae` |
+| R3-3 | P3 | spec | web/src/features/raw-materials/columns.tsx:41 | FR-001 | The comment speaks of eight columns; the list has seven. | fixed in `e703aae` |
+| R3-4 | P3 | standards | web/src/features/ingredients/columns.tsx:36 | – | Removing the local withCell left two blank lines in a row (also raw-materials and formulas columns.tsx). | fixed in `e703aae` |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-03 – `4876afb`
+
+Escalated: 1a – zgoda na rundę 4: dopisz test zachowania „komunikat o odmowie usunięcia znika po innej akcji”, popraw 3 drobiazgi, krótki przegląd tylko tych zmian. Potem przyślij opis PR.
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
