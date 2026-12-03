@@ -72,8 +72,9 @@ web/src/
 ├── mocks/store.ts                        # compositionOf answers the prices
 ├── features/formulas/search.ts           # ?batch= (R4)
 ├── features/formulas/Batch.tsx           # the "Partia" section (R5)
-├── features/formulas/Composition.tsx     # renders the section with the chosen version's composition
-├── features/formulas/FormulaPage.tsx     # the section after "Skład"
+├── features/formulas/Composition.tsx     # receives the composition state from the page
+├── features/formulas/FormulaPage.tsx     # loads the chosen version's composition; "Partia" after "Skład"
+├── features/formulas/versions.ts         # the version the page shows (moved from Composition.tsx)
 └── features/formulas/labels.ts (+ Batch.test.tsx)
 web/e2e/
 └── formula-batch.spec.ts                 # stories 1–2

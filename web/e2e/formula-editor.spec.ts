@@ -119,7 +119,7 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await expect(composition(page, "TN-03 v1")).toContainText("Faza nie ma jeszcze surowców.");
   await page.getByRole("button", { name: "Akcje: faza B" }).click();
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
-  await expect(page.getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
+  await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
   await expect(page.getByText("Usunięto fazę B")).toBeVisible();
   await checkState(page, "TN-03 without phase B");
 
@@ -131,11 +131,11 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await page.mouse.click(5, 5); // outside the dialog: a changed description stays open
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Zapisz opis" }).click();
-  await expect(page.getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
+  await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
   for (const letter of ["D", "E"]) {
     await page.getByRole("button", { name: `Dodaj fazę ${letter}` }).click();
     await page.getByRole("dialog", { name: `Opis fazy ${letter}` }).getByRole("button", { name: "Anuluj" }).click();
-    await expect(page.getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
+    await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
   }
   await expect(page.getByRole("button", { name: /Dodaj fazę/ })).toHaveCount(0);
   await closeToasts(page);
@@ -194,8 +194,8 @@ test("the composition when loading fails", async ({ page }) => {
   await useScenario(page, { composition: "error" });
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
-  await expect(page.getByText("Nie udało się wczytać składu.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
+  await expect(section(page).getByText("Nie udało się wczytać składu.")).toBeVisible();
+  await expect(section(page).getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
   await checkState(page, "composition failed");
 });
 

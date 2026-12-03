@@ -166,7 +166,7 @@ describe("phase dialog form (UX-FORM-02, UX-FORM-10)", () => {
     const question = await screen.findByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" });
     await u.click(within(question).getByRole("button", { name: "Odrzuć zmiany" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Opis fazy C" })).not.toBeInTheDocument(), { timeout: 3000 });
-    expect(screen.getByRole("rowheader", { name: "Faza C · chłodzenia (cool-down)" })).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Skład receptury KN-07 v3" })).getByRole("rowheader", { name: "Faza C · chłodzenia (cool-down)" })).toBeInTheDocument();
     await menu(u, "Akcje: faza C", "Zmień opis");
     dialog = await screen.findByRole("dialog", { name: "Opis fazy C" });
     await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));

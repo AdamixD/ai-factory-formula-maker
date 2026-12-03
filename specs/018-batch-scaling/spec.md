@@ -16,7 +16,7 @@
 - Q: How is the batch size entered? → A: One field with the unit g or kg, 5 kg by default (pilot batch), quick choices "5 kg" and "250 kg"; recomputed as it is typed; kept in the page address, never saved; from 1 g to 1 000 kg, kg with up to 3 decimals.
 - Q: What if the composition does not total 100 % or a q.s. water line has no share? → A: Masses are always computed from the shares; under the table the total of masses and its difference from the batch size; when the composition total is outside the tolerance, an amber note "Skład nie sumuje się do 100 % – masy nie dają pełnej partii"; a q.s. water line without a share shows "–" and the red error as in the total. Nothing is blocked.
 - Q: Does batch cost (FR-18) stay in US-07, although catalogue prices may be outdated (prices live in the ERP, SRC-04@v1)? → A: Yes: each line's cost (mass after rounding × price PLN/kg, 2 decimals, zł), the batch cost and the cost of 1 kg; under the table "Ceny z katalogu, najstarsza z dnia 02.09.2026". ERP integration is outside the prototype.
-- Q: In which units are masses shown? → A: Up to 10 kg in grams with 0.1 g ("3 611,5 g"); above 10 kg in kilograms with 3 decimals ("180,575 kg", 1 g precision), per SRC-02@v1 §7.1. The table follows the phases and line order of "Skład", with the columns raw material, % w/w, mass, price PLN/kg and cost.
+- Q: In which units are masses shown? → A: Up to 10 kg in grams with 0.1 g ("3611,5 g"); above 10 kg in kilograms with 3 decimals ("180,575 kg", 1 g precision), per SRC-02@v1 §7.1. The table follows the phases and line order of "Skład", with the columns raw material, % w/w, mass, price PLN/kg and cost.
 - Q: Which prices does an approved version from months ago use? → A: Always the current catalogue prices, for every version: the batch cost is an estimate for today; no price history is kept.
 - Q: Are old prices warned about? → A: No: only the oldest price date is shown (FR-18); ERP and price freshness are management's decision.
 
@@ -33,11 +33,11 @@ Everyone who sees a formula's composition enters a batch size and sees the mass 
 
 **Why this priority**: FR-17; today the technologist multiplies the spreadsheet by hand before a pilot batch (SRC-01@v1 §4.5), and three pilot batches in 2026 went out with a total other than 100 % (SRC-01@v1 §1).
 
-**Independent Test**: Open KN-07 v3 as Tomasz Wróbel; "Partia" shows 5 kg with water "3 611,5 g", the total of masses "4 999,0 g" and the difference "−1,0 g" with the amber note; choose "250 kg" and see water "180,575 kg".
+**Independent Test**: Open KN-07 v3 as Tomasz Wróbel; "Partia" shows 5 kg with water "3611,5 g", the total of masses "4999,0 g" and the difference "−1,0 g" with the amber note; choose "250 kg" and see water "180,575 kg".
 
 **Acceptance Scenarios**:
 
-1. **Given** KN-07 v3 (total 99,980 %), **When** Tomasz opens the formula, **Then** "Partia" under "Skład" shows the batch size 5 kg and, in the phases and line order of the composition, each line's raw material, % w/w and mass in grams with 0,1 g: S-001 "3 611,5 g", S-002 "250,0 g", S-016 "2,5 g"; under the table "Suma mas 4 999,0 g", "Różnica −1,0 g" and the amber note "Skład nie sumuje się do 100 % – masy nie dają pełnej partii".
+1. **Given** KN-07 v3 (total 99,980 %), **When** Tomasz opens the formula, **Then** "Partia" under "Skład" shows the batch size 5 kg and, in the phases and line order of the composition, each line's raw material, % w/w and mass in grams with 0,1 g: S-001 "3611,5 g", S-002 "250,0 g", S-016 "2,5 g"; under the table "Suma mas 4999,0 g", "Różnica −1,0 g" and the amber note "Skład nie sumuje się do 100 % – masy nie dają pełnej partii".
 2. **Given** that section, **When** he chooses "250 kg", **Then** the masses are in kilograms with 3 decimals: S-001 "180,575 kg", and the page address keeps the size.
 3. **Given** the field, **When** he types 1,5 with the unit kg, or 1500 with the unit g, **Then** the masses are computed for 1 500 g at once; **When** he types 0, a negative number, more than 1 000 kg, letters or more than 3 decimals in kg, **Then** the field shows the problem and the table keeps the last valid size.
 4. **Given** a version with a q.s. water line within 100 % (KN-07 v2), **When** "Partia" is shown, **Then** the water's mass is computed from its computed share and the total of masses equals the batch size within rounding.
@@ -54,11 +54,11 @@ With the masses, the section shows each line's price and cost, the batch cost an
 
 **Why this priority**: FR-18 (Should); the department estimates the cost of a pilot batch before ordering raw materials (SRC-01@v1 §4.6); prices come from the catalogue until the ERP question is settled.
 
-**Independent Test**: In KN-07 v3 at 5 kg see S-005 HyaluronLow "2 150,00 zł/kg" and "21,50 zł", the batch cost "76,39 zł", "15,28 zł/kg" and "Ceny z katalogu, najstarsza z dnia 02.09.2026".
+**Independent Test**: In KN-07 v3 at 5 kg see S-005 HyaluronLow "2150,00 zł/kg" and "21,50 zł", the batch cost "76,39 zł", "15,28 zł/kg" and "Ceny z katalogu, najstarsza z dnia 02.09.2026".
 
 **Acceptance Scenarios**:
 
-1. **Given** KN-07 v3 at 5 kg, **When** "Partia" is shown, **Then** each line shows its price in PLN/kg and its cost = rounded mass × price with 2 decimals (S-005: 10,0 g × 2 150,00 zł/kg = 21,50 zł; S-008: 125,0 g × 21,00 zł/kg = 2,63 zł); the batch cost is the sum of the line costs, 76,39 zł, and the cost of 1 kg 15,28 zł.
+1. **Given** KN-07 v3 at 5 kg, **When** "Partia" is shown, **Then** each line shows its price in PLN/kg and its cost = rounded mass × price with 2 decimals (S-005: 10,0 g × 2150,00 zł/kg = 21,50 zł; S-008: 125,0 g × 21,00 zł/kg = 2,63 zł); the batch cost is the sum of the line costs, 76,39 zł, and the cost of 1 kg 15,28 zł.
 2. **Given** the prices, **When** they are shown, **Then** under the table "Ceny z katalogu, najstarsza z dnia 02.09.2026" names the oldest price date of the lines' raw materials, with no warning about its age.
 3. **Given** a senior technologist changes a raw material's price in the catalogue, **When** a formula that uses it is opened again, **Then** its lines and batch cost use the new price and date, for every version.
 4. **Given** a q.s. water line without a share, **When** the cost is shown, **Then** its cost is "–" and the batch cost is shown without it, marked as incomplete.
@@ -73,7 +73,7 @@ With the masses, the section shows each line's price and cost, the batch cost an
 - A size typed with a comma or a dot is accepted ("1,5" and "1.5").
 - An address with an invalid batch size falls back to 5 kg.
 - Rounding is half up at 0,1 g (up to 10 kg) or 1 g (above); costs at 0,01 zł; the difference is the total of masses minus the batch size, with its sign.
-- Numbers are shown in Polish format: spaces between thousands, a decimal comma.
+- Numbers are shown in Polish format: a decimal comma, and a space between thousands from 10 000 on ("3611,5 g", "12 345,0 g").
 
 ## Requirements *(mandatory)*
 

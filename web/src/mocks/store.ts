@@ -137,6 +137,8 @@ export function compositionOf(number: string, version: number): Composition | un
             inci: rawMaterial?.composition[0]?.inci ?? "",
             function: rawMaterial?.function ?? "",
             active: rawMaterial?.active ?? false,
+            price: rawMaterial?.price ?? 0,
+            priceDate: rawMaterial?.priceDate ?? "1970-01-01",
           },
           share: line.share,
           qs: line.qs,
