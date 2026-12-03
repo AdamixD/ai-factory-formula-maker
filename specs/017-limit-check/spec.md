@@ -67,12 +67,12 @@ The author of a draft changes its product type between leave-on and rinse-off; t
 
 **Why this priority**: FR-27 and BR-04: the same composition can be within the rinse-off limits and over the leave-on ones (SRC-02@v1 §1, §5.1); today a formula that turns out to be rinse-off is re-checked by hand.
 
-**Independent Test**: As Tomasz Wróbel, change KN-07 v3 to rinse-off and see Phenoxyethanol "W limicie" at "1,000 % wewnętrzny"; change it back and see the excess again.
+**Independent Test**: As Tomasz Wróbel, change KN-07 v3 to rinse-off and see Phenoxyethanol "W limicie" at "1,000 % prawny" (legal and internal are both 1,000 %; the legal one is named); change it back and see the excess again.
 
 **Acceptance Scenarios**:
 
 1. **Given** the author of a draft, **When** they open the formula, **Then** "Skład" shows the version's product type with "Zmień typ produktu".
-2. **Given** the draft KN-07 v3 (leave-on), **When** Tomasz chooses "Zmień typ produktu", **Then** a confirmation names leave-on and rinse-off and says that the limit check will be recomputed; **When** he confirms, **Then** v3 becomes rinse-off, the change is saved at once, and the Phenoxyethanol row shows "W limicie" at "1,000 % wewnętrzny".
+2. **Given** the draft KN-07 v3 (leave-on), **When** Tomasz chooses "Zmień typ produktu", **Then** a confirmation names leave-on and rinse-off and says that the limit check will be recomputed; **When** he confirms, **Then** v3 becomes rinse-off, the change is saved at once, and the Phenoxyethanol row shows "W limicie" at "1,000 % prawny" (legal and internal are both 1,000 %; the legal one is named).
 3. **Given** the confirmation, **When** he cancels, **Then** nothing changes.
 4. **Given** a submitted, approved or superseded version, or a draft of another author, **When** anyone opens it, **Then** its product type is shown read-only without "Zmień typ produktu".
 5. **Given** KN-07 with v2 (leave-on) in force and the draft v3 changed to rinse-off, **When** the formula list is shown, **Then** KN-07 shows leave-on, the type of its version in force; **Given** TN-03 with only a draft, **Then** the list shows the draft's type.

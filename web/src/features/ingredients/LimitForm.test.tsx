@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { getIngredient, listIngredients } from "@/api/ingredients";
+import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
 // Regulatory keeps the limits and the dictionary (US-02 US4; FR-28, BR-21, BR-23).
@@ -42,9 +44,43 @@ describe("LimitForm", () => {
     await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("z 0,800 % na 0,700 %");
+    // US-04 (spec US-4): the approved formulas the lower limit makes not compliant
+    expect(dialog).toHaveTextContent("Niezgodne z aktualnym limitem będą: KN-07 v2 i KR-15 v1.");
     await user.click(within(dialog).getByRole("button", { name: "Obniż limit" }));
     await screen.findByRole("heading", { level: 1, name: "Phenoxyethanol" });
     expect(limitRow("Phenoxyethanol", 1)).toHaveTextContent("0,700 %");
+  });
+
+  it("names an already flagged formula, says when none is affected and when the formulas cannot be read (US-04)", async () => {
+    const user = userEvent.setup();
+    renderApp("/ingredients/xanthan-gum/limits/internal/leave-on", { as: "u-ewa-lis" });
+    const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
+    await user.clear(value);
+    await user.type(value, "1,4");
+    await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
+    let dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Niezgodne z aktualnym limitem będą: BL-05 v1.");
+    await user.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+    await user.clear(value);
+    await user.type(value, "1,0");
+    await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
+    dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Niezgodne z aktualnym limitem będą: BL-05 v1.");
+    await user.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+    server.use(http.post("/api/ingredients/:id/limits/:kind/:productType/impact", () => HttpResponse.json({}, { status: 500 })));
+    await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
+    dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Nie udało się sprawdzić, których zatwierdzonych receptur dotyczy zmiana");
+  });
+
+  it("says when a lower limit makes no approved formula not compliant (US-04)", async () => {
+    const user = userEvent.setup();
+    renderApp("/ingredients/glycerin/limits/internal/leave-on", { as: "u-ewa-lis" });
+    const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
+    await user.clear(value);
+    await user.type(value, "10");
+    await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Żadna zatwierdzona receptura nie stanie się niezgodna z aktualnym limitem.");
   });
 
   it("keeps the limit when the lowering is cancelled", async () => {

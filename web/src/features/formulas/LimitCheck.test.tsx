@@ -1,0 +1,148 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { listFormulas } from "@/api/formulas";
+import { setLimit } from "@/api/ingredients";
+import { signIn } from "@/api/session";
+import { renderApp } from "@/test/render";
+
+// The limit check, the product type of a version and the compliance flag on the formula page
+// (US-04; FR-10, FR-25, FR-27, FR-29; specs/017-limit-check spec US-1…US-3).
+
+const limits = () => screen.findByRole("table", { name: "Limity składników" });
+const rowsOf = (table: HTMLElement) => within(table).getAllByRole("row", { hidden: true }).slice(1);
+const rowOf = (table: HTMLElement, text: string) => rowsOf(table).find((row) => row.textContent?.includes(text));
+const composition = (name: string) => screen.findByRole("table", { name });
+
+async function changeShare(u: ReturnType<typeof userEvent.setup>, code: string, phase: string, value: string) {
+  await u.click(screen.getByRole("button", { name: new RegExp(`^Akcje: ${code} .* w fazie ${phase}$`) }));
+  await u.click(await screen.findByRole("menuitem", { name: "Zmień" }));
+  // a dialog closed a moment ago may still be leaving the page; the new one is the last
+  const dialog = (await screen.findAllByRole("dialog", { name: new RegExp(`^Zmień ${code} `) })).at(-1) as HTMLElement;
+  const share = within(dialog).getByLabelText("Udział % w/w");
+  await u.clear(share);
+  await u.type(share, value);
+  const saved = screen.queryAllByText(new RegExp(`^Zapisano ${code} `)).length;
+  await u.click(within(dialog).getByRole("button", { name: "Zapisz linię" }));
+  await waitFor(() => expect(screen.queryAllByText(new RegExp(`^Zapisano ${code} `)).length).toBeGreaterThan(saved));
+}
+
+describe("limit check (US-1)", () => {
+  it("shows KN-07 v3's ingredients with the internal excess of Phenoxyethanol first and its line marked", async () => {
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    const table = await limits();
+    const rows = rowsOf(table);
+    expect(rows[0]).toHaveTextContent("Phenoxyethanol0,9000,800 % wewnętrznyPrzekroczony limit wewnętrzny o 0,100 %zatwierdzenie tylko z odstępstwem");
+    expect(rows.slice(1, 4).map((r) => within(r).getAllByRole("cell")[0]?.textContent)).toEqual(["Parfum", "Ethylhexylglycerin", "Citric Acid"]);
+    expect(rowOf(table, "Ethylhexylglycerin")).toHaveTextContent("Brak danychdo potwierdzenia przez zatwierdzającego");
+    expect(rowOf(table, "Parfum")).toHaveTextContent("wg IFRA prawny");
+    expect(rowOf(table, "Citric Acid")).toHaveTextContent("q.s. do pH 5,0–5,5do potwierdzenia przez zatwierdzającego");
+    expect(rowOf(table, "Glycerin")).toHaveTextContent("5,00015,000 % wewnętrznyW limicie");
+    expect(rowOf(table, "Aqua")).toHaveTextContent("72,230–Bez ograniczeń");
+    const lines = await composition("Skład receptury KN-07 v3");
+    expect(rowOf(lines, "S-011 PHENOXETOL-P")).toHaveTextContent("Przekroczony limit wewnętrzny");
+    expect(rowOf(lines, "S-012 Sensiva SC 50")).not.toHaveTextContent("Przekroczony");
+  });
+
+  it("follows every change of a share: equal to the limit is within, above the legal one is legal", async () => {
+    const u = userEvent.setup();
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    await limits();
+    await changeShare(u, "S-011", "C", "0,8");
+    await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("0,800 % wewnętrznyW limicie"));
+    expect(rowOf(await composition("Skład receptury KN-07 v3"), "S-011 PHENOXETOL-P")).not.toHaveTextContent("Przekroczony");
+    await changeShare(u, "S-011", "C", "1,2");
+    await waitFor(async () =>
+      expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("1,000 % prawnyPrzekroczony limit prawny o 0,200 %zatwierdzenie niemożliwe"),
+    );
+    expect(rowOf(await composition("Skład receptury KN-07 v3"), "S-011 PHENOXETOL-P")).toHaveTextContent("Przekroczony limit prawny");
+  });
+
+  it("sums one ingredient from two raw materials", async () => {
+    renderApp("/formulas/BL-05", { as: "u-ewa-lis" });
+    expect(rowOf(await limits(), "Glycerin")).toHaveTextContent("Glycerin5,000");
+  });
+
+  it("keeps the hints of a submitted version", async () => {
+    renderApp("/formulas/ŻM-04", { as: "u-ewa-lis" });
+    await composition("Skład receptury ŻM-04 v2");
+    expect(rowOf(await limits(), "Citric Acid")).toHaveTextContent("do potwierdzenia przez zatwierdzającego");
+  });
+});
+
+describe("product type of a version (US-2)", () => {
+  it("lets the author of a draft change it after a confirmation and rechecks at once", async () => {
+    const u = userEvent.setup();
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    await limits();
+    await u.click(screen.getByRole("button", { name: "Zmień typ produktu" }));
+    let dialog = await screen.findByRole("alertdialog", { name: "Zmienić typ produktu v3 na rinse-off?" });
+    expect(dialog).toHaveTextContent("Wersja v3 zmieni typ z leave-on na rinse-off.");
+    await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+    expect(screen.getByText("Typ produktu:").parentElement).toHaveTextContent("leave-on");
+    await u.click(screen.getByRole("button", { name: "Zmień typ produktu" }));
+    dialog = await screen.findByRole("alertdialog");
+    await u.click(within(dialog).getByRole("button", { name: "Zmień typ produktu" }));
+    await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("1,000 % prawnyW limicie"));
+    expect(screen.getByText("Typ produktu:").parentElement).toHaveTextContent("rinse-off");
+    const versions = screen.getByRole("table", { name: "Wersje receptury KN-07" });
+    expect(within(versions).getAllByRole("row")[1]).toHaveTextContent("rinse-off");
+    expect((await listFormulas()).find((f) => f.number === "KN-07")?.productType).toBe("leave-on");
+  });
+
+  it("is read-only for other people", async () => {
+    renderApp("/formulas/KN-07", { as: "u-anna-kowal" });
+    await limits();
+    expect(screen.getByText("Typ produktu:")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Zmień typ produktu" })).not.toBeInTheDocument();
+  });
+
+  it("is read-only for a version that is not a draft", async () => {
+    renderApp("/formulas/KN-07?version=2", { as: "u-tomasz-wrobel" });
+    await composition("Skład receptury KN-07 v2");
+    expect(screen.queryByRole("button", { name: "Zmień typ produktu" })).not.toBeInTheDocument();
+  });
+});
+
+describe("compliance flag (US-3)", () => {
+  it("explains BL-05's flag at its approved version and marks the row", async () => {
+    renderApp("/formulas/BL-05", { as: "u-ewa-lis" });
+    const table = await limits();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Xanthan Gum 1,800 % – zatwierdzono przy limicie 2,000 %, aktualny limit wewnętrzny 1,500 %",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("poprawka to nowa wersja receptury");
+    expect(rowOf(table, "Xanthan Gum")).toHaveTextContent("Przekroczony limit wewnętrzny o 0,300 %niezgodny z aktualnym limitem");
+    expect(rowOf(table, "Xanthan Gum")).not.toHaveTextContent("zatwierdzenie");
+  });
+
+  it("shows KR-15's deviation without a flag", async () => {
+    renderApp("/formulas/KR-15", { as: "u-piotr-nowicki" });
+    expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("Przekroczony limit wewnętrzny o 0,150 %zatwierdzono z odstępstwem");
+    expect(screen.queryByText("Niezgodna z aktualnym limitem")).not.toBeInTheDocument();
+  });
+
+  it("shows a superseded version without a flag", async () => {
+    renderApp("/formulas/KN-07?version=1", { as: "u-piotr-nowicki" });
+    await composition("Skład receptury KN-07 v1");
+    expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("Przekroczony limit wewnętrzny o 0,100 %");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("drops the flag when the limit goes back up", async () => {
+    await signIn("u-ewa-lis");
+    expect((await listFormulas()).find((f) => f.number === "BL-05")?.current?.notCompliant).toBe(true);
+    await setLimit("xanthan-gum", "internal", "leave-on", { form: { type: "number", value: 2 }, source: "PR-RD-04 pkt 5.1", verifiedAt: "2026-12-01" });
+    expect((await listFormulas()).find((f) => f.number === "BL-05")?.current?.notCompliant).toBe(false);
+    renderApp("/formulas/BL-05", { as: "u-ewa-lis" });
+    expect(rowOf(await limits(), "Xanthan Gum")).toHaveTextContent("W limicie");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows marketing neither the composition nor the message", async () => {
+    renderApp("/formulas/BL-05", { as: "u-julia-bak" });
+    expect(await screen.findByRole("table", { name: "Wersje receptury BL-05" })).toHaveTextContent("Niezgodna z aktualnym limitem");
+    expect(screen.queryByRole("table", { name: "Limity składników" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

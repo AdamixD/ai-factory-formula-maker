@@ -76,7 +76,7 @@ are the technical ones made within them.
 
 - **Decision**: the limit terms and their rendering (`KIND`, `MISSING`, `NOT_RESTRICTED`,
   `WITH_CONDITION`, `PRODUCT_TYPE`, `percentText`, `EffectiveLimitText`) move from
-  `features/ingredients/` to `lib/limits.tsx`; the dictionary and the formula page import them.
+  `features/ingredients/` to `lib/limit-terms.ts` and `lib/limit-text.tsx`; the dictionary and the formula page import them.
   The limit table writes a kind in full ("prawny", "wewnętrzny"); the dictionary's dense columns
   keep "wewn.".
 - **Rationale**: "one term per concept in the whole application" (Clarifications); features do
@@ -92,7 +92,7 @@ are the technical ones made within them.
   over a limit carries a badge "Przekroczony limit prawny" or "Przekroczony limit wewnętrzny".
   The flag message is a destructive `Alert` above the composition of the chosen approved
   version. The product type is shown under "Wersja" with "Zmień typ produktu" (a
-  `ConfirmDialog`) for the author of a draft; the version history gains a column "Typ
-  produktu"; the page header no longer names a type.
+  `ConfirmDialog`) for the author of a draft; the version history shows each version's type
+  under its number; the page header no longer names a type.
 - **Rationale**: the catalogue's blocks as in US-03; marketing sees no composition but each
   version's type in the history.

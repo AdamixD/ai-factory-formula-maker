@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PersonRefSchema } from "./user";
 
-// Formulas and their versions as the prototype shows them (FR-05, FR-21, FR-25;
+// Formulas and their versions as the prototype shows them (FR-05, FR-21, FR-25, FR-27;
 // docs/domain-model.md; specs/006-walking-skeleton/data-model.md). The composition of a version is
 // in ./composition.ts (US-03).
 
@@ -31,6 +31,8 @@ export const FormulaVersionSchema = z
   .object({
     version: z.number().int().min(1),
     state: VersionStateSchema,
+    /** Selects the limits of the check; changed only on a draft by its author (FR-27, BR-11). */
+    productType: ProductTypeSchema,
     author: PersonRefSchema,
     createdAt: z.iso.date(),
     changedAt: z.iso.date(),
@@ -38,7 +40,7 @@ export const FormulaVersionSchema = z
     approvedAt: z.iso.date().nullable(),
     /** Approved with an accepted deviation from an internal limit (FR-15). */
     deviationAccepted: z.boolean(),
-    /** Compliance flag: exceeds a limit changed after approval (FR-25). */
+    /** Compliance flag: exceeds a limit changed after approval; computed by the API on every read (FR-25, BR-16). */
     notCompliant: z.boolean(),
   })
   .refine((v) => (v.state === "approved" || v.state === "superseded") === (v.approver !== null && v.approvedAt !== null), {
@@ -50,7 +52,6 @@ export const FormulaSchema = z
   .object({
     number: FormulaNumberSchema,
     name: z.string().trim().min(1),
-    productType: ProductTypeSchema,
     /** Newest first. */
     versions: z.array(FormulaVersionSchema).min(1),
   })
@@ -65,6 +66,7 @@ export type Formula = z.infer<typeof FormulaSchema>;
 export const FormulaSummarySchema = z.object({
   number: FormulaNumberSchema,
   name: z.string(),
+  /** The product type of the version in force, otherwise of the open version (FR-27). */
   productType: ProductTypeSchema,
   /** The version in force (the approved one). */
   current: z.object({ version: z.number().int().min(1), approvedAt: z.iso.date(), notCompliant: z.boolean() }).nullable(),
@@ -81,13 +83,14 @@ export type FormulaSummary = z.infer<typeof FormulaSummarySchema>;
 /** What the formula list shows for a formula (specs/006-walking-skeleton/data-model.md). */
 export function summaryOf(formula: Formula, options: { withWork: boolean }): FormulaSummary {
   const approved = formula.versions.find((v) => v.state === "approved");
+  const openVersion = formula.versions.find((v) => v.state === "draft" || v.state === "submitted");
   const open = options.withWork ? formula.versions.find((v) => v.state === "draft" || v.state === "submitted") : undefined;
   const current = approved?.approvedAt ? { version: approved.version, approvedAt: approved.approvedAt, notCompliant: approved.notCompliant } : null;
   const inProgress = open && (open.state === "draft" || open.state === "submitted") ? { version: open.version, state: open.state } : null;
   return {
     number: formula.number,
     name: formula.name,
-    productType: formula.productType,
+    productType: (approved ?? openVersion ?? formula.versions[0])!.productType,
     current,
     inProgress,
     author: options.withWork ? ((open ?? approved)?.author.name ?? null) : null,

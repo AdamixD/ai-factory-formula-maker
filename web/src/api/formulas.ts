@@ -1,5 +1,5 @@
 import { type Composition, CompositionSchema, type LineInput, type MoveDirection, type PhaseLetter } from "@/domain/composition";
-import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema } from "@/domain/formula";
+import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema, type ProductType } from "@/domain/formula";
 import { ApiError, request } from "./client";
 
 /** The formulas the signed-in person may see (FR-05, FR-21). */
@@ -20,6 +20,12 @@ export async function getFormula(number: string): Promise<Formula | null> {
 /** Creates a formula with draft version 1 and phases A, B and C (FR-06). */
 export async function createFormula(input: FormulaInput): Promise<Formula> {
   return FormulaSchema.parse(await request("/api/formulas", { method: "POST", body: JSON.stringify(input) }));
+}
+
+/** Changes the product type of a draft version (FR-27); answers the formula. */
+export async function changeProductType(number: string, version: number, productType: ProductType): Promise<Formula> {
+  const path = `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
+  return FormulaSchema.parse(await request(path, { method: "PATCH", body: JSON.stringify({ productType }) }));
 }
 
 // The composition of one version and its changes (FR-07, FR-08, FR-09; specs/014-formula-editor

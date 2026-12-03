@@ -3,8 +3,8 @@ import { Link } from "@/components/blocks/navigation";
 import { withCell } from "@/lib/table";
 import type { EffectiveLimit, IngredientSummary } from "@/domain/ingredient";
 import { Verified } from "./cells";
-import { effectiveLimitPlain } from "./labels";
-import { EffectiveLimitText } from "./LimitText";
+import { effectiveLimitPlain } from "@/lib/limit-terms";
+import { EffectiveLimitText } from "@/lib/limit-text";
 
 // The columns of the ingredient list (US-02 grilling; spec FR-006, FR-007). "Data weryfikacji"
 // carries the "to verify" value its filter compares and shows the oldest date in its cell.

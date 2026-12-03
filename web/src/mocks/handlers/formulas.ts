@@ -1,10 +1,11 @@
 import { HttpResponse, http } from "msw";
+import { z } from "zod";
 import { today } from "@/domain/change";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
-import { type Formula, FormulaInputSchema, summaryOf, visibleVersions } from "@/domain/formula";
+import { type Formula, FormulaInputSchema, ProductTypeSchema, summaryOf, visibleVersions } from "@/domain/formula";
 import { can } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
-import { compositionOf, keyOf, nextLineId, type StoredPhase, store } from "../store";
+import { compositionOf, keyOf, nextLineId, type StoredPhase, store, withFlags } from "../store";
 import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
 import { sessionUser, unauthorised } from "./session";
 
@@ -12,6 +13,10 @@ import { sessionUser, unauthorised } from "./session";
 // data-model.md › Rules the mock enforces). The mock filters by the signed-in role as a real API
 // would: marketing receives only formulas with an approved version, without the work in progress,
 // its authors or any composition. Every change of a composition answers the whole composition.
+// The compliance flag is computed on every read (US-04; specs/017-limit-check research R4), and
+// the author of a draft changes its product type (FR-27, research R3).
+
+const ProductTypeInputSchema = z.object({ productType: ProductTypeSchema });
 
 const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
 
@@ -77,7 +82,7 @@ export const formulaHandlers = [
     const user = sessionUser();
     if (!user) return unauthorised();
     const withWork = can(user.role, "formulas.viewWork");
-    const rows = store.formulas.map((formula) => summaryOf(formula, { withWork })).filter((row) => withWork || row.current !== null);
+    const rows = store.formulas.map((formula) => summaryOf(withFlags(formula), { withWork })).filter((row) => withWork || row.current !== null);
     return HttpResponse.json(rows);
   }),
   http.post("/api/formulas", async ({ request }) => {
@@ -88,11 +93,13 @@ export const formulaHandlers = [
     if (findFormula(input.number)) return refused(`Receptura ${input.number} już istnieje. Podaj inny numer.`, "number");
     const date = today();
     const formula: Formula = {
-      ...input,
+      number: input.number,
+      name: input.name,
       versions: [
         {
           version: 1,
           state: "draft",
+          productType: input.productType,
           author: { id: user.id, name: user.name },
           createdAt: date,
           changedAt: date,
@@ -116,10 +123,31 @@ export const formulaHandlers = [
     const user = sessionUser();
     if (!user) return unauthorised();
     const withWork = can(user.role, "formulas.viewWork");
-    const formula = findFormula(params.number);
+    const found = findFormula(params.number);
+    const formula = found ? withFlags(found) : undefined;
     const versions = formula ? visibleVersions(formula, { withWork }) : [];
     if (!formula || versions.length === 0) return notFound("formula");
     return HttpResponse.json({ ...formula, versions });
+  }),
+  http.patch("/api/formulas/:number/versions/:version", async ({ params, request }) => {
+    const user = authorise("formulas.edit");
+    if (user instanceof Response) return user;
+    const formula = findFormula(params.number);
+    const version = formula?.versions.find((v) => v.version === Number(params.version));
+    if (!formula || !version) return notFound("formula version");
+    if (version.author.id !== user.id) return forbidden("Only the author of the draft changes its product type");
+    if (version.state !== "draft") return refused("Wersja nie jest robocza, więc jej typu produktu nie można zmienić.");
+    const input = await parse(request, ProductTypeInputSchema);
+    if (input instanceof Response) return input;
+    if (input.productType !== version.productType) {
+      store.formulas = store.formulas.map((f) =>
+        f.number === formula.number
+          ? { ...f, versions: f.versions.map((v) => (v.version === version.version ? { ...v, productType: input.productType, changedAt: today() } : v)) }
+          : f,
+      );
+    }
+    const changed = withFlags(findFormula(params.number) ?? formula);
+    return HttpResponse.json(changed);
   }),
   http.get(versionPath, async ({ params }) => {
     const scenario = await scenarioResponse("composition", {});

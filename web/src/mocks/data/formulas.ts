@@ -1,4 +1,4 @@
-import { type Formula, FormulaSchema, type FormulaVersion } from "@/domain/formula";
+import { type Formula, FormulaSchema, type FormulaVersion, type ProductType } from "@/domain/formula";
 import { ref } from "./users";
 
 // The sample formulas of the prototype (specs/006-walking-skeleton/data-model.md). KN-07 follows
@@ -7,11 +7,15 @@ import { ref } from "./users";
 // stated here: KN-07 v3 holds Sensiva SC 50 (Ethylhexylglycerin, no limit) and Parfum ("wg IFRA")
 // as in the sheet, KR-15 holds Phenoxyethanol 0.950 % (deviation accepted by dr Piotr Nowicki),
 // BL-05 Xanthan Gum above its lowered internal limit and Glycerin from S-002 and S-003, SR-11
-// Niacinamide 4.950 %, SZ-02 citric acid in phases A and C and Parfum.
+// Niacinamide 4.950 %, SZ-02 citric acid in phases A and C and Parfum. Every version has its
+// formula's product type (specs/017-limit-check, spec Assumptions); the compliance flag is never
+// stored: the mock computes it on every read from the applied limits (./applied-limits.ts).
 
 type Draft = Pick<FormulaVersion, "version" | "createdAt" | "changedAt"> & { author: string };
 
-const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft"): FormulaVersion => ({
+type SeedVersion = Omit<FormulaVersion, "productType">;
+
+const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft"): SeedVersion => ({
   ...v,
   state,
   author: ref(author),
@@ -23,19 +27,21 @@ const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft"):
 
 const approved = (
   { author, ...v }: Draft,
-  approval: { by: string; at: string; superseded?: boolean; deviationAccepted?: boolean; notCompliant?: boolean },
-): FormulaVersion => ({
+  approval: { by: string; at: string; superseded?: boolean; deviationAccepted?: boolean },
+): SeedVersion => ({
   ...v,
   state: approval.superseded ? "superseded" : "approved",
   author: ref(author),
   approver: ref(approval.by),
   approvedAt: approval.at,
   deviationAccepted: approval.deviationAccepted ?? false,
-  notCompliant: approval.notCompliant ?? false,
+  notCompliant: false,
 });
 
+type SeedFormula = { number: string; name: string; productType: ProductType; versions: SeedVersion[] };
+
 export function seedFormulas(): Formula[] {
-  return [
+  const formulas: SeedFormula[] = [
     {
       number: "KN-07",
       name: "Krem nawilżający 50 ml",
@@ -71,7 +77,7 @@ export function seedFormulas(): Formula[] {
       name: "Balsam do ciała",
       productType: "leave-on",
       versions: [
-        approved({ version: 1, author: "u-kamil-duda", createdAt: "2026-04-22", changedAt: "2026-05-12" }, { by: "u-anna-kowal", at: "2026-05-20", notCompliant: true }),
+        approved({ version: 1, author: "u-kamil-duda", createdAt: "2026-04-22", changedAt: "2026-05-12" }, { by: "u-anna-kowal", at: "2026-05-20" }),
       ],
     },
     {
@@ -104,5 +110,6 @@ export function seedFormulas(): Formula[] {
       productType: "leave-on",
       versions: [draft({ version: 1, author: "u-kamil-duda", createdAt: "2026-11-30", changedAt: "2026-11-30" })],
     },
-  ].map((formula) => FormulaSchema.parse(formula));
+  ];
+  return formulas.map(({ productType, versions, ...formula }) => FormulaSchema.parse({ ...formula, versions: versions.map((v) => ({ ...v, productType })) }));
 }

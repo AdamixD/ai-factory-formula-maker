@@ -12,8 +12,9 @@ import { useSession } from "@/lib/session-context";
 import { Composition } from "./Composition";
 import { NOT_COMPLIANT, VERSION_STATE } from "./labels";
 
-// "Szczegóły receptury" (US-01, US-03): the formula's header, its composition ("Skład", edited by
-// the author of a draft) and its version history, newest first. The mock sends marketing only
+// "Szczegóły receptury" (US-01, US-03, US-04): the formula's header, its composition ("Skład",
+// edited by the author of a draft, with the limit check) and its version history with each
+// version's product type, newest first. The mock sends marketing only
 // versions that were approved, and no composition (the marketing view is US-08).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
@@ -34,8 +35,13 @@ function Versions({ formula }: { formula: Formula }) {
       <TableBody>
         {formula.versions.map((version) => (
           <TableRow key={version.version}>
-            <TableCell className="font-medium tabular-nums">v{version.version}</TableCell>
             <TableCell>
+              <span className="grid">
+                <span className="font-medium tabular-nums">v{version.version}</span>
+                <span className="text-muted-foreground">{version.productType}</span>
+              </span>
+            </TableCell>
+            <TableCell className="whitespace-normal">
               <span className="flex flex-wrap gap-2">
                 <StatusBadge {...VERSION_STATE[version.state]} />
                 {version.deviationAccepted ? <StatusBadge label="Z odstępstwem" tone="warning" /> : null}
@@ -92,7 +98,7 @@ export function FormulaPage() {
     <PageContainer>
       <PageHeader
         title={formula ? `${formula.number} ${formula.name}` : number}
-        description={formula ? `Szczegóły receptury · typ produktu: ${formula.productType}` : "Szczegóły receptury"}
+        description="Szczegóły receptury"
       />
       {load.status === "failed" ? (
         <ErrorState description="Nie udało się wczytać receptury." onRetry={retry} />
@@ -100,7 +106,7 @@ export function FormulaPage() {
         <PageSections>
           {withWork ? (
             <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w z sumą liczoną na bieżąco.">
-              {formula ? <Composition formula={formula} user={user} /> : <LoadingState rows={6} label="Wczytywanie składu" />}
+              {formula ? <Composition formula={formula} user={user} onFormulaChange={(changed) => setLoad({ status: "ready", formula: changed })} /> : <LoadingState rows={6} label="Wczytywanie składu" />}
             </PageSection>
           ) : null}
           <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">

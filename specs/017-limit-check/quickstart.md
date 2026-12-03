@@ -20,7 +20,7 @@ Changes last until the page is reloaded.
    "Przekroczony limit prawny o 0,200 %"; Ethylhexylglycerin "Brak danych" and Parfum "wg IFRA"
    wait for the approver; Aqua "Bez ograniczeń".
 2. **Product type**: in KN-07 v3, "Zmień typ produktu" → confirm rinse-off → Phenoxyethanol 0,900 %
-   "W limicie" at 1,000 % wewnętrzny; the formula list still shows KN-07 as leave-on (v2 in force).
+   "W limicie" at 1,000 % prawny; the formula list still shows KN-07 as leave-on (v2 in force).
 3. **Compliance flag**: as Ewa Lis, open BL-05 → the red message "Xanthan Gum 1,800 % –
    zatwierdzono przy limicie 2,000 %, aktualny limit wewnętrzny 1,500 %"; open KR-15 → no flag,
    Phenoxyethanol "zatwierdzono z odstępstwem"; in "Słownik składników" set Xanthan Gum's internal

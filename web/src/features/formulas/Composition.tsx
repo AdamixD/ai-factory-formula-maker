@@ -1,7 +1,7 @@
 import { CircleAlertIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { refusalOf } from "@/api/client";
-import { addLine, addPhase, changeLine, describePhase, moveLine, removeLine, removePhase } from "@/api/formulas";
+import { addLine, addPhase, changeLine, changeProductType, describePhase, moveLine, removeLine, removePhase } from "@/api/formulas";
 import { listRawMaterials } from "@/api/raw-materials";
 import { useUrlState } from "@/components/blocks/navigation";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
@@ -11,12 +11,16 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { inactiveRawMaterials, type LineInput, nextLetter, type Phase, shareOf, totalOf } from "@/domain/composition";
-import type { Formula, FormulaVersion } from "@/domain/formula";
+import type { Formula, FormulaVersion, ProductType as Type } from "@/domain/formula";
+import { checkLimits, complianceIssues, exceededByInci } from "@/domain/limit-check";
 import { can, type User } from "@/domain/user";
+import { ComplianceAlert } from "./ComplianceAlert";
 import { type CompositionActions, CompositionTable } from "./CompositionTable";
 import { VERSION_STATE } from "./labels";
 import { type FieldErrors, LineDialog, type LineDialogMode, type RawMaterialChoice } from "./LineDialog";
+import { LimitTable } from "./LimitTable";
 import { PhaseDialog } from "./PhaseDialog";
+import { ProductType } from "./ProductType";
 import type { PickableRawMaterial } from "./RawMaterialPicker";
 import { formulaSearch } from "./search";
 import { Total } from "./Total";
@@ -24,7 +28,9 @@ import { useComposition } from "./useComposition";
 
 // "Skład" of a formula's page (US-03; FR-04, FR-07, FR-08, FR-09): the composition of the chosen
 // version with its total. The author of a draft changes it here and every change is saved at once
-// (spec Clarifications); everyone else who sees the work reads it.
+// (spec Clarifications); everyone else who sees the work reads it. Under the total, the limit
+// check of the version for its product type, which the author of a draft may change; an approved
+// version that exceeds a limit lowered since its approval says so (US-04; FR-10, FR-25, FR-27).
 
 /** The version "Skład" opens with: the open one, otherwise the one in force, otherwise the newest. */
 function defaultVersion(formula: Formula): number {
@@ -38,7 +44,7 @@ const versionLabel = (v: FormulaVersion) => `v${v.version} · ${VERSION_STATE[v.
 const mayEdit = (user: User | null, version: FormulaVersion | undefined) =>
   Boolean(user && version && version.state === "draft" && version.author.id === user.id && can(user.role, "formulas.edit"));
 
-export function Composition({ formula, user }: { formula: Formula; user: User | null }) {
+export function Composition({ formula, user, onFormulaChange }: { formula: Formula; user: User | null; onFormulaChange: (formula: Formula) => void }) {
   const id = useId();
   const [search, setSearch] = useUrlState(formulaSearch);
   const chosen = formula.versions.find((v) => v.version === search.version) ?? formula.versions.find((v) => v.version === defaultVersion(formula));
@@ -75,6 +81,14 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
   const composition = load.status === "ready" ? load.composition : null;
   const total = useMemo(() => (composition ? totalOf(composition) : null), [composition]);
   const inactive = composition ? inactiveRawMaterials(composition) : [];
+  const productType = chosen?.productType ?? "leave-on";
+  const checks = useMemo(() => (composition ? checkLimits(composition.phases, composition.ingredients, productType) : []), [composition, productType]);
+  const marks = useMemo(() => exceededByInci(checks), [checks]);
+  const issues = useMemo(
+    () => (chosen?.state === "approved" && composition ? complianceIssues(checks, composition.appliedLimits ?? []) : []),
+    [checks, chosen?.state, composition],
+  );
+  const flagged = useMemo(() => new Set(issues.map((i) => i.inci.trim().toLowerCase())), [issues]);
   const number = formula.number;
   const version = versionNumber ?? 1;
 
@@ -153,6 +167,12 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
 
   const next = composition ? nextLetter(composition.phases) : null;
 
+  async function changeType(type: Type) {
+    const changed = await changeProductType(number, version, type);
+    onFormulaChange(changed);
+    toast.add({ title: `Zmieniono typ produktu v${version} na ${type}`, type: "success" });
+  }
+
   return (
     <div className="grid gap-4">
       <Field className="max-w-sm">
@@ -184,6 +204,7 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
               : "Ta wersja jest tylko do odczytu."}
         </FieldDescription>
       </Field>
+      {chosen ? <ProductType type={chosen.productType} version={chosen.version} onChange={editable ? changeType : undefined} /> : null}
       {load.status === "failed" ? (
         <ErrorState description="Nie udało się wczytać składu." onRetry={retry} />
       ) : !composition || !total ? (
@@ -200,6 +221,7 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
               </AlertDescription>
             </Alert>
           ) : null}
+          <ComplianceAlert issues={issues} />
           {refusal ? (
             <Alert variant="destructive">
               <CircleAlertIcon />
@@ -207,7 +229,7 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
               <AlertDescription>{refusal}</AlertDescription>
             </Alert>
           ) : null}
-          <CompositionTable composition={composition} total={total} actions={actions} />
+          <CompositionTable composition={composition} total={total} marks={marks} actions={actions} />
           <Total total={total} />
           {actions && next ? (
             <div>
@@ -217,6 +239,15 @@ export function Composition({ formula, user }: { formula: Formula; user: User | 
               </Button>
             </div>
           ) : null}
+          <section aria-labelledby={`${id}-limits`} className="grid gap-2">
+            <h3 id={`${id}-limits`} className="font-medium">
+              Limity składników
+            </h3>
+            <p className="text-muted-foreground">
+              Suma każdego składnika ze wszystkich faz porównana z limitem dla typu {productType}.
+            </p>
+            <LimitTable checks={checks} state={chosen?.state ?? "draft"} deviationAccepted={chosen?.deviationAccepted ?? false} flagged={flagged} />
+          </section>
           <LineDialog mode={lineMode} phases={composition.phases} choice={choice} onSave={saveLine} onClose={() => setLineMode(null)} />
           <PhaseDialog
             phase={phaseToDescribe}

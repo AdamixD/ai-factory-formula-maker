@@ -45,7 +45,7 @@ confirmation in the dictionary; 8 formulas × 12 versions checked
 | Principle | Status |
 |---|---|
 | I. Spec-Driven | ✓ branch `feat/17-limit-check`, spec with Sources, plan, tasks to follow |
-| II. Specs are history, docs living state | ✓ `docs/structure.md` gains `lib/limits.tsx`; the glossary already defines the product type per version, the applied limit and the compliance flag; no domain-model change (the flag stays computed) |
+| II. Specs are history, docs living state | ✓ `docs/structure.md` gains `lib/limit-terms.ts` and `lib/limit-text.tsx`; the glossary already defines the product type per version, the applied limit and the compliance flag; no domain-model change (the flag stays computed) |
 | III. Stable identifiers | ✓ cites FR-05, FR-10, FR-14, FR-15, FR-25, FR-27, FR-28, FR-29, NFR-01, NFR-03, BR-04…BR-08, BR-11, BR-16 |
 | IV. Sources are evidence | ✓ limits from the dictionary seeded from SRC-02@v1 and SRC-03@v1; BL-05's earlier Xanthan Gum limit marked as invented in the sample data; no change to `docs/sources/` |
 | V. Stages and gates | ✓ US-04 is the in-progress Now item of P1 |
@@ -72,12 +72,12 @@ No `contracts/` (stage P1, af-prototype).
 
 ```text
 web/src/
-├── domain/limit-check.ts (+ .test.ts)     # checkLimits, exceededInci, complianceIssues (R1, R4)
+├── domain/limit-check.ts (+ .test.ts)     # checkLimits, exceededByInci, complianceIssues (R1, R4)
 ├── domain/formula.ts (+ .test.ts)         # productType on the version, summary's type (R3)
 ├── domain/composition.ts                  # ingredients and appliedLimits on the composition (R2)
 ├── api/formulas.ts                        # changeProductType
 ├── api/ingredients.ts                     # limitImpact
-├── lib/limits.tsx                         # limit terms and EffectiveLimitText, moved from ingredients (R6)
+├── lib/limit-terms.ts, lib/limit-text.tsx # limit terms and how they read, moved from ingredients (R6)
 ├── mocks/store.ts                         # appliedLimits; compositionOf with limits; flagged reads
 ├── mocks/data/formulas.ts                 # versions with their type, no stored flag
 ├── mocks/data/applied-limits.ts           # BL-05 v1's earlier Xanthan Gum limit (invented)
@@ -87,8 +87,8 @@ web/src/
 ├── features/formulas/ComplianceAlert.tsx  # the flag message
 ├── features/formulas/ProductType.tsx      # the type and "Zmień typ produktu"
 ├── features/formulas/Composition.tsx, CompositionTable.tsx (line marks), FormulaPage.tsx
-│   (type column, header), columns.tsx, labels.ts (+ feature tests)
-└── features/ingredients/LimitForm.tsx, LimitText.tsx, labels.ts, columns.tsx (terms from lib)
+│   (type under each version, header), labels.ts (+ LimitCheck.test.tsx and feature tests)
+└── features/ingredients/LimitForm.tsx, IngredientPage.tsx, labels.ts, columns.tsx (terms from lib; LimitText.tsx removed)
 web/e2e/
 ├── formula-limits.spec.ts                 # stories 1–3
 ├── ingredient.spec.ts                     # story 4 (the confirmation)
@@ -108,7 +108,7 @@ them.
 ## Stack react (`web/`)
 
 - **Feature directory**: `web/src/features/formulas/` and `web/src/features/ingredients/`; no
-  feature imports another; shared terms in `lib/limits.tsx`.
+  feature imports another; shared terms in `lib/limit-terms.ts` and `lib/limit-text.tsx`.
 - **Schemas**: `domain/limit-check.ts` (FR-10, FR-25, FR-29; BR-04…BR-08, BR-16),
   `domain/formula.ts` (FR-27, BR-11), `domain/composition.ts` (R2).
 - **API and mocks**: `api/formulas.ts` (`changeProductType`), `api/ingredients.ts`

@@ -33,6 +33,7 @@ test("lower a limit after a confirmation", async ({ page }) => {
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("0,7");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("z 0,800 % na 0,700 %");
+  await expect(page.getByRole("alertdialog")).toContainText("Niezgodne z aktualnym limitem będą: KN-07 v2 i KR-15 v1."); // US-04
   await checkState(page, "lower limit dialog");
   await page.getByRole("button", { name: "Obniż limit" }).click();
   await expect(limits(page, "Phenoxyethanol").nth(1)).toContainText("0,700 %");
