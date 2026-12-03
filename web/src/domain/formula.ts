@@ -84,7 +84,7 @@ export type FormulaSummary = z.infer<typeof FormulaSummarySchema>;
 export function summaryOf(formula: Formula, options: { withWork: boolean }): FormulaSummary {
   const approved = formula.versions.find((v) => v.state === "approved");
   const openVersion = formula.versions.find((v) => v.state === "draft" || v.state === "submitted");
-  const open = options.withWork ? formula.versions.find((v) => v.state === "draft" || v.state === "submitted") : undefined;
+  const open = options.withWork ? openVersion : undefined;
   const current = approved?.approvedAt ? { version: approved.version, approvedAt: approved.approvedAt, notCompliant: approved.notCompliant } : null;
   const inProgress = open && (open.state === "draft" || open.state === "submitted") ? { version: open.version, state: open.state } : null;
   return {

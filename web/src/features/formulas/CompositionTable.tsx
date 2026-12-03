@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type Composition, type Line, type MoveDirection, type Phase, shareOf, type Total } from "@/domain/composition";
-import { exceededKindOf } from "@/domain/limit-check";
+import { exceededKindOf, isFlagged } from "@/domain/limit-check";
 import type { LimitKind } from "@/domain/ingredient";
 import { LIMIT_STATE, phaseName, shareText } from "./labels";
 
@@ -62,10 +62,12 @@ interface LineRowProps {
   index: number;
   total: Total;
   exceeded?: LimitKind;
+  /** The ingredient carries the compliance flag: the mark is red like the alert. */
+  flagged?: boolean;
   actions?: CompositionActions;
 }
 
-function LineRow({ line, phase, index, total, exceeded, actions }: LineRowProps) {
+function LineRow({ line, phase, index, total, exceeded, flagged, actions }: LineRowProps) {
   const format = useFormat();
   const share = shareOf(line, total);
   const name = `${line.rawMaterial.code} ${line.rawMaterial.tradeName}`;
@@ -87,7 +89,7 @@ function LineRow({ line, phase, index, total, exceeded, actions }: LineRowProps)
               <span className="font-mono font-medium">{line.rawMaterial.code}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
             </span>
             {line.rawMaterial.active ? null : <StatusBadge label="Nieaktywny" tone="warning" />}
-            {exceeded ? <StatusBadge label={LIMIT_STATE.exceeded[exceeded]} tone={exceeded === "legal" ? "destructive" : "warning"} /> : null}
+            {exceeded ? <StatusBadge label={LIMIT_STATE.exceeded[exceeded]} tone={exceeded === "legal" || flagged ? "destructive" : "warning"} /> : null}
           </span>
           <span className="text-muted-foreground">{line.rawMaterial.function}</span>
         </span>
@@ -113,10 +115,12 @@ export interface CompositionTableProps {
   total: Total;
   /** The ingredients over a limit (lowercase INCI) with the kind exceeded. */
   marks: ReadonlyMap<string, LimitKind>;
+  /** The ingredients that carry the compliance flag (`flaggedInci`). */
+  flagged: ReadonlySet<string>;
   actions?: CompositionActions;
 }
 
-export function CompositionTable({ composition, total, marks, actions }: CompositionTableProps) {
+export function CompositionTable({ composition, total, marks, flagged, actions }: CompositionTableProps) {
   const columns = actions ? 4 : 3;
   return (
     <Table aria-label={`Skład receptury ${composition.number} v${composition.version}`}>
@@ -159,7 +163,10 @@ export function CompositionTable({ composition, total, marks, actions }: Composi
             ) : null}
           </TableRow>
           {phase.lines.map((line, index) => (
-            <LineRow key={line.id} line={line} phase={phase} index={index} total={total} exceeded={exceededKindOf(marks, line.rawMaterial.inci)} actions={actions} />
+            <LineRow key={line.id} line={line} phase={phase} index={index} total={total} exceeded={exceededKindOf(marks, line.rawMaterial.inci)}
+              flagged={isFlagged(flagged, line.rawMaterial.inci)}
+              actions={actions}
+            />
           ))}
           {phase.lines.length === 0 ? (
             <TableRow>

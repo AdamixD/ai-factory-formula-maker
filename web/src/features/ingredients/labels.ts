@@ -1,7 +1,7 @@
 import type { LimitForm } from "@/domain/ingredient";
 
 // Texts of the ingredient dictionary, in the department's language (US-02 grilling, NFR-01). The
-// terms of limits shared with the formula page are in @/lib/limits.
+// terms of limits shared with the formula page are in @/lib/limit-terms.ts and @/lib/limit-text.tsx.
 
 export const TO_VERIFY = "Do weryfikacji";
 

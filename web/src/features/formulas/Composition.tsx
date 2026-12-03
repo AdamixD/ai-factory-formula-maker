@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/components/ui/toast";
 import { inactiveRawMaterials, type LineInput, nextLetter, type Phase, shareOf, totalOf } from "@/domain/composition";
 import type { Formula, FormulaVersion, ProductType as Type } from "@/domain/formula";
-import { checkLimits, complianceIssues, exceededByInci } from "@/domain/limit-check";
+import { checkLimits, complianceIssues, exceededByInci, flaggedInci } from "@/domain/limit-check";
 import { can, type User } from "@/domain/user";
 import { ComplianceAlert } from "./ComplianceAlert";
 import { type CompositionActions, CompositionTable } from "./CompositionTable";
@@ -88,7 +88,7 @@ export function Composition({ formula, user, onFormulaChange }: { formula: Formu
     () => (chosen?.state === "approved" && composition ? complianceIssues(checks, composition.appliedLimits ?? []) : []),
     [checks, chosen?.state, composition],
   );
-  const flagged = useMemo(() => new Set(issues.map((i) => i.inci.trim().toLowerCase())), [issues]);
+  const flagged = useMemo(() => flaggedInci(issues), [issues]);
   const number = formula.number;
   const version = versionNumber ?? 1;
 
@@ -229,7 +229,7 @@ export function Composition({ formula, user, onFormulaChange }: { formula: Formu
               <AlertDescription>{refusal}</AlertDescription>
             </Alert>
           ) : null}
-          <CompositionTable composition={composition} total={total} marks={marks} actions={actions} />
+          <CompositionTable composition={composition} total={total} marks={marks} flagged={flagged} actions={actions} />
           <Total total={total} />
           {actions && next ? (
             <div>
@@ -244,7 +244,7 @@ export function Composition({ formula, user, onFormulaChange }: { formula: Formu
               Limity składników
             </h3>
             <p className="text-muted-foreground">
-              Suma każdego składnika ze wszystkich faz porównana z limitem dla typu {productType}.
+              Suma każdego składnika ze wszystkich faz porównana z limitem dla typu produktu {productType}.
             </p>
             <LimitTable checks={checks} state={chosen?.state ?? "draft"} deviationAccepted={chosen?.deviationAccepted ?? false} flagged={flagged} />
           </section>

@@ -28,7 +28,9 @@ export interface IngredientCheck {
   warning: Warning | null;
 }
 
-const keyOf = (inci: string) => inci.trim().toLowerCase();
+/** The key of an INCI name: one ingredient however its name is cased or spaced (FR-28). */
+export const inciKey = (inci: string) => inci.trim().toLowerCase();
+const keyOf = inciKey;
 
 /** 3 for a legal excess, 2 for an internal one, 1 for a warning, 0 otherwise (the order of the table). */
 export function severityOf(check: Pick<IngredientCheck, "exceeded" | "warning">): number {
@@ -81,6 +83,11 @@ export function exceededByInci(checks: readonly IngredientCheck[]): Map<string, 
 }
 
 export const exceededKindOf = (marks: ReadonlyMap<string, LimitKind>, inci: string): LimitKind | undefined => marks.get(keyOf(inci));
+
+/** The ingredients that carry the compliance flag, by INCI key. */
+export const flaggedInci = (issues: readonly ComplianceIssue[]): ReadonlySet<string> => new Set(issues.map((i) => keyOf(i.inci)));
+
+export const isFlagged = (flagged: ReadonlySet<string>, inci: string): boolean => flagged.has(keyOf(inci));
 
 export interface ComplianceIssue {
   inci: string;

@@ -38,7 +38,7 @@ function Versions({ formula }: { formula: Formula }) {
             <TableCell>
               <span className="grid">
                 <span className="font-medium tabular-nums">v{version.version}</span>
-                <span className="text-muted-foreground">{version.productType}</span>
+                <span className="text-muted-foreground">typ {version.productType}</span>
               </span>
             </TableCell>
             <TableCell className="whitespace-normal">

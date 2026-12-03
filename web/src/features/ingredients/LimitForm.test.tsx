@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
+import { listFormulas } from "@/api/formulas";
 import { getIngredient, listIngredients } from "@/api/ingredients";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
@@ -49,6 +50,9 @@ describe("LimitForm", () => {
     await user.click(within(dialog).getByRole("button", { name: "Obniż limit" }));
     await screen.findByRole("heading", { level: 1, name: "Phenoxyethanol" });
     expect(limitRow("Phenoxyethanol", 1)).toHaveTextContent("0,700 %");
+    // the formulas the confirmation named now carry the flag on the list (AC US4/4)
+    const flagged = (await listFormulas()).filter((f) => f.current?.notCompliant).map((f) => f.number);
+    expect(flagged.sort()).toEqual(["BL-05", "KN-07", "KR-15"]);
   });
 
   it("names an already flagged formula, says when none is affected and when the formulas cannot be read (US-04)", async () => {

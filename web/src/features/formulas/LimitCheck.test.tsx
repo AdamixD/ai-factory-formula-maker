@@ -112,8 +112,11 @@ describe("compliance flag (US-3)", () => {
       "Xanthan Gum 1,800 % – zatwierdzono przy limicie 2,000 %, aktualny limit wewnętrzny 1,500 %",
     );
     expect(screen.getByRole("alert")).toHaveTextContent("poprawka to nowa wersja receptury");
-    expect(rowOf(table, "Xanthan Gum")).toHaveTextContent("Przekroczony limit wewnętrzny o 0,300 %niezgodny z aktualnym limitem");
+    expect(rowOf(table, "Xanthan Gum")).toHaveTextContent("Przekroczony limit wewnętrzny o 0,300 %Niezgodny z aktualnym limitem");
     expect(rowOf(table, "Xanthan Gum")).not.toHaveTextContent("zatwierdzenie");
+    // the line's mark is red like the alert and the row (review R1-5)
+    const mark = within(rowOf(await composition("Skład receptury BL-05 v1"), "S-015 Keltrol CG") as HTMLElement).getByText("Przekroczony limit wewnętrzny");
+    expect(mark.closest("[data-slot=badge]")?.querySelector("span[aria-hidden]")?.className).toContain("bg-destructive");
   });
 
   it("shows KR-15's deviation without a flag", async () => {

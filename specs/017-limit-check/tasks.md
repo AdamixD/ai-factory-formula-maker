@@ -40,7 +40,7 @@ description: "Tasks of 017 limit check"
 
 - [X] T009 [US1] `src/features/formulas/LimitTable.tsx`: columns Składnik, Suma % w/w, Limit, Stan; states and hints by version state (spec FR-001…FR-005, research.md R7); empty message without lines
 - [X] T010 [US1] Line marks in `src/features/formulas/CompositionTable.tsx` and the table under the total in `src/features/formulas/Composition.tsx`, computed for the chosen version's product type
-- [X] T011 [US1] Feature tests in `src/features/formulas/Composition.test.tsx` (KN-07 v3 rows and order, warnings, marks, share to 0,8 and 1,2, a submitted version keeps hints)
+- [X] T011 [US1] Feature tests in `src/features/formulas/LimitCheck.test.tsx` (KN-07 v3 rows and order, warnings, marks, share to 0,8 and 1,2, a submitted version keeps hints)
 
 ---
 
@@ -52,7 +52,7 @@ description: "Tasks of 017 limit check"
 
 - [X] T012 [US2] `src/features/formulas/ProductType.tsx`: the version's type under "Wersja" and, for the author of a draft, "Zmień typ produktu" with a `ConfirmDialog` naming both types; the page's formula is replaced by the answer and a toast confirms
 - [X] T013 [US2] `src/features/formulas/FormulaPage.tsx`: the header without a type, the version history with each version's type under its number; `src/features/formulas/NewFormulaPage.tsx` and the list keep working with the version's type
-- [X] T014 [US2] Feature tests in `src/features/formulas/Composition.test.tsx` and `FormulaPage.test.tsx` (change and cancel, read-only for others and other states, list type of the version in force)
+- [X] T014 [US2] Feature tests in `src/features/formulas/LimitCheck.test.tsx` and `FormulaPage.test.tsx` (change and cancel, read-only for others and other states, list type of the version in force)
 
 ---
 
@@ -73,14 +73,14 @@ description: "Tasks of 017 limit check"
 
 **Independent Test**: spec.md US-4 (Phenoxyethanol leave-on internal 0,7 → "KN-07 v2 i KR-15 v1").
 
-- [X] T017 [US4] Impact in the catalogue mock `src/mocks/handlers/catalogue.ts` (`POST …/limits/:kind/:productType/impact`, data-model.md Impact of a lower limit) with tests in `src/mocks/handlers/catalogue.test.ts`; `limitImpact` in `src/api/ingredients.ts`
+- [X] T017 [US4] Impact in the catalogue mock `src/mocks/handlers/catalogue.ts` (`POST …/limits/:kind/:productType/impact`, data-model.md Impact of a lower limit) with tests in `src/mocks/handlers/formulas.test.ts` (next to the flag they predict); `limitImpact` in `src/api/ingredients.ts`
 - [X] T018 [US4] `src/features/ingredients/LimitForm.tsx`: the confirmation names the formulas ("BL-05 v1 i KN-07 v2"), says when there is none, and says when they could not be read; tests in `src/features/ingredients/LimitForm.test.tsx`
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [X] T019 End-to-end `e2e/formula-limits.spec.ts` with `checkState` on KN-07 v3's table, the product type confirmation, the rinse-off table, BL-05's message and KR-15's deviation; the lowering confirmation in `e2e/ingredient.spec.ts`; adjust `e2e/formula.spec.ts`, `e2e/formula-editor.spec.ts` and `e2e/formulas.spec.ts` to the new header and the table
+- [X] T019 End-to-end `e2e/formula-limits.spec.ts` with `checkState` on KN-07 v3's table, the product type confirmation, the rinse-off table, BL-05's message and KR-15's deviation; the lowering confirmation in `e2e/ingredient.spec.ts`; adjust `e2e/formula.spec.ts` and `e2e/formula-editor.spec.ts` to the new header and the table
 - [X] T020 [P] `docs/structure.md`: `lib/limit-terms.ts` and `lib/limit-text.tsx` and the limit check
 - [X] T021 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` in `web/` and the quickstart walkthrough; mark the tasks done
 

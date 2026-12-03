@@ -82,7 +82,7 @@ web/src/
 ├── mocks/data/formulas.ts                 # versions with their type, no stored flag
 ├── mocks/data/applied-limits.ts           # BL-05 v1's earlier Xanthan Gum limit (invented)
 ├── mocks/handlers/formulas.ts (+ .test.ts) # flag on read, PATCH product type
-├── mocks/handlers/catalogue.ts (+ .test.ts) # impact of a lower limit
+├── mocks/handlers/catalogue.ts            # impact of a lower limit (tested in handlers/formulas.test.ts)
 ├── features/formulas/LimitTable.tsx       # "Limity składników"
 ├── features/formulas/ComplianceAlert.tsx  # the flag message
 ├── features/formulas/ProductType.tsx      # the type and "Zmień typ produktu"
@@ -92,7 +92,7 @@ web/src/
 web/e2e/
 ├── formula-limits.spec.ts                 # stories 1–3
 ├── ingredient.spec.ts                     # story 4 (the confirmation)
-└── formula.spec.ts, formula-editor.spec.ts, formulas.spec.ts (new baselines)
+└── formula.spec.ts, formula-editor.spec.ts (new baselines)
 ```
 
 **Structure Decision**: the react stack layout of `docs/structure.md`; the check lives in the

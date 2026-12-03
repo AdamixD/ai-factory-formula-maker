@@ -73,6 +73,12 @@ describe("checkLimits (FR-10, BR-04, BR-05)", () => {
     expect(row(phases, "Ethylhexylglycerin").warning).toEqual({ kind: "missing" });
     expect(row(phases, "Parfum").warning).toEqual({ kind: "text", texts: [{ kind: "legal", text: "wg IFRA" }] });
     expect(row(phases, "Salicylic Acid")).toMatchObject({ exceeded: { kind: "legal", excess: 500 }, warning: { kind: "text" } });
+    // below the number: within, and still the warning (AC US1/7)
+    expect(row([phase("A", [line("Salicylic Acid", 1.5)])], "Salicylic Acid")).toMatchObject({
+      exceeded: null,
+      limit: { state: "number", value: 2, kind: "legal", withCondition: true },
+      warning: { kind: "text", texts: [{ kind: "internal", text: "pH ≥ 3,5" }] },
+    });
   });
 
   it("gives no warning when the limits are only not restricted", () => {

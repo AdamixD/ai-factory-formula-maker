@@ -39,7 +39,7 @@ export function ComplianceAlert({ issues }: { issues: readonly ComplianceIssue[]
           {issues.map((issue) => (
             <li key={issue.inci}>
               {issue.inci} {percentText(format, fromThousandths(issue.total))} – zatwierdzono {appliedText(format, issue.applied)}, aktualny limit{" "}
-              {KIND[issue.current.kind].word} {percentText(format, fromThousandths(issue.current.value))}
+              {KIND[issue.current.kind].word} {percentText(format, fromThousandths(issue.current.value))}.
             </li>
           ))}
         </ul>

@@ -3,7 +3,7 @@ import { useFormat } from "@/components/blocks/i18n";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fromThousandths } from "@/domain/composition";
 import type { VersionState } from "@/domain/formula";
-import type { IngredientCheck } from "@/domain/limit-check";
+import { type IngredientCheck, isFlagged as flaggedIn } from "@/domain/limit-check";
 import { capitalised, KIND, MISSING, NOT_RESTRICTED, percentText } from "@/lib/limit-terms";
 import { LIMIT_HINT, LIMIT_STATE, shareText } from "./labels";
 
@@ -17,9 +17,12 @@ export interface LimitTableProps {
   state: VersionState;
   /** The version was approved with an accepted deviation (FR-15). */
   deviationAccepted: boolean;
-  /** INCI names (lowercase) of the ingredients that carry the compliance flag. */
+  /** The ingredients that carry the compliance flag (`flaggedInci`). */
   flagged: ReadonlySet<string>;
 }
+
+/** A range such as "5,0–5,5" kept on one line: a word joiner after each dash. */
+const unbroken = (text: string) => text.replace(/[–-]/g, (dash) => `${dash}\u2060`);
 
 function Hint({ children }: { children: string }) {
   return <span className="text-muted-foreground">{children}</span>;
@@ -28,7 +31,7 @@ function Hint({ children }: { children: string }) {
 function State({ check, state, deviationAccepted, flagged }: { check: IngredientCheck } & Omit<LimitTableProps, "checks">) {
   const format = useFormat();
   const open = state === "draft" || state === "submitted";
-  const isFlagged = flagged.has(check.inci.trim().toLowerCase());
+  const isFlagged = flaggedIn(flagged, check.inci);
   const parts = [];
   if (check.exceeded) {
     const { kind, excess } = check.exceeded;
@@ -38,7 +41,7 @@ function State({ check, state, deviationAccepted, flagged }: { check: Ingredient
           label={`${LIMIT_STATE.exceeded[kind]} o ${percentText(format, fromThousandths(excess))}`}
           tone={kind === "legal" || isFlagged ? "destructive" : "warning"}
         />
-        {isFlagged ? <StatusBadge label={LIMIT_STATE.notCompliant} tone="destructive" /> : null}
+        {isFlagged ? <StatusBadge label={capitalised(LIMIT_STATE.notCompliant)} tone="destructive" /> : null}
         {open ? <Hint>{LIMIT_HINT[kind]}</Hint> : kind === "internal" && deviationAccepted && !isFlagged ? <Hint>{LIMIT_HINT.deviation}</Hint> : null}
       </span>,
     );
@@ -79,7 +82,7 @@ function LimitCell({ check }: { check: IngredientCheck }) {
       <span className="grid gap-1">
         {check.limit.texts.map((t) => (
           <span key={t.kind}>
-            {t.text} <span className="text-muted-foreground">{KIND[t.kind].word}</span>
+            {unbroken(t.text)} <span className="text-muted-foreground">{KIND[t.kind].word}</span>
           </span>
         ))}
       </span>
