@@ -70,13 +70,31 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | standards | web/src/features/formulas/PhaseDialog.tsx:58 | UX-FORM-02 | The phase dialog's error summary (title, focus, link to "Opis") is untested. | open |
-| R3-2 | P1 | standards | web/src/features/formulas/PhaseDialog.tsx:33 | UX-FORM-10 | The phase dialog's discard question and its staying open on an outside click are untested. | open |
-| R3-3 | P2 | spec | specs/014-formula-editor/tasks.md:43 | II | T011, T022 and research.md R7 do not describe the discard question, the phase dialog's summary or the raw material list's loading and failed states. | open |
-| R3-4 | P2 | ui | web/src/features/formulas/dialog-form.tsx:16 | UX-FORM-10 | Closing or reloading the tab with changes in a dialog gets no browser question. | open |
-| R3-5 | P3 | standards | web/src/features/formulas/LineDialog.tsx:130 | – | The new fragment and its children share one indentation (also PhaseDialog.tsx:50). | open |
-| R3-6 | P3 | standards | web/src/features/formulas/LineDialog.tsx:20 | – | A header comment line runs past the wrap width. | open |
-| R3-7 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj", the same as the button that opened it. | open |
-| R3-8 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item with two lines. | open |
+| R3-1 | P1 | standards | web/src/features/formulas/PhaseDialog.tsx:58 | UX-FORM-02 | The phase dialog's error summary (title, focus, link to "Opis") is untested. | fixed in `9fe04a5` |
+| R3-2 | P1 | standards | web/src/features/formulas/PhaseDialog.tsx:33 | UX-FORM-10 | The phase dialog's discard question and its staying open on an outside click are untested. | fixed in `9fe04a5` |
+| R3-3 | P2 | spec | specs/014-formula-editor/tasks.md:43 | II | T011, T022 and research.md R7 do not describe the discard question, the phase dialog's summary or the raw material list's loading and failed states. | fixed in `9fe04a5` |
+| R3-4 | P2 | ui | web/src/features/formulas/dialog-form.tsx:16 | UX-FORM-10 | Closing or reloading the tab with changes in a dialog gets no browser question. | fixed in `9fe04a5` |
+| R3-5 | P3 | standards | web/src/features/formulas/LineDialog.tsx:130 | – | The new fragment and its children share one indentation (also PhaseDialog.tsx:50). | fixed in `9fe04a5` |
+| R3-6 | P3 | standards | web/src/features/formulas/LineDialog.tsx:20 | – | A header comment line runs past the wrap width. | fixed in `9fe04a5` |
+| R3-7 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj", the same as the button that opened it. | carried: R4-4 |
+| R3-8 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item with two lines. | carried: R4-5 |
+
+Verdict: blocked
+
+## Round 4 – 2026-12-03 – `9fe04a5`
+
+Escalated: 14a: Zgoda na czwartą rundę przeglądu ograniczoną do poprawek po rundzie 3 (decyzja PO w imieniu maintainera).
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P1 | standards | web/src/features/formulas/dialog-form.tsx:20 | UX-FORM-10 | The browser's question before a tab with a changed dialog is closed is untested. | open |
+| R4-2 | P2 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-FORM-10 | The tab-close question is a hand-written listener instead of the navigation block's `useLeaveGuard`, so the browser's Back or a route change with a changed dialog leaves without asking. | open |
+| R4-3 | P3 | spec | specs/014-formula-editor/research.md:102 | UX-FORM-10 | Research R7 and tasks T011 and T022 do not mention the browser's question when the tab is closed. | open |
+| R4-4 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label), the same as the button that opened it. | open |
+| R4-5 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item with two lines. | open |
 
 Verdict: blocked
