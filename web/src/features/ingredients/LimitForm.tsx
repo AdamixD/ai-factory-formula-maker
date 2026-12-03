@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { refusalOf } from "@/api/client";
-import { getIngredient, removeLimit, setLimit } from "@/api/ingredients";
+import { getIngredient, limitImpact, removeLimit, setLimit } from "@/api/ingredients";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { FormInput, FormPage, FormPageLoading, FormRadioGroup, FormSection, type SubmitResult, useFormValue } from "@/components/blocks/form-page";
 import { useFormat } from "@/components/blocks/i18n";
@@ -12,7 +12,8 @@ import { toast } from "@/components/ui/toast";
 import { today } from "@/domain/change";
 import { ProductTypeSchema } from "@/domain/formula";
 import { type IngredientDetails, type Limit, LimitFormSchema, LimitKindSchema, LimitSourceSchema, LimitValueSchema, verificationDateSchema } from "@/domain/ingredient";
-import { FORM_TYPE, type FormType, KIND, percentText, PRODUCT_TYPE } from "./labels";
+import { KIND, percentText, PRODUCT_TYPE } from "@/lib/limit-terms";
+import { FORM_TYPE, type FormType } from "./labels";
 
 // Edit one limit of an ingredient (US-02 US4; FR-28, BR-21): a number in % w/w, a text condition,
 // not restricted, or missing (removes it), with its source and verification date. Saving a lower
@@ -80,6 +81,16 @@ function ValueFields() {
   );
 }
 
+/** "A", "A i B", "A, B i C": a list in a Polish sentence. */
+const listed = (items: readonly string[]) => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} i ${items.at(-1)}`);
+
+/** What the confirmation says about the approved formulas a lower limit would flag (spec Clarifications 4a). */
+function affectedText(affected: readonly string[] | null): string {
+  if (affected === null) return "Nie udało się sprawdzić, których zatwierdzonych receptur dotyczy zmiana; po zapisie zobaczysz to na liście receptur.";
+  if (affected.length === 0) return "Żadna zatwierdzona receptura nie stanie się niezgodna z aktualnym limitem.";
+  return `Niezgodne z aktualnym limitem będą: ${listed(affected)}.`;
+}
+
 export function LimitForm() {
   const params = useRouteParams();
   const kind = LimitKindSchema.safeParse(params.kind);
@@ -90,7 +101,8 @@ export function LimitForm() {
   const todayIso = today();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [asking, setAsking] = useState<{ from: number; to: number } | null>(null);
+  /** The lower limit asked about, with the approved formulas it would flag (null when they could not be read). */
+  const [asking, setAsking] = useState<{ from: number; to: number; affected: string[] | null } | null>(null);
   const answer = useRef<((yes: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -109,11 +121,21 @@ export function LimitForm() {
   const current = ingredient?.limits.find((l) => l.kind === kind.data && l.productType === productType.data);
   const name = `${KIND[kind.data].label.toLowerCase()} ${PRODUCT_TYPE[productType.data]}`;
 
-  /** Asks before saving a lower number; resolves with the answer. */
-  function askLower(from: number, to: number): Promise<boolean> {
+  /**
+   * Asks before saving a lower number, naming the approved formulas it would make not compliant
+   * with the current limit (US-04, spec FR-013); resolves with the answer.
+   */
+  async function askLower(from: number, to: number): Promise<boolean> {
+    let affected: string[] | null = null;
+    if (kind.success && productType.success) {
+      affected = await limitImpact(id, kind.data, productType.data, { type: "number", value: to }).then(
+        (versions) => versions.map((v) => `${v.number} v${v.version}`),
+        () => null,
+      );
+    }
     return new Promise((resolve) => {
       answer.current = resolve;
-      setAsking({ from, to });
+      setAsking({ from, to, affected });
     });
   }
 
@@ -187,7 +209,7 @@ export function LimitForm() {
         title={`Obniżyć limit ${name}?`}
         description={
           asking
-            ? `Limit zmieni się z ${percentText(format, asking.from)} na ${percentText(format, asking.to)}. Zatwierdzone receptury pozostaną bez zmian.`
+            ? `Limit zmieni się z ${percentText(format, asking.from)} na ${percentText(format, asking.to)}. Zatwierdzone receptury pozostaną bez zmian. ${affectedText(asking.affected)}`
             : ""
         }
         confirmLabel="Obniż limit"

@@ -3,13 +3,15 @@ import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 
+// Dialogs are captured alone ({ region }): the page behind them is longer since US-04 and scrolls
+// by a varying amount when a dialog opens.
 // US-03 (#14) "Skład" of a formula: the composition with its live total (US1), water q.s. (US2),
 // phases A–E (US4), read-only compositions and inactive raw materials (US5).
 
 const total = (page: Page) => page.getByRole("status", { name: "Suma składu" });
 const composition = (page: Page, version: string) => page.getByRole("table", { name: `Skład receptury ${version}` });
 /** The "Skład" section, for states whose subject is below the fold. */
-const section = (page: Page) => page.getByRole("region", { name: "Skład" });
+const section = (page: Page) => page.getByRole("region", { name: "Skład", exact: true });
 
 /** Waits for the toasts to leave (5 s) so a capture shows the state, not the notice of the change. */
 async function closeToasts(page: Page) {
@@ -37,12 +39,12 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Wybierz surowiec z listy")).toHaveCount(2);
   await expect(dialog.getByText(/Najwyżej 3 miejsca po przecinku$/)).toHaveCount(2);
-  await checkState(page, "line dialog with errors");
+  await checkState(page, "line dialog with errors", { region: dialog.locator("form") });
   await page.mouse.click(5, 5); // outside the dialog: a dialog with changes stays open
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" })).toBeVisible();
-  await checkState(page, "discard question");
+  await checkState(page, "discard question", { region: page.getByRole("alertdialog") });
   await page.getByRole("alertdialog").getByRole("button", { name: "Anuluj" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
@@ -59,7 +61,7 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
   await again.getByLabel("Udział % w/w").fill("1");
   await again.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(again.getByText("Surowiec S-002 jest już w fazie A. Zmień udział w istniejącej linii.")).toHaveCount(2);
-  await checkState(page, "raw material already in the phase");
+  await checkState(page, "raw material already in the phase", { region: again.locator("form") });
   await again.getByRole("button", { name: "Anuluj" }).click();
   await page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" }).getByRole("button", { name: "Odrzuć zmiany" }).click();
   await expect(again).toHaveCount(0);
@@ -80,7 +82,7 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await page.goto("/formulas/KN-07");
   await lineMenu(page, "S-001 Woda demineralizowana w fazie A", "Zmień");
   await page.getByRole("dialog").getByRole("checkbox", { name: /q\.s\./ }).click();
-  await checkState(page, "q.s. ticked in the line dialog");
+  await checkState(page, "q.s. ticked in the line dialog", { region: page.getByRole("dialog").locator("form") });
   await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
   await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("72,250");
   await expect(total(page)).toContainText("100,000 %");
@@ -101,13 +103,14 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await page.getByRole("searchbox").fill("S-002");
   await dialog.getByRole("radio", { name: /S-002 Gliceryna/ }).click();
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
-  await checkState(page, "no q.s. for glycerin");
+  await checkState(page, "no q.s. for glycerin", { region: dialog.locator("form") });
   await page.getByRole("searchbox").fill("S-001");
   await dialog.getByRole("radio", { name: /S-001 Woda/ }).click();
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
-  await checkState(page, "second q.s. refused");
+  // the dialog only: the page behind it is not this state's subject and did not render alike (review #17)
+  await checkState(page, "second q.s. refused", { region: dialog.locator("form") });
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {
@@ -123,7 +126,7 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await page.getByRole("button", { name: "Dodaj fazę B" }).click();
   const dialog = page.getByRole("dialog", { name: "Opis fazy B" });
   await expect(dialog.getByLabel("Opis")).toBeFocused();
-  await checkState(page, "phase description dialog");
+  await checkState(page, "phase description dialog", { region: dialog.locator("form") });
   await dialog.getByLabel("Opis").fill("olejowa");
   await page.mouse.click(5, 5); // outside the dialog: a changed description stays open
   await expect(dialog).toBeVisible();

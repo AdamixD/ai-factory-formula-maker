@@ -37,3 +37,20 @@ export const shareText = (format: { number: (value: number, options?: Intl.Numbe
 
 /** "Faza A · wodna"; a phase without a description says so. */
 export const phaseName = (phase: { letter: string; description: string }) => `Faza ${phase.letter} · ${phase.description || "bez opisu"}`;
+
+// The limit check of a version (US-04; spec Clarifications): the same terms as the ingredient
+// dictionary (@/lib/limit-terms), one term per concept.
+export const LIMIT_STATE = {
+  within: "W limicie",
+  exceeded: { legal: "Przekroczony limit prawny", internal: "Przekroczony limit wewnętrzny" },
+  notCompliant: "niezgodny z aktualnym limitem",
+} as const;
+
+export const LIMIT_HINT = {
+  legal: "zatwierdzenie niemożliwe",
+  internal: "zatwierdzenie tylko z odstępstwem",
+  warning: "do potwierdzenia przez zatwierdzającego",
+  deviation: "zatwierdzono z odstępstwem",
+} as const;
+
+export const FIX_IS_NEW_VERSION = "Zatwierdzona wersja pozostaje bez zmian; poprawka to nowa wersja receptury.";

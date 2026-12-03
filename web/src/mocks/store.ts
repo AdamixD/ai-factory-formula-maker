@@ -1,7 +1,9 @@
 import { type Composition, CompositionSchema, type PhaseLetter } from "@/domain/composition";
-import type { Formula } from "@/domain/formula";
-import type { Ingredient } from "@/domain/ingredient";
+import type { Formula, FormulaVersion } from "@/domain/formula";
+import { type AppliedLimit, type CheckedIngredient, effectiveLimit, type Ingredient } from "@/domain/ingredient";
+import { checkLimits, type ComplianceIssue, complianceIssues, type IngredientCheck } from "@/domain/limit-check";
 import { codeNumber, type RawMaterial, type Usage } from "@/domain/raw-material";
+import { EARLIER_APPLIED_LIMITS } from "./data/applied-limits";
 import { SEED_COMPOSITIONS } from "./data/compositions";
 import { seedFormulas } from "./data/formulas";
 import { seedIngredients } from "./data/ingredients";
@@ -10,7 +12,9 @@ import { seedRawMaterials } from "./data/raw-materials";
 // The data of the prototype's mock API, in memory until a reload (specs/014-formula-editor
 // research.md R4): formulas with the compositions of their versions, raw materials and
 // ingredients. The formula and catalogue handlers both read and change it, so the catalogue's
-// "Używany w recepturach" follows the formula lines.
+// "Używany w recepturach" follows the formula lines. Approved and superseded versions keep the
+// limits applied at their approval; the compliance flag is computed from them on every read
+// (specs/017-limit-check research R4).
 
 export interface StoredLine {
   id: string;
@@ -31,6 +35,8 @@ interface State {
   compositions: Map<string, StoredPhase[]>;
   rawMaterials: RawMaterial[];
   ingredients: Ingredient[];
+  /** Keyed by `${number}/${version}`: the applied limits of approved and superseded versions (BR-16). */
+  appliedLimits: Map<string, AppliedLimit[]>;
   /** The highest raw material code number ever given; a deleted code is never given again. */
   highestCode: number;
   /** The highest line number ever given. */
@@ -53,11 +59,23 @@ function seed(): State {
     }
   }
   const rawMaterials = seedRawMaterials();
+  const formulas = seedFormulas();
+  const ingredients = seedIngredients();
+  const state = { formulas, compositions, rawMaterials, ingredients, appliedLimits: new Map<string, AppliedLimit[]>() };
+  // Approved at the dictionary's current limits, except the invented history of ./data/applied-limits.ts.
+  for (const formula of formulas) {
+    for (const version of formula.versions.filter((v) => v.state === "approved" || v.state === "superseded")) {
+      const key = keyOf(formula.number, version.version);
+      const earlier = EARLIER_APPLIED_LIMITS[key] ?? [];
+      const applied = ingredientsOfLines(state, compositions.get(key) ?? []).map((ingredient) => ({
+        inci: ingredient.inci,
+        limit: earlier.find((e) => e.inci === ingredient.inci)?.limit ?? effectiveLimit(ingredient.limits, version.productType),
+      }));
+      state.appliedLimits.set(key, applied);
+    }
+  }
   return {
-    formulas: seedFormulas(),
-    compositions,
-    rawMaterials,
-    ingredients: seedIngredients(),
+    ...state,
     highestCode: Math.max(...rawMaterials.map((r) => codeNumber(r.code))),
     highestLine,
   };
@@ -79,6 +97,25 @@ export function nextLineId(): string {
   return `l-${store.highestLine}`;
 }
 
+type Catalogue = Pick<State, "rawMaterials" | "ingredients">;
+
+/** The ingredients of stored lines, each once, with the dictionary's limits as they are now. */
+function ingredientsOfLines(catalogue: Catalogue, phases: readonly StoredPhase[]): CheckedIngredient[] {
+  const found = new Map<string, CheckedIngredient>();
+  for (const line of phases.flatMap((p) => p.lines)) {
+    const ingredientId = catalogue.rawMaterials.find((r) => r.code === line.code)?.composition[0]?.ingredientId;
+    const ingredient = catalogue.ingredients.find((i) => i.id === ingredientId);
+    if (ingredient && !found.has(ingredient.id)) {
+      found.set(ingredient.id, {
+        id: ingredient.id,
+        inci: ingredient.inci,
+        limits: ingredient.limits.map(({ kind, productType, form }) => ({ kind, productType, form })),
+      });
+    }
+  }
+  return [...found.values()];
+}
+
 /** A stored composition as the API answers it: each line with its raw material as it is now. */
 export function compositionOf(number: string, version: number): Composition | undefined {
   const phases = store.compositions.get(keyOf(number, version));
@@ -86,6 +123,8 @@ export function compositionOf(number: string, version: number): Composition | un
   return CompositionSchema.parse({
     number,
     version,
+    ingredients: ingredientsOfLines(store, phases),
+    appliedLimits: store.appliedLimits.get(keyOf(number, version)) ?? null,
     phases: phases.map((phase) => ({
       ...phase,
       lines: phase.lines.map((line) => {
@@ -116,4 +155,26 @@ export function usageOf(code: string): Usage[] {
       .sort((a, b) => b - a);
     return versions.length > 0 ? [{ number: formula.number, name: formula.name, versions }] : [];
   });
+}
+
+/** The limit check of a stored version for its product type, with the dictionary given (FR-10). */
+export function checkOf(number: string, version: FormulaVersion, ingredients: readonly Ingredient[] = store.ingredients): IngredientCheck[] {
+  const composition = compositionOf(number, version.version);
+  if (!composition) return [];
+  const stored = store.compositions.get(keyOf(number, version.version)) ?? [];
+  return checkLimits(composition.phases, ingredientsOfLines({ rawMaterials: store.rawMaterials, ingredients: [...ingredients] }, stored), version.productType);
+}
+
+/** The ingredients for which the approved version exceeds a limit lowered since its approval (FR-25, BR-16). */
+export function issuesOf(number: string, version: FormulaVersion, ingredients: readonly Ingredient[] = store.ingredients): ComplianceIssue[] {
+  if (version.state !== "approved") return [];
+  const applied = store.appliedLimits.get(keyOf(number, version.version)) ?? [];
+  return complianceIssues(checkOf(number, version, ingredients), applied);
+}
+
+export const isNotCompliant = (number: string, version: FormulaVersion) => issuesOf(number, version).length > 0;
+
+/** A formula as the API answers it: the compliance flag computed now, never stored (research R4). */
+export function withFlags(formula: Formula): Formula {
+  return { ...formula, versions: formula.versions.map((v) => ({ ...v, notCompliant: isNotCompliant(formula.number, v) })) };
 }

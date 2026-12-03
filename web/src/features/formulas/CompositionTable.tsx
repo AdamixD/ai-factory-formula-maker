@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type Composition, type Line, type MoveDirection, type Phase, shareOf, type Total } from "@/domain/composition";
-import { phaseName, shareText } from "./labels";
+import { exceededKindOf, isFlagged } from "@/domain/limit-check";
+import type { LimitKind } from "@/domain/ingredient";
+import { LIMIT_STATE, phaseName, shareText } from "./labels";
 
 // The composition of one version (US-03; FR-07, FR-08, FR-09, FR-04): one table, one body per
 // phase with its header row, the lines in the author's order. A composition is a small grouped
 // document, not a list of records, so it uses the table markup (specs/014-formula-editor research
-// R7). The author of a draft gets the actions; everyone else reads it.
+// R7). The author of a draft gets the actions; everyone else reads it. A line whose ingredient is
+// over a limit carries a mark naming the limit (US-04, spec FR-006).
 
 export interface CompositionActions {
   addLine: (phase: Phase) => void;
@@ -53,7 +56,18 @@ function Menu({ label, items }: { label: string; items: Array<MenuItem | "separa
   );
 }
 
-function LineRow({ line, phase, index, total, actions }: { line: Line; phase: Phase; index: number; total: Total; actions?: CompositionActions }) {
+interface LineRowProps {
+  line: Line;
+  phase: Phase;
+  index: number;
+  total: Total;
+  exceeded?: LimitKind;
+  /** The ingredient carries the compliance flag: the mark is red like the alert. */
+  flagged?: boolean;
+  actions?: CompositionActions;
+}
+
+function LineRow({ line, phase, index, total, exceeded, flagged, actions }: LineRowProps) {
   const format = useFormat();
   const share = shareOf(line, total);
   const name = `${line.rawMaterial.code} ${line.rawMaterial.tradeName}`;
@@ -68,13 +82,14 @@ function LineRow({ line, phase, index, total, actions }: { line: Line; phase: Ph
     : [];
   return (
     <TableRow>
-      <TableCell>
+      <TableCell className="whitespace-normal">
         <span className="grid">
           <span className="flex flex-wrap items-center gap-2">
             <span>
               <span className="font-mono font-medium">{line.rawMaterial.code}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
             </span>
             {line.rawMaterial.active ? null : <StatusBadge label="Nieaktywny" tone="warning" />}
+            {exceeded ? <StatusBadge label={LIMIT_STATE.exceeded[exceeded]} tone={exceeded === "legal" || flagged ? "destructive" : "warning"} /> : null}
           </span>
           <span className="text-muted-foreground">{line.rawMaterial.function}</span>
         </span>
@@ -95,7 +110,17 @@ function LineRow({ line, phase, index, total, actions }: { line: Line; phase: Ph
   );
 }
 
-export function CompositionTable({ composition, total, actions }: { composition: Composition; total: Total; actions?: CompositionActions }) {
+export interface CompositionTableProps {
+  composition: Composition;
+  total: Total;
+  /** The ingredients over a limit (lowercase INCI) with the kind exceeded. */
+  marks: ReadonlyMap<string, LimitKind>;
+  /** The ingredients that carry the compliance flag (`flaggedInci`). */
+  flagged: ReadonlySet<string>;
+  actions?: CompositionActions;
+}
+
+export function CompositionTable({ composition, total, marks, flagged, actions }: CompositionTableProps) {
   const columns = actions ? 4 : 3;
   return (
     <Table aria-label={`Skład receptury ${composition.number} v${composition.version}`}>
@@ -138,7 +163,10 @@ export function CompositionTable({ composition, total, actions }: { composition:
             ) : null}
           </TableRow>
           {phase.lines.map((line, index) => (
-            <LineRow key={line.id} line={line} phase={phase} index={index} total={total} actions={actions} />
+            <LineRow key={line.id} line={line} phase={phase} index={index} total={total} exceeded={exceededKindOf(marks, line.rawMaterial.inci)}
+              flagged={isFlagged(flagged, line.rawMaterial.inci)}
+              actions={actions}
+            />
           ))}
           {phase.lines.length === 0 ? (
             <TableRow>

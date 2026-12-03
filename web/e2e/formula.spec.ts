@@ -19,7 +19,7 @@ test("KN-07 with its versions, opened from the list", async ({ page }) => {
 test("a version approved with a deviation", async ({ page }) => {
   await signedInAs(page, PEOPLE.head);
   await page.goto("/formulas/KR-15");
-  await expect(page.getByText("Z odstępstwem")).toBeVisible();
+  await expect(page.getByText("Z odstępstwem", { exact: true })).toBeVisible();
   await checkState(page, "KR-15 details");
 });
 

@@ -6,6 +6,7 @@ import {
   type Ingredient,
   IngredientInputSchema,
   ingredientIdOf,
+  LimitFormSchema,
   LimitKindSchema,
   limitInputSchema,
   sameInci,
@@ -13,7 +14,7 @@ import {
 } from "@/domain/ingredient";
 import { nextCode, type RawMaterial, RawMaterialInputSchema, summaryOfRawMaterial } from "@/domain/raw-material";
 import { scenarioResponse } from "../scenario";
-import { store, usageOf } from "../store";
+import { issuesOf, store, usageOf } from "../store";
 import { authorise, changeBy, invalid, notFound, parse, refused } from "./http";
 
 // The raw material catalogue and the ingredient dictionary of the prototype (FR-02, FR-03, FR-04,
@@ -33,6 +34,7 @@ function ingredientDetails(ingredient: Ingredient) {
 
 const ActiveInput = z.object({ active: z.boolean() });
 const LimitAddress = z.object({ id: z.string(), kind: LimitKindSchema, productType: ProductTypeSchema });
+const ImpactInput = z.object({ form: LimitFormSchema });
 
 export const catalogueHandlers = [
   // raw materials (FR-02, FR-04)
@@ -218,5 +220,27 @@ export const catalogueHandlers = [
     };
     store.ingredients = store.ingredients.map((i) => (i.id === current.id ? updated : i));
     return HttpResponse.json(ingredientDetails(updated));
+  }),
+  // The approved formulas a new limit would flag, already flagged ones included (US-04, FR-25;
+  // specs/017-limit-check research R5). Nothing is saved.
+  http.post("/api/ingredients/:id/limits/:kind/:productType/impact", async ({ params, request }) => {
+    const user = authorise("ingredients.edit");
+    if (user instanceof Response) return user;
+    const address = LimitAddress.safeParse(params);
+    const current = address.success ? store.ingredients.find((i) => i.id === address.data.id) : undefined;
+    if (!address.success || !current) return notFound("ingredient");
+    const input = await parse(request, ImpactInput);
+    if (input instanceof Response) return input;
+    const { kind, productType } = address.data;
+    const others = current.limits.filter((l) => !(l.kind === kind && l.productType === productType));
+    const changed: Ingredient = { ...current, limits: [...others, { kind, productType, form: input.form, source: "–", verifiedAt: null, changed: current.changed }] };
+    const ingredients = store.ingredients.map((i) => (i.id === current.id ? changed : i));
+    const affected = store.formulas.flatMap((formula) =>
+      formula.versions
+        .filter((v) => v.state === "approved" && v.productType === productType)
+        .filter((v) => issuesOf(formula.number, v, ingredients).some((issue) => sameInci(issue.inci, current.inci)))
+        .map((v) => ({ number: formula.number, version: v.version })),
+    );
+    return HttpResponse.json(affected.sort((a, b) => a.number.localeCompare(b.number, "pl")));
   }),
 ];

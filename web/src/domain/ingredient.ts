@@ -61,7 +61,7 @@ export const EffectiveLimitSchema = z.discriminatedUnion("state", [
 ]);
 export type EffectiveLimit = z.infer<typeof EffectiveLimitSchema>;
 
-export function effectiveLimit(limits: readonly Limit[], productType: ProductType): EffectiveLimit {
+export function effectiveLimit(limits: readonly Pick<Limit, "kind" | "productType" | "form">[], productType: ProductType): EffectiveLimit {
   const ofType = limits.filter((l) => l.productType === productType);
   if (ofType.length === 0) return { state: "missing" };
   const texts = ofType.flatMap((l) => (l.form.type === "text" ? [{ kind: l.kind, text: l.form.text }] : []));
@@ -85,6 +85,18 @@ export function oldestVerification(limits: readonly Limit[]): string | null {
 export function toVerify(limits: readonly Limit[]): boolean {
   return ProductTypeSchema.options.some((type) => effectiveLimit(limits, type).state === "missing") || limits.some((l) => l.verifiedAt === null);
 }
+
+/** An ingredient of a composition with the dictionary's limits of both product types (specs/017-limit-check research R2). */
+export const CheckedIngredientSchema = z.object({
+  id: z.string(),
+  inci: z.string(),
+  limits: z.array(z.object({ kind: LimitKindSchema, productType: ProductTypeSchema, form: LimitFormSchema })),
+});
+export type CheckedIngredient = z.infer<typeof CheckedIngredientSchema>;
+
+/** The effective limit of an ingredient recorded with a version at its approval (BR-16). */
+export const AppliedLimitSchema = z.object({ inci: z.string(), limit: EffectiveLimitSchema });
+export type AppliedLimit = z.infer<typeof AppliedLimitSchema>;
 
 export const IngredientSummarySchema = z.object({
   id: IngredientIdSchema,

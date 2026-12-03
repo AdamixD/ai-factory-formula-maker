@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FormulaNumberSchema } from "./formula";
+import { AppliedLimitSchema, CheckedIngredientSchema } from "./ingredient";
 import { RawMaterialCodeSchema } from "./raw-material";
 
 // The composition of a formula version: phases A–E and their lines (FR-07, FR-08, FR-09; BR-01,
@@ -75,6 +76,10 @@ export const CompositionSchema = z
     number: FormulaNumberSchema,
     version: z.number().int().min(1),
     phases: z.array(PhaseSchema).min(1).max(5),
+    /** The ingredients of the lines with the dictionary's limits as they are now (US-04, FR-10). */
+    ingredients: z.array(CheckedIngredientSchema),
+    /** The limits applied at approval; null for a draft or a submitted version (BR-16). */
+    appliedLimits: z.array(AppliedLimitSchema).nullable(),
   })
   .refine((c) => c.phases.every((p, i) => i === 0 || PHASE_LETTERS.indexOf(p.letter) > PHASE_LETTERS.indexOf(c.phases[i - 1]!.letter)), {
     message: "Phases are unique and ordered by letter (BR-13)",

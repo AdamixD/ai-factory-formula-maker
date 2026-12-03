@@ -30,7 +30,16 @@ describe("summaryOf (FR-05)", () => {
   it("takes the approval date and the author of the version in force without work in progress", () => {
     const summary = summaryOf(formula("BL-05"), { withWork: true });
     expect(summary).toMatchObject({ inProgress: null, author: "Kamil Duda", changedAt: "2026-05-20" });
-    expect(summary.current?.notCompliant).toBe(true);
+    expect(summary.current?.notCompliant).toBe(false); // the mock computes the flag on read (US-04)
+  });
+
+  it("shows the product type of the version in force, otherwise of the open version (FR-27)", () => {
+    const kn07 = formula("KN-07");
+    const changed = { ...kn07, versions: kn07.versions.map((v) => (v.state === "draft" ? { ...v, productType: "rinse-off" as const } : v)) };
+    expect(summaryOf(changed, { withWork: true }).productType).toBe("leave-on");
+    const tn03 = formula("TN-03");
+    const draftOnly = { ...tn03, versions: tn03.versions.map((v) => ({ ...v, productType: "rinse-off" as const })) };
+    expect(summaryOf(draftOnly, { withWork: true }).productType).toBe("rinse-off");
   });
 
   it("leaves out the work in progress and the author for marketing (FR-21)", () => {

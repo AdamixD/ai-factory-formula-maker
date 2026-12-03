@@ -19,8 +19,8 @@ import { can } from "@/domain/user";
 import { changedBy } from "@/lib/changed";
 import { DefinitionRow } from "@/lib/definition";
 import { useSession } from "@/lib/session-context";
-import { KIND, PRODUCT_TYPE } from "./labels";
-import { EffectiveLimitText, LimitFormText } from "./LimitText";
+import { KIND, PRODUCT_TYPE } from "@/lib/limit-terms";
+import { EffectiveLimitText, LimitFormText } from "@/lib/limit-text";
 
 // The details of an ingredient (US-02 US3, US4; FR-28, BR-21, BR-23): its four limits (legal and
 // internal for leave-on and rinse-off) with source, verification date and last change, the limit

@@ -33,10 +33,27 @@ test("lower a limit after a confirmation", async ({ page }) => {
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("0,7");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("z 0,800 % na 0,700 %");
+  await expect(page.getByRole("alertdialog")).toContainText("Niezgodne z aktualnym limitem będą: KN-07 v2 i KR-15 v1."); // US-04
   await checkState(page, "lower limit dialog");
   await page.getByRole("button", { name: "Obniż limit" }).click();
   await expect(limits(page, "Phenoxyethanol").nth(1)).toContainText("0,700 %");
   await checkState(page, "lowered limit");
+});
+
+test("lowering a limit names an already flagged formula, or none (US-04)", async ({ page }) => {
+  await page.goto("/ingredients/xanthan-gum/limits/internal/leave-on");
+  await page.getByLabel("Maksymalne stężenie (% w/w)").fill("1,4");
+  await page.getByRole("button", { name: "Zapisz limit" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Niezgodne z aktualnym limitem będą: BL-05 v1.");
+  await checkState(page, "lower limit names a flagged formula");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Anuluj" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  await page.goto("/ingredients/glycerin/limits/internal/leave-on");
+  await page.getByLabel("Maksymalne stężenie (% w/w)").fill("10");
+  await page.getByRole("button", { name: "Zapisz limit" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Żadna zatwierdzona receptura nie stanie się niezgodna z aktualnym limitem.");
+  await checkState(page, "lower limit affects no formula");
 });
 
 test("a text condition and confirming a limit as current", async ({ page }) => {

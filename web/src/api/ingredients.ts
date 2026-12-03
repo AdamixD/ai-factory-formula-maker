@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ProductType } from "@/domain/formula";
 import {
   type IngredientDetails,
@@ -5,6 +6,7 @@ import {
   type IngredientInput,
   type IngredientSummary,
   IngredientSummaryListSchema,
+  type LimitForm,
   type LimitInput,
   type LimitKind,
 } from "@/domain/ingredient";
@@ -14,6 +16,8 @@ import { ApiError, request } from "./client";
 // caller as ApiError; `refusalOf` from ./client reads their field and message.
 
 const path = (id: string) => `/api/ingredients/${encodeURIComponent(id)}`;
+const ImpactSchema = z.array(z.object({ number: z.string(), version: z.number().int().min(1) }));
+
 const limitPath = (id: string, kind: LimitKind, productType: ProductType) => `${path(id)}/limits/${kind}/${productType}`;
 
 export async function listIngredients(): Promise<IngredientSummary[]> {
@@ -54,4 +58,10 @@ export async function removeLimit(id: string, kind: LimitKind, productType: Prod
 /** Renews the verification date without changing the limit. */
 export async function confirmLimit(id: string, kind: LimitKind, productType: ProductType): Promise<IngredientDetails> {
   return IngredientDetailsSchema.parse(await request(`${limitPath(id, kind, productType)}/confirm`, { method: "POST" }));
+}
+
+/** The approved formula versions a new limit would make not compliant, before it is saved (FR-25). */
+export async function limitImpact(id: string, kind: LimitKind, productType: ProductType, form: LimitForm): Promise<Array<{ number: string; version: number }>> {
+  const answer = await request(`${limitPath(id, kind, productType)}/impact`, { method: "POST", body: JSON.stringify({ form }) });
+  return ImpactSchema.parse(answer);
 }

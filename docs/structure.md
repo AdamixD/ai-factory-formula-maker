@@ -76,12 +76,15 @@ web/
     ├── api/                 shared API client (parses with domain schemas)
     ├── lib/                 shared code of features and app: the signed-in person (session.tsx,
     │                        session-context.ts), role names (roles.ts), the "Ostatnia zmiana"
-    │                        text (changed.ts), a list column with its own cell (table.ts) and a
-    │                        term of a details page (definition.tsx)
+    │                        text (changed.ts), a list column with its own cell (table.ts), a
+    │                        term of a details page (definition.tsx), and the terms of limits
+    │                        and how they read (limit-terms.ts, limit-text.tsx; the ingredient
+    │                        dictionary and the limit check of a formula share them)
     ├── mocks/               MSW: handlers/<feature>.ts, handlers/http.ts (shared answers: 401,
     │                        403, 400, 409, 404), handlers.ts, browser.ts, node.ts, store.ts (the
     │                        in-memory data every handler reads and changes: formulas with their
-    │                        compositions, raw materials, ingredients), data/ (sample data),
+    │                        compositions and applied limits, raw materials, ingredients; the
+    │                        compliance flag computed on read), data/ (sample data),
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here
     ├── components/ui/       catalogue components, managed by ai-factory-core: never edited here;

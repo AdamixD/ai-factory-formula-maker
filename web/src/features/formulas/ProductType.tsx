@@ -1,0 +1,37 @@
+import { useState } from "react";
+import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import type { ProductType as Type } from "@/domain/formula";
+
+// The product type of the chosen version (US-04; FR-27, BR-11; spec FR-008, research R7): read
+// only, or for the author of a draft "Zmień typ produktu", which proposes the other type and asks
+// first; the limit check follows at once.
+
+const OTHER: Record<Type, Type> = { "leave-on": "rinse-off", "rinse-off": "leave-on" };
+
+export function ProductType({ type, version, onChange }: { type: Type; version: number; onChange?: (type: Type) => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  const next = OTHER[type];
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <p>
+        <span className="text-muted-foreground">Typ produktu:</span> <span className="font-medium">{type}</span>
+      </p>
+      {onChange ? (
+        <>
+          <Button variant="outline" size="sm" onClick={() => setAsking(true)}>
+            Zmień typ produktu
+          </Button>
+          <ConfirmDialog
+            open={asking}
+            onOpenChange={setAsking}
+            title={`Zmienić typ produktu v${version} na ${next}?`}
+            description={`Wersja v${version} zmieni typ z ${type} na ${next}. Limity składników zostaną sprawdzone dla typu ${next}. Typ można później zmienić z powrotem.`}
+            confirmLabel="Zmień typ produktu"
+            onConfirm={() => onChange(next)}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}

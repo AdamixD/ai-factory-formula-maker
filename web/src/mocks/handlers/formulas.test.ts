@@ -4,6 +4,7 @@ import {
   addLine,
   addPhase,
   changeLine,
+  changeProductType,
   createFormula,
   describePhase,
   getComposition,
@@ -13,6 +14,7 @@ import {
   removeLine,
   removePhase,
 } from "@/api/formulas";
+import { limitImpact, setLimit } from "@/api/ingredients";
 import { getRawMaterial, setRawMaterialActive } from "@/api/raw-materials";
 import { signIn } from "@/api/session";
 import { today } from "@/domain/change";
@@ -210,5 +212,57 @@ describe("composition mock", () => {
     const c = await getComposition("KN-07", 3);
     await removeLine("KN-07", 3, linesOf(c, "C").find((l) => l.rawMaterial.code === "S-012")!.id);
     expect((await getRawMaterial("S-012"))?.usedIn.find((u) => u.number === "KN-07")?.versions).toEqual([2, 1]);
+  });
+});
+
+// US-04: the product type of a version, the limits of a composition and the compliance flag
+// (FR-25, FR-27; specs/017-limit-check data-model.md › Rules the mock enforces).
+describe("formulas mock – limits and product type", () => {
+  it("lets only the author of a draft change its product type, saved with today's change date", async () => {
+    await signIn("u-anna-kowal");
+    await expect(changeProductType("KN-07", 3, "rinse-off")).rejects.toMatchObject({ status: 403 });
+    await signIn("u-tomasz-wrobel");
+    await expect(changeProductType("KN-07", 2, "rinse-off")).rejects.toMatchObject({ status: 409 });
+    const formula = await changeProductType("KN-07", 3, "rinse-off");
+    expect(formula.versions.find((v) => v.version === 3)).toMatchObject({ productType: "rinse-off", changedAt: today() });
+    expect(formula.versions.find((v) => v.version === 2)?.productType).toBe("leave-on");
+    expect((await listFormulas()).find((row) => row.number === "KN-07")?.productType).toBe("leave-on");
+  });
+
+  it("gives a new formula's v1 the chosen product type", async () => {
+    await signIn("u-kamil-duda");
+    const formula = await createFormula({ number: "KR-16", name: "Krem pod oczy", productType: "rinse-off" });
+    expect(formula.versions[0]?.productType).toBe("rinse-off");
+  });
+
+  it("answers a composition with its ingredients' limits and, when approved, the applied limits", async () => {
+    await signIn("u-ewa-lis");
+    const draft = await getComposition("KN-07", 3);
+    expect(draft.appliedLimits).toBeNull();
+    expect(draft.ingredients.find((i) => i.inci === "Phenoxyethanol")?.limits).toHaveLength(4);
+    const bl05 = await getComposition("BL-05", 1);
+    expect(bl05.appliedLimits?.find((a) => a.inci === "Xanthan Gum")?.limit).toEqual({ state: "number", value: 2, kind: "internal", withCondition: false });
+    expect(bl05.appliedLimits?.find((a) => a.inci === "Phenoxyethanol")?.limit).toMatchObject({ state: "number", value: 0.8, kind: "internal" });
+  });
+
+  it("computes the flag on every read: only BL-05 at the start, and not after the limit goes back up", async () => {
+    await signIn("u-ewa-lis");
+    expect((await listFormulas()).filter((row) => row.current?.notCompliant).map((row) => row.number)).toEqual(["BL-05"]);
+    expect((await getFormula("BL-05"))?.versions[0]?.notCompliant).toBe(true);
+    await setLimit("xanthan-gum", "internal", "leave-on", { form: { type: "number", value: 2 }, source: "PR-RD-04 pkt 5.1", verifiedAt: "2026-12-01" });
+    expect((await listFormulas()).some((row) => row.current?.notCompliant)).toBe(false);
+  });
+
+  it("names the approved formulas a lower limit would flag, without saving it", async () => {
+    await signIn("u-ewa-lis");
+    expect(await limitImpact("phenoxyethanol", "internal", "leave-on", { type: "number", value: 0.7 })).toEqual([
+      { number: "KN-07", version: 2 },
+      { number: "KR-15", version: 1 },
+    ]);
+    expect(await limitImpact("xanthan-gum", "internal", "leave-on", { type: "number", value: 1.4 })).toEqual([{ number: "BL-05", version: 1 }]);
+    expect(await limitImpact("xanthan-gum", "internal", "rinse-off", { type: "number", value: 0.1 })).toEqual([{ number: "SZ-02", version: 1 }, { number: "ŻM-04", version: 1 }]);
+    expect((await listFormulas()).filter((row) => row.current?.notCompliant).map((row) => row.number)).toEqual(["BL-05"]);
+    await signIn("u-tomasz-wrobel");
+    await expect(limitImpact("phenoxyethanol", "internal", "leave-on", { type: "number", value: 0.7 })).rejects.toMatchObject({ status: 403 });
   });
 });
