@@ -97,9 +97,12 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
 
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   const dialog = page.getByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+  // a search keeps the list unscrolled: clicking an item lower down scrolls it by a varying amount
+  await page.getByRole("searchbox").fill("S-002");
   await dialog.getByRole("radio", { name: /S-002 Gliceryna/ }).click();
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
   await checkState(page, "no q.s. for glycerin");
+  await page.getByRole("searchbox").fill("S-001");
   await dialog.getByRole("radio", { name: /S-001 Woda/ }).click();
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
@@ -132,6 +135,7 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
     await expect(page.getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
   }
   await expect(page.getByRole("button", { name: /Dodaj fazę/ })).toHaveCount(0);
+  await closeToasts(page);
   await checkState(page, "five phases A–E", { region: section(page) });
 
   await page.getByRole("button", { name: "Akcje: faza A" }).click();
@@ -198,7 +202,8 @@ test("the raw material list of the line dialog while loading", async ({ page }) 
   await page.goto("/formulas/KN-07");
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   await expect(page.getByRole("dialog").getByRole("status", { name: "Wczytywanie surowców" })).toBeAttached();
-  await checkState(page, "raw material list loading");
+  // the dialog alone: the page behind it is scrolled by a varying amount when the dialog opens
+  await checkState(page, "raw material list loading", { region: page.getByRole("dialog") });
 });
 
 test("the raw material list of the line dialog when it fails", async ({ page }) => {
@@ -208,7 +213,8 @@ test("the raw material list of the line dialog when it fails", async ({ page }) 
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   await expect(page.getByRole("dialog").getByText("Nie udało się wczytać katalogu surowców.")).toBeVisible();
   await expect(page.getByRole("dialog").getByText("Lista surowców jest niedostępna.")).toBeVisible();
-  await checkState(page, "raw material list failed");
+  // the dialog alone: the page behind it is scrolled by a varying amount when the dialog opens
+  await checkState(page, "raw material list failed", { region: page.getByRole("dialog") });
 });
 
 test("leaving the page with changes in a dialog asks first (UX-FORM-10)", async ({ page }) => {
