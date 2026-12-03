@@ -9,6 +9,6 @@ describe("typed links", () => {
   it("rejects a link to a route that does not exist", () => {
     // @ts-expect-error "/reports" is not a route of the product
     void (<Link to="/reports">Reports</Link>);
-    void (<Link to="/tasks/new">New task</Link>);
+    void (<Link to="/formulas/$number" params={{ number: "KN-07" }}>KN-07</Link>);
   });
 });

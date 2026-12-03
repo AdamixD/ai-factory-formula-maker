@@ -66,11 +66,14 @@ web/
 │                            catalogue.spec.ts are managed by ai-factory-core
 └── src/
     ├── main.tsx             starts MSW and calls app/bootstrap.tsx (an error panel if mocks fail)
-    ├── app/                 App.tsx (AppProviders, locale), routes.tsx (the only file that
-    │                        imports the router), CatalogueShowcase.tsx (at /catalogue)
+    ├── app/                 App.tsx (AppProviders, locale, SessionProvider), routes.tsx (the only
+    │                        file that imports the router), ProductShell.tsx (the product's shell),
+    │                        ReferenceShell.tsx and CatalogueShowcase.tsx (at /catalogue)
     ├── features/<feature>/  one directory per feature: components, hooks, its own api calls
     ├── domain/              Zod schemas and types shared by api, mocks and tests
     ├── api/                 shared API client (parses with domain schemas)
+    ├── lib/                 shared code of features and app: the signed-in person (session.tsx,
+    │                        session-context.ts) and role names (roles.ts)
     ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts,
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here
@@ -117,20 +120,21 @@ web/
   the app shell); state changes animate with `duration-instant|fast|surface` and
   `ease-standard|enter|exit`; surfaces, rows and page changes are animated by the blocks.
 
-### Reference application
-`src/app/routes.tsx` composes the app shell with four pages built from blocks: `/tasks`
-(data table in client mode with filters, row and bulk actions), `/tasks/new` (form page),
-`/activity` (data table in server mode over a paginated mock endpoint) and `/settings`
-(settings page), plus `/catalogue`. Each feature follows `domain/` → `api/` →
-`mocks/handlers/` → `features/<feature>/` (with feature tests rendering the app through
-`test/render.tsx`) → `e2e/<page>.spec.ts` (light and dark, `checkState` on every state: axe and the
-baseline screenshot; the loading,
-error and empty states through the mock scenarios, `e2e/states.spec.ts`). Copy their
-shape for new pages. To remove a page: delete its feature, domain, api, mock handler (and
-its entry in `mocks/handlers.ts` and reset in `test/setup.ts`), its e2e spec, its tests in
-`e2e/states.spec.ts` and its routes
-in `app/routes.tsx`; keep `e2e/shell.spec.ts`, `catalogue.spec.ts` and `motion.spec.ts` working
-against your own pages.
+### Pages of the product
+`src/app/routes.tsx` composes the product's pages (prototype on mocks, stage P1):
+`/sign-in` (start screen and person picker, no shell), `/formulas` (data table in client mode
+with search and filters in the URL), `/formulas/$number` ("Szczegóły receptury"),
+`/raw-materials` and `/ingredients` (in preparation), each guarded by the role's right
+(`can` in `src/domain/user.ts`). Every address except `/sign-in` and `/catalogue` needs a
+signed-in person (the mocked session of `src/mocks/handlers/session.ts`) and renders in the
+product's shell, the not-found page included. The UI is Polish; `/catalogue` keeps the
+template's English shell (`ReferenceShell`), because core's showcase baselines
+(`e2e/__screenshots__/catalogue.spec.ts/`) capture it (specs/006-walking-skeleton research R4).
+Each feature follows `domain/` → `api/` → `mocks/handlers/` → `features/<feature>/` (with feature
+tests rendering the app through `test/render.tsx`, signed in with `{ as: <user id> }`) →
+`e2e/<page>.spec.ts` (light and dark, `checkState` on every state, signed in with
+`e2e/session.ts`; the loading, error and empty states through the mock scenarios,
+`e2e/states.spec.ts`).
 
 ### API contract
 The prototype has no OpenAPI. From the data-model step, `contracts/openapi.yaml`

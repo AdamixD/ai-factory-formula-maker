@@ -1,0 +1,107 @@
+import { type Formula, FormulaSchema, type FormulaVersion } from "@/domain/formula";
+import { ref } from "./users";
+
+// The sample formulas of the prototype (specs/006-walking-skeleton/data-model.md). KN-07 follows
+// SRC-06@v1 (v3 drafted by Tomasz Wróbel on 14.10); the other seven are fictitious and together
+// cover every state. Their compositions arrive with US-03 and must agree with what is stated
+// here: KR-15 holds Phenoxyethanol 0.950 % (deviation accepted by dr Piotr Nowicki), BL-05
+// Xanthan Gum above its lowered internal limit and Glycerin from S-002 and S-003, SR-11
+// Niacinamide 4.950 %, SZ-02 citric acid in phases A and C and Parfum.
+
+type Draft = Pick<FormulaVersion, "version" | "createdAt" | "changedAt"> & { author: string };
+
+const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft"): FormulaVersion => ({
+  ...v,
+  state,
+  author: ref(author),
+  approver: null,
+  approvedAt: null,
+  deviationAccepted: false,
+  notCompliant: false,
+});
+
+const approved = (
+  { author, ...v }: Draft,
+  approval: { by: string; at: string; superseded?: boolean; deviationAccepted?: boolean; notCompliant?: boolean },
+): FormulaVersion => ({
+  ...v,
+  state: approval.superseded ? "superseded" : "approved",
+  author: ref(author),
+  approver: ref(approval.by),
+  approvedAt: approval.at,
+  deviationAccepted: approval.deviationAccepted ?? false,
+  notCompliant: approval.notCompliant ?? false,
+});
+
+export function seedFormulas(): Formula[] {
+  return [
+    {
+      number: "KN-07",
+      name: "Krem nawilżający 50 ml",
+      productType: "leave-on",
+      versions: [
+        draft({ version: 3, author: "u-tomasz-wrobel", createdAt: "2026-10-14", changedAt: "2026-10-14" }),
+        approved({ version: 2, author: "u-tomasz-wrobel", createdAt: "2026-06-15", changedAt: "2026-07-01" }, { by: "u-anna-kowal", at: "2026-07-10" }),
+        approved(
+          { version: 1, author: "u-tomasz-wrobel", createdAt: "2026-02-20", changedAt: "2026-03-09" },
+          { by: "u-anna-kowal", at: "2026-03-18", superseded: true },
+        ),
+      ],
+    },
+    {
+      number: "SR-11",
+      name: "Serum z niacynamidem",
+      productType: "leave-on",
+      versions: [approved({ version: 1, author: "u-anna-kowal", createdAt: "2026-09-08", changedAt: "2026-09-25" }, { by: "u-magdalena-sowa", at: "2026-10-02" })],
+    },
+    {
+      number: "KR-15",
+      name: "Krem na noc",
+      productType: "leave-on",
+      versions: [
+        approved(
+          { version: 1, author: "u-tomasz-wrobel", createdAt: "2026-08-19", changedAt: "2026-09-15" },
+          { by: "u-magdalena-sowa", at: "2026-09-24", deviationAccepted: true },
+        ),
+      ],
+    },
+    {
+      number: "BL-05",
+      name: "Balsam do ciała",
+      productType: "leave-on",
+      versions: [
+        approved({ version: 1, author: "u-kamil-duda", createdAt: "2026-04-22", changedAt: "2026-05-12" }, { by: "u-anna-kowal", at: "2026-05-20", notCompliant: true }),
+      ],
+    },
+    {
+      number: "SZ-02",
+      name: "Szampon micelarny",
+      productType: "rinse-off",
+      versions: [approved({ version: 1, author: "u-kamil-duda", createdAt: "2026-05-18", changedAt: "2026-06-03" }, { by: "u-magdalena-sowa", at: "2026-06-12" })],
+    },
+    {
+      number: "ŻM-04",
+      name: "Żel myjący do twarzy",
+      productType: "rinse-off",
+      versions: [
+        draft({ version: 2, author: "u-kamil-duda", createdAt: "2026-11-17", changedAt: "2026-11-28" }, "submitted"),
+        approved({ version: 1, author: "u-kamil-duda", createdAt: "2026-01-20", changedAt: "2026-02-04" }, { by: "u-anna-kowal", at: "2026-02-11" }),
+      ],
+    },
+    {
+      number: "ML-09",
+      name: "Mleczko do demakijażu",
+      productType: "rinse-off",
+      versions: [
+        draft({ version: 2, author: "u-magdalena-sowa", createdAt: "2026-11-24", changedAt: "2026-11-26" }),
+        approved({ version: 1, author: "u-magdalena-sowa", createdAt: "2026-03-16", changedAt: "2026-03-30" }, { by: "u-anna-kowal", at: "2026-04-08" }),
+      ],
+    },
+    {
+      number: "TN-03",
+      name: "Tonik złuszczający",
+      productType: "leave-on",
+      versions: [draft({ version: 1, author: "u-kamil-duda", createdAt: "2026-11-30", changedAt: "2026-11-30" })],
+    },
+  ].map((formula) => FormulaSchema.parse(formula));
+}

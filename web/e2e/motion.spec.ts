@@ -1,5 +1,6 @@
 import { checkState, expect, test } from "./state";
 import { transformsDuring } from "./motion";
+import { PEOPLE, signedInAs } from "./session";
 
 // Motion of the catalogue (spec 063 US6, SC-005): dialogs, alert dialogs, sheets and table rows move on the
 // organisation's springs; with reduced motion nothing moves, scales or slides – only opacity
@@ -7,7 +8,7 @@ import { transformsDuring } from "./motion";
 const DIALOG = '[data-slot="dialog-content"]';
 const ALERT = '[data-slot="alert-dialog-content"]';
 const SHEET = '[data-slot="sheet-content"]';
-const ROW = 'table[aria-label="Tasks"] tbody tr';
+const ROW = 'table[aria-label="Receptury"] tbody tr';
 
 async function openDialog(page: import("@playwright/test").Page) {
   await page.goto("/catalogue");
@@ -27,10 +28,12 @@ async function openSheet(page: import("@playwright/test").Page) {
   return transformsDuring(page, SHEET, () => page.getByRole("button", { name: "Open sheet" }).click());
 }
 
+// The product's list has fewer rows than a page; rows enter as a filter is cleared instead.
 async function changePage(page: import("@playwright/test").Page) {
-  await page.goto("/tasks?size=10");
-  await expect(page.locator(ROW)).toHaveCount(10);
-  return transformsDuring(page, ROW, () => page.getByRole("button", { name: "Next page" }).click());
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto('/formulas?productType=%5B%22rinse-off%22%5D');
+  await expect(page.locator(ROW)).toHaveCount(3);
+  return transformsDuring(page, ROW, () => page.getByRole("button", { name: "Wyczyść", exact: true }).click());
 }
 
 test.describe("with motion", () => {

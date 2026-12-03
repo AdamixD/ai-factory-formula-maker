@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+import { type DataColumn, dateColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
+import { Link } from "@/components/blocks/navigation";
+import type { FormulaSummary, ProductType } from "@/domain/formula";
+import { Current, Work } from "./cells";
+import { CURRENT_STATUS, type CurrentStatus, WORK_STATUS, type WorkStatus } from "./labels";
+
+// The columns of the formula list (FR-05, FR-21, FR-25; specs/006-walking-skeleton research R5).
+// A filter of the data table compares one value per row, so the version in force and the version
+// in progress have a status value each (`current`, `work`) and show the version in their cell.
+
+export interface FormulaRow {
+  number: string;
+  name: string;
+  productType: ProductType;
+  current: CurrentStatus;
+  work: WorkStatus;
+  author: string;
+  changedAt: string | null;
+  summary: FormulaSummary;
+}
+
+export function rowOf(summary: FormulaSummary): FormulaRow {
+  return {
+    number: summary.number,
+    name: summary.name,
+    productType: summary.productType,
+    current: summary.current ? (summary.current.notCompliant ? "not-compliant" : "compliant") : "none",
+    work: summary.inProgress?.state ?? "none",
+    author: summary.author ?? "–",
+    changedAt: summary.changedAt,
+    summary,
+  };
+}
+
+const withCell = (column: DataColumn<FormulaRow>, cell: (row: FormulaRow) => ReactNode): DataColumn<FormulaRow> =>
+  ({ ...column, cell: ({ row }: { row: { original: FormulaRow } }) => cell(row.original) }) as DataColumn<FormulaRow>;
+
+/** The columns for a role: marketing sees neither the work in progress nor its author (FR-21). */
+export function formulaColumns(options: { withWork: boolean }): DataColumn<FormulaRow>[] {
+  const columns: DataColumn<FormulaRow>[] = [
+    withCell(textColumn<FormulaRow>("number", "Numer", { variant: "mono", hideable: false }), (row) => (
+      <Link to="/formulas/$number" params={{ number: row.number }} className="font-mono font-medium text-foreground underline-offset-4 hover:underline">
+        {row.number}
+      </Link>
+    )),
+    textColumn<FormulaRow>("name", "Nazwa", { variant: "strong", hideable: false }),
+    textColumn<FormulaRow>("productType", "Typ produktu"),
+    withCell(statusColumn<FormulaRow, CurrentStatus>("current", "Wersja obowiązująca", { options: CURRENT_STATUS }), (row) => <Current row={row} />),
+  ];
+  if (options.withWork) {
+    columns.push(
+      withCell(statusColumn<FormulaRow, WorkStatus>("work", "W toku", { options: WORK_STATUS }), (row) => <Work row={row} />),
+      textColumn<FormulaRow>("author", "Autor", { variant: "muted" }),
+    );
+  }
+  columns.push(dateColumn<FormulaRow>("changedAt", options.withWork ? "Ostatnia zmiana" : "Data zatwierdzenia"));
+  return columns;
+}
