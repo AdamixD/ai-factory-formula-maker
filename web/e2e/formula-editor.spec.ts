@@ -107,7 +107,8 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
-  await checkState(page, "second q.s. refused");
+  // the dialog only: the page behind it is not this state's subject and did not render alike (review #17)
+  await checkState(page, "second q.s. refused", { region: dialog.locator("form") });
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {

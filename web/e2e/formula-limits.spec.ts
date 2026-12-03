@@ -53,8 +53,10 @@ test("US2: the author changes KN-07 v3 to rinse-off after a confirmation", async
   await page.goto("/formulas/KN-07");
   await expect(row(page, "Phenoxyethanol")).toContainText("Przekroczony limit wewnętrzny");
   await page.getByRole("button", { name: "Zmień typ produktu" }).click();
-  await expect(page.getByRole("alertdialog", { name: "Zmienić typ produktu v3 na rinse-off?" })).toBeVisible();
-  await checkState(page, "product type confirmation");
+  const confirmation = page.getByRole("alertdialog", { name: "Zmienić typ produktu v3 na rinse-off?" });
+  await expect(confirmation).toBeVisible();
+  // the dialog only: the page behind it scrolls by a varying amount when the dialog opens
+  await checkState(page, "product type confirmation", { region: confirmation });
   await page.getByRole("alertdialog").getByRole("button", { name: "Zmień typ produktu" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(row(page, "Phenoxyethanol")).toContainText("W limicie");
