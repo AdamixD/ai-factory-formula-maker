@@ -109,11 +109,28 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R5-1 | P1 | standards | web/src/features/formulas/dialog-form.tsx:38 | UX-FORM-10 | That confirming the question carries on with a blocked navigation (`leaving.leave()`) is untested. | open |
-| R5-2 | P3 | standards | web/src/features/formulas/dialog-form.tsx:28 | – | After a confirmed leave, `onOpenChange(false)` also calls `stay()`; it works only because the router ignores a second answer. | open |
-| R5-3 | P3 | spec | specs/014-formula-editor/research.md:102 | UX-FORM-10 | Research R7 and T011 do not mention the question before a link or the browser's Back leaves the page. | open |
-| R5-4 | P3 | ui | web/src/features/formulas/dialog-form.tsx:26 | UX-ACT-01 | Leaving the page asks with the close-dialog wording instead of the form block's "Wyjść bez zapisywania?". | open |
-| R5-5 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label). | open |
-| R5-6 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item. | open |
+| R5-1 | P1 | standards | web/src/features/formulas/dialog-form.tsx:38 | UX-FORM-10 | That confirming the question carries on with a blocked navigation (`leaving.leave()`) is untested. | fixed in `f717ba7` |
+| R5-2 | P3 | standards | web/src/features/formulas/dialog-form.tsx:28 | – | After a confirmed leave, `onOpenChange(false)` also calls `stay()`; it works only because the router ignores a second answer. | fixed in `f717ba7` |
+| R5-3 | P3 | spec | specs/014-formula-editor/research.md:102 | UX-FORM-10 | Research R7 and T011 do not mention the question before a link or the browser's Back leaves the page. | fixed in `f717ba7` |
+| R5-4 | P3 | ui | web/src/features/formulas/dialog-form.tsx:26 | UX-ACT-01 | Leaving the page asks with the close-dialog wording instead of the form block's "Wyjść bez zapisywania?". | fixed in `f717ba7` |
+| R5-5 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label). | carried: R6-3 |
+| R5-6 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item. | carried: R6-4 |
 
 Verdict: blocked
+
+## Round 6 – 2026-12-03 – `f717ba7`
+
+Escalated: Szósta runda
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R6-1 | P3 | spec | specs/014-formula-editor/research.md:103 | UX-FORM-10 | Research R7 and T011 call the leave-page question "the same question" ("Odrzucić wpisane zmiany?"), while the code asks the form block's "Wyjść bez zapisywania?". | open |
+| R6-2 | P3 | ui | web/e2e/formula-editor.spec.ts:225 | UX-FORM-10 | The leave-page question is tested but not captured with checkState. | open |
+| R6-3 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label, not configurable); the form block's leave question says "Zostań na stronie". | open |
+| R6-4 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item. | open |
+
+Verdict: pass with remarks
