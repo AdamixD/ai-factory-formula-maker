@@ -10,7 +10,7 @@ import { checkState, collectUncaughtErrors, expect, expectNoUncaughtErrors, FIXE
 test.describe.configure({ mode: "serial" });
 
 test("the clock is fixed", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/sign-in");
   expect(await page.evaluate(() => new Date().toISOString())).toBe(new Date(FIXED_TIME).toISOString());
 });
 
@@ -20,7 +20,7 @@ test("an uncaught error in a page fails the test", async ({ browser }) => {
   try {
     const errors = collectUncaughtErrors(context);
     const page = await context.newPage();
-    await page.goto("/settings");
+    await page.goto("/sign-in");
     expectNoUncaughtErrors(errors);
     // A script that throws (a timer would not do: the fixed clock runs timers and logs their errors).
     await page.evaluate(() => {
@@ -36,29 +36,29 @@ test("an uncaught error in a page fails the test", async ({ browser }) => {
 });
 
 test("a state name needs letters or digits", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/sign-in");
   await expect(checkState(page, " – ")).rejects.toThrow("has no letters or digits");
 });
 
 test("a state is checked once per test and copied for the ui review", async ({ page }, testInfo) => {
-  await page.goto("/settings");
-  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { level: 1, name: "Logowanie" })).toBeVisible();
   const directory = await mkdtemp(path.join(tmpdir(), "af-shots-"));
   const before = process.env.AF_SCREENSHOTS;
   process.env.AF_SCREENSHOTS = directory;
   try {
-    await checkState(page, "guard, settings");
-    const copy = await readFile(path.join(directory, testInfo.project.name, "check-state", "guard-settings.png"));
+    await checkState(page, "guard, sign-in");
+    const copy = await readFile(path.join(directory, testInfo.project.name, "check-state", "guard-sign-in.png"));
     expect(copy.subarray(1, 4).toString()).toBe("PNG");
   } finally {
     if (before === undefined) delete process.env.AF_SCREENSHOTS;
     else process.env.AF_SCREENSHOTS = before;
     await rm(directory, { recursive: true, force: true });
   }
-  await expect(checkState(page, "Guard: settings")).rejects.toThrow("is checked twice in one test");
+  await expect(checkState(page, "Guard: sign-in")).rejects.toThrow("is checked twice in one test");
 });
 
 test("another test of the file cannot reuse the state name", async ({ page }) => {
-  await page.goto("/settings");
-  await expect(checkState(page, "guard settings")).rejects.toThrow("is already used by another test");
+  await page.goto("/sign-in");
+  await expect(checkState(page, "guard sign-in")).rejects.toThrow("is already used by another test");
 });

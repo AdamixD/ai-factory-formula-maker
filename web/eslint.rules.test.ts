@@ -26,19 +26,19 @@ const cases: Array<{ name: string; file: string; code: string; rule: string }> =
   {
     name: "a feature imports another feature",
     file: "src/features/lint-probe/Report.tsx",
-    code: 'import { TasksPage } from "@/features/tasks/TasksPage";\nexport const x = TasksPage;\n',
+    code: 'import { FormulasPage } from "@/features/formulas/FormulasPage";\nexport const x = FormulasPage;\n',
     rule: "import-x/no-restricted-paths",
   },
   {
     name: "the domain imports the API client",
     file: "src/domain/report.ts",
-    code: 'import { listTasks } from "@/api/tasks";\nexport const x = listTasks;\n',
+    code: 'import { listFormulas } from "@/api/formulas";\nexport const x = listFormulas;\n',
     rule: "import-x/no-restricted-paths",
   },
   {
     name: "shared components import a feature",
     file: "src/components/Widget.tsx",
-    code: 'import { TasksPage } from "@/features/tasks/TasksPage";\nexport const x = TasksPage;\n',
+    code: 'import { FormulasPage } from "@/features/formulas/FormulasPage";\nexport const x = FormulasPage;\n',
     rule: "import-x/no-restricted-paths",
   },
   {
@@ -317,7 +317,7 @@ describe("lint rules of the stack", () => {
 
   it("accepts code that follows the rules", async () => {
     const code =
-      'import { TaskSchema } from "@/domain/task";\nexport const A = () => <p className="p-4 text-muted-foreground">{TaskSchema.description}</p>;\n';
+      'import { FormulaSchema } from "@/domain/formula";\nexport const A = () => <p className="p-4 text-muted-foreground">{FormulaSchema.description}</p>;\n';
     expect(await rulesFor("src/features/tasks/Ok.tsx", code)).toEqual([]);
   });
 });

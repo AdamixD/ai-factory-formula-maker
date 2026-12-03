@@ -1,5 +1,4 @@
-import { activityHandlers } from "./handlers/activity";
-import { settingsHandlers } from "./handlers/settings";
-import { taskHandlers } from "./handlers/tasks";
+import { formulaHandlers } from "./handlers/formulas";
+import { sessionHandlers } from "./handlers/session";
 
-export const handlers = [...taskHandlers, ...activityHandlers, ...settingsHandlers];
+export const handlers = [...sessionHandlers, ...formulaHandlers];

@@ -1,97 +1,87 @@
 import type { Page } from "@playwright/test";
 import { checkState, expect, test } from "./state";
 import { useScenario } from "./scenario";
+import { PEOPLE, signedInAs } from "./session";
 
-// The states of the UX standard as the pages compose them (spec 063 FR-010, SC-002): the data
-// table's loading rows, error and empty data set in client mode (/tasks) and server mode
-// (/activity), and the settings page loading and failing, each scanned by axe in light and dark
-// mode. The mocks hang, fail or answer nothing on request (src/mocks/scenario.ts). The not-found
-// view in the shell is scanned in shell.spec.ts; the route pending and error views, in the
-// catalogue showcase inside the same shell.
+// The states of the UX standard as the product's pages compose them (spec 063 FR-010, SC-002 of
+// ai-factory-core): the formula list loading, failing and empty, the details of a formula
+// loading and failing, the person picker failing, a failed sign-in and the account menu when the
+// list of people cannot be loaded, each scanned by axe in light and dark mode, in Polish. The
+// mocks hang, fail or answer nothing on request (src/mocks/scenario.ts). The not-found view in
+// the shell is scanned in shell.spec.ts.
 
-async function tableLoading(page: Page, path: string, table: string) {
-  await page.goto(path);
-  await expect(page.getByRole("table", { name: table })).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByRole("status").filter({ hasText: "Loading" })).toBeAttached();
-  await checkState(page, `${path} loading`);
+async function listOpened(page: Page, person: string = PEOPLE.technologist) {
+  await signedInAs(page, person);
+  await page.goto("/formulas");
 }
 
-async function tableFailed(page: Page, path: string) {
-  await page.goto(path);
-  await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await checkState(page, `${path} error`);
-}
-
-async function tableEmpty(page: Page, path: string, title: string) {
-  await page.goto(path);
-  await expect(page.getByText(title)).toBeVisible();
-  await checkState(page, `${path} empty`);
-}
-
-test("the tasks table while loading", async ({ page }) => {
-  await useScenario(page, { tasks: "loading" });
-  await tableLoading(page, "/tasks", "Tasks");
+test("the formula list while loading", async ({ page }) => {
+  await useScenario(page, { formulas: "loading" });
+  await listOpened(page);
+  await expect(page.getByRole("table", { name: "Receptury" })).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("status").filter({ hasText: "Wczytywanie" })).toBeAttached();
+  await checkState(page, "formula list loading");
 });
 
-test("the tasks table when loading fails", async ({ page }) => {
-  await useScenario(page, { tasks: "error" });
-  await tableFailed(page, "/tasks");
+test("the formula list when loading fails, in Polish", async ({ page }) => {
+  await useScenario(page, { formulas: "error" });
+  await listOpened(page);
+  await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych. Wyszukiwanie i filtry zostały zachowane.");
+  await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
+  await checkState(page, "formula list error");
 });
 
-test("the tasks table without any data", async ({ page }) => {
-  await useScenario(page, { tasks: "empty" });
-  await tableEmpty(page, "/tasks", "No tasks yet");
+test("the formula list without any formula", async ({ page }) => {
+  await useScenario(page, { formulas: "empty" });
+  await listOpened(page);
+  await expect(page.getByText("Nie ma jeszcze receptur")).toBeVisible();
+  await checkState(page, "formula list empty");
 });
 
-test("the activity table while loading", async ({ page }) => {
-  await useScenario(page, { activity: "loading" });
-  await tableLoading(page, "/activity", "Activity");
+test("the formula list without any approved formula, for marketing", async ({ page }) => {
+  await useScenario(page, { formulas: "empty" });
+  await listOpened(page, PEOPLE.marketing);
+  await expect(page.getByText("Receptury pojawią się tutaj, gdy zostaną zatwierdzone.")).toBeVisible();
+  await checkState(page, "formula list empty, marketing");
 });
 
-test("the activity table when loading fails", async ({ page }) => {
-  await useScenario(page, { activity: "error" });
-  await tableFailed(page, "/activity");
+test("the details of a formula while loading", async ({ page }) => {
+  await useScenario(page, { formula: "loading" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await expect(page.getByRole("status", { name: "Wczytywanie receptury" })).toBeAttached();
+  await checkState(page, "formula loading");
 });
 
-test("the activity table without any data", async ({ page }) => {
-  await useScenario(page, { activity: "empty" });
-  await tableEmpty(page, "/activity", "No activity yet");
+test("the details of a formula when loading fails", async ({ page }) => {
+  await useScenario(page, { formula: "error" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać receptury.");
+  await checkState(page, "formula error");
 });
 
-test("settings while loading", async ({ page }) => {
-  await useScenario(page, { settings: "loading" });
-  await page.goto("/settings");
-  await expect(page.getByRole("status", { name: "Loading" })).toBeAttached();
-  await checkState(page, "settings loading");
+test("the person picker when the list of people cannot be loaded", async ({ page }) => {
+  await useScenario(page, { users: "error" });
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać listy osób.");
+  await checkState(page, "person picker error");
 });
 
-test("settings when loading fails", async ({ page }) => {
-  await useScenario(page, { settings: "error" });
-  await page.goto("/settings");
-  await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
-  await checkState(page, "settings error");
+test("the start screen when signing in fails", async ({ page }) => {
+  await useScenario(page, { session: "error" });
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await page.getByRole("list", { name: "Osoby" }).getByRole("button", { name: /Anna Kowal/ }).click();
+  await expect(page.getByRole("alert")).toContainText("Nie udało się zalogować");
+  await checkState(page, "sign-in failed");
 });
 
-test.describe("in Polish", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem("locale", "pl"));
-  });
-
-  test("the tasks table when loading fails, in Polish", async ({ page }) => {
-    await useScenario(page, { tasks: "error" });
-    await page.goto("/tasks");
-    await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych. Wyszukiwanie i filtry zostały zachowane.");
-    await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
-    // Only the error block follows the locale; the reference application's own texts stay English.
-    await checkState(page, "Polish tasks error", { region: page.getByRole("alert") });
-  });
-
-  test("settings when loading fails, in Polish", async ({ page }) => {
-    await useScenario(page, { settings: "error" });
-    await page.goto("/settings");
-    await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać danych.");
-    await expect(page.getByRole("alert")).not.toContainText("filtr");
-    await checkState(page, "Polish settings error", { region: page.getByRole("alert") });
-  });
+test("the account menu when the list of people cannot be loaded", async ({ page }) => {
+  await useScenario(page, { users: "error" });
+  await listOpened(page, PEOPLE.regulatory);
+  await page.getByRole("button", { name: /Ewa Lis/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Wczytaj ponownie" })).toBeVisible();
+  await checkState(page, "account menu, people failed");
 });
