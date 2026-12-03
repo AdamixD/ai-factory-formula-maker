@@ -5,11 +5,13 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { type Phase, PhaseInputSchema } from "@/domain/composition";
-import { FieldMessage } from "./FieldMessage";
+import { focusSummary, useDiscardGuard } from "./dialog-form";
+import { ErrorSummary, FieldMessage } from "./FieldMessage";
 
 // The description of a phase (US-03 US4; FR-07): "wodna", "olejowa", "zimna – konserwant". A new
-// phase D or E opens this dialog right after it is added, with an empty description. A dialog with
-// a change does not close on a click outside it (UX-FORM-10).
+// phase D or E opens this dialog right after it is added, with an empty description. A failed save
+// shows the error summary and moves the focus to it (UX-FORM-02); a dialog with a change asks before
+// dropping it and does not close on a click outside it (UX-FORM-10).
 
 export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; onSave: (description: string) => Promise<boolean>; onClose: () => void }) {
   const id = useId();
@@ -27,11 +29,15 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
     setPending(false);
   }
 
+  const dirty = phase !== null && description !== phase.description;
+  const guard = useDiscardGuard(dirty, onClose);
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const result = PhaseInputSchema.safeParse({ description });
     if (!result.success) {
       setError(result.error.issues[0]?.message);
+      focusSummary(`${id}-summary`);
       return;
     }
     setPending(true);
@@ -41,7 +47,8 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
   }
 
   return (
-    <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : onClose())} disablePointerDismissal={description !== (phase?.description ?? "")}>
+    <>
+    <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : guard.requestClose())} disablePointerDismissal={dirty}>
       {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
       <DialogContent className="sm:max-w-md" showCloseButton={false} initialFocus={inputRef}>
         <form onSubmit={submit} noValidate className="grid gap-6">
@@ -49,6 +56,7 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
             <DialogTitle>Opis fazy {phase?.letter}</DialogTitle>
             <DialogDescription>Opis mówi, jak faza jest przygotowywana. Litera fazy się nie zmienia.</DialogDescription>
           </DialogHeader>
+          <ErrorSummary id={`${id}-summary`} items={error ? [{ target: `${id}-description`, message: error }] : []} />
           <Field data-invalid={error ? true : undefined}>
             <FieldLabel htmlFor={`${id}-description`}>Opis</FieldLabel>
             <FieldDescription id={`${id}-hint`}>Np. wodna, olejowa, zimna – konserwant. Najwyżej 60 znaków.</FieldDescription>
@@ -64,7 +72,7 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
             />
           </Field>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={guard.requestClose}>
               Anuluj
             </Button>
             <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
@@ -75,5 +83,7 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
         </form>
       </DialogContent>
     </Dialog>
+    {guard.question}
+    </>
   );
 }

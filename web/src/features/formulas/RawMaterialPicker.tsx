@@ -4,7 +4,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingState } from "@/components/blocks/states";
 import { FieldMessage } from "./FieldMessage";
 
 // The raw material of a line, picked by searching its code, trade name or INCI (FR-08, FR-04): a
@@ -27,7 +27,7 @@ const matches = (rawMaterial: PickableRawMaterial, query: string) => {
 export function RawMaterialPicker({
   id,
   rawMaterials,
-  loading,
+  state = "ready",
   value,
   onChange,
   error,
@@ -37,7 +37,8 @@ export function RawMaterialPicker({
   id: string;
   /** The raw materials that may be picked (active ones, plus the edited line's own). */
   rawMaterials: PickableRawMaterial[];
-  loading?: boolean;
+  /** Loading shows skeletons (UX-STATE-03); failed shows no list (the dialog explains it, UX-STATE-04). */
+  state?: "loading" | "failed" | "ready";
   value: string;
   onChange: (code: string) => void;
   error?: string;
@@ -66,15 +67,14 @@ export function RawMaterialPicker({
           onChange={(event) => setQuery(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
-          aria-controls={`${id}-list`}
+          aria-controls={state === "ready" && shown.length > 0 ? `${id}-list` : undefined}
         />
       </InputGroup>
       <ScrollArea className="h-56 rounded-md border">
-        {loading ? (
-          <p role="status" className="flex items-center gap-2 p-3 text-muted-foreground">
-            <Spinner aria-hidden />
-            Wczytywanie surowców
-          </p>
+        {state === "loading" ? (
+          <LoadingState rows={4} label="Wczytywanie surowców" />
+        ) : state === "failed" ? (
+          <p className="p-3 text-muted-foreground">Lista surowców jest niedostępna.</p>
         ) : shown.length === 0 ? (
           <p className="p-3 text-muted-foreground">Żaden aktywny surowiec nie pasuje do „{query.trim()}”.</p>
         ) : (

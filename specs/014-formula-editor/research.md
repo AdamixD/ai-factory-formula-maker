@@ -50,8 +50,8 @@ are the technical ones made within them.
 - **Decision**: `mocks/store.ts` holds the formulas, their compositions, the raw materials and
   the ingredients, with `resetStore()`; `handlers/formulas.ts` and `handlers/catalogue.ts` read
   and change it. The catalogue's "Używany w recepturach" and the delete rule are derived from the
-  compositions (lines), and `mocks/data/usage.ts` is removed. `resetFormulas` and
-  `resetCatalogue` stay as the test setup's calls and both reset the store.
+  compositions (lines), and `mocks/data/usage.ts` is removed. The test setup calls
+  `resetStore()` after each test.
 - **Rationale**: a line needs the raw material's data and state, and the catalogue needs the
   lines (FR-04, BR-14, BR-22); two modules importing each other's state would be circular.
 - **Alternatives considered**: keeping `usage.ts` next to the lines (two truths that drift).

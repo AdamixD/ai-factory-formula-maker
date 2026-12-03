@@ -7,7 +7,8 @@ import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { isWater, type Line, type LineInput, type Phase, type PhaseLetter, parseShare, ShareSchema } from "@/domain/composition";
+import { isWater, type Line, type LineInput, LineInputSchema, type Phase, type PhaseLetter, parseShare } from "@/domain/composition";
+import { focusSummary, useDiscardGuard } from "./dialog-form";
 import { ErrorSummary, FieldMessage, type SummaryItem } from "./FieldMessage";
 import { phaseName } from "./labels";
 import { type PickableRawMaterial, RawMaterialPicker } from "./RawMaterialPicker";
@@ -16,7 +17,7 @@ import { type PickableRawMaterial, RawMaterialPicker } from "./RawMaterialPicker
 // phase, the raw material, the share (a comma or a dot) and, for water only, q.s. Every field is
 // validated when saved, each error shows at its field and in a summary that takes the focus; the
 // mock's refusals show at their field (UX-FORM-01, UX-FORM-02, UX-FORM-03). A dialog with changes
-// does not close on a click outside it (UX-FORM-10). The catalogue has no dialog form yet
+// asks before its changes are dropped and does not close on a click outside it (UX-FORM-10). The catalogue has no dialog form yet
 // (requested from ai-factory-core; research.md R7).
 
 export type LineDialogMode = { kind: "add"; phase: Phase } | { kind: "edit"; phase: Phase; line: Line; computedShare: number | null };
@@ -43,21 +44,20 @@ function initial(mode: LineDialogMode): Values {
   return { phase: mode.phase.letter, rawMaterialCode: line.rawMaterial.code, share: shareInputText(line.qs ? mode.computedShare : line.share), qs: line.qs };
 }
 
-/** The input the values describe, or every field's error (UX-FORM-02). */
+/** The input the values describe, or every field's error, by the domain's rules (UX-FORM-02). */
 function validate(values: Values): { input: LineInput } | { errors: FieldErrors } {
-  const errors: FieldErrors = {};
-  if (!values.rawMaterialCode) errors.rawMaterialCode = "Wybierz surowiec z listy";
   const share = values.qs ? null : parseShare(values.share);
-  if (!values.qs) {
-    if (share === null) errors.share = "Podaj udział, np. 2,5";
-    else if (Number.isNaN(share)) errors.share = "Podaj udział jako liczbę, np. 2,5";
-    else {
-      const result = ShareSchema.safeParse(share);
-      if (!result.success) errors.share = result.error.issues[0]?.message;
-    }
+  const result = LineInputSchema.safeParse({ phase: values.phase, rawMaterialCode: values.rawMaterialCode, share, qs: values.qs });
+  if (result.success) return { input: result.data };
+  const errors: FieldErrors = {};
+  for (const issue of result.error.issues) {
+    const field = issue.path[0] as FieldName | undefined;
+    if (!field || errors[field]) continue;
+    if (field === "rawMaterialCode") errors.rawMaterialCode = "Wybierz surowiec z listy";
+    else if (field === "share" && Number.isNaN(share)) errors.share = "Podaj udział jako liczbę, np. 2,5";
+    else errors[field] = issue.message;
   }
-  if (Object.keys(errors).length > 0) return { errors };
-  return { input: { phase: values.phase, rawMaterialCode: values.rawMaterialCode, share, qs: values.qs } };
+  return { errors };
 }
 
 export function LineDialog({
@@ -98,6 +98,7 @@ export function LineDialog({
   const picked = options.find((r) => r.code === values?.rawMaterialCode);
   const water = picked ? isWater(picked) : false;
   const dirty = mode !== null && values !== null && JSON.stringify(values) !== JSON.stringify(initial(mode));
+  const guard = useDiscardGuard(dirty, onClose);
 
   const ids = { phase: `${id}-phase`, rawMaterialCode: `${id}-raw-material-search`, share: `${id}-share`, qs: `${id}-qs` };
   const summary: SummaryItem[] = (["phase", "rawMaterialCode", "qs", "share"] as const).flatMap((field) => {
@@ -111,7 +112,7 @@ export function LineDialog({
     const result = validate({ ...values, qs: values.qs && water });
     if ("errors" in result) {
       setErrors(result.errors);
-      requestAnimationFrame(() => document.getElementById(`${id}-summary`)?.focus());
+      focusSummary(`${id}-summary`);
       return;
     }
     setPending(true);
@@ -119,14 +120,15 @@ export function LineDialog({
     setPending(false);
     if (refusals) {
       setErrors(refusals);
-      requestAnimationFrame(() => document.getElementById(`${id}-summary`)?.focus());
+      focusSummary(`${id}-summary`);
     }
   }
 
   const title = mode?.kind === "edit" ? `Zmień ${mode.line.rawMaterial.code} ${mode.line.rawMaterial.tradeName}` : `Dodaj surowiec do fazy ${mode?.phase.letter ?? ""}`;
 
   return (
-    <Dialog open={mode !== null} onOpenChange={(open) => (open ? undefined : onClose())} disablePointerDismissal={dirty}>
+    <>
+    <Dialog open={mode !== null} onOpenChange={(open) => (open ? undefined : guard.requestClose())} disablePointerDismissal={dirty}>
       {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
       <DialogContent className="sm:max-w-lg" showCloseButton={false} initialFocus={mode?.kind === "edit" && !mode.line.qs ? shareRef : searchRef}>
         <form onSubmit={submit} noValidate className="grid gap-6">
@@ -175,7 +177,7 @@ export function LineDialog({
               <RawMaterialPicker
                 id={ids.rawMaterialCode}
                 rawMaterials={options}
-                loading={choice.status === "loading"}
+                state={choice.status}
                 value={values.rawMaterialCode}
                 onChange={(code) => set({ rawMaterialCode: code })}
                 error={errors.rawMaterialCode}
@@ -221,7 +223,7 @@ export function LineDialog({
             </div>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={guard.requestClose}>
               Anuluj
             </Button>
             <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
@@ -232,5 +234,7 @@ export function LineDialog({
         </form>
       </DialogContent>
     </Dialog>
+    {guard.question}
+    </>
   );
 }

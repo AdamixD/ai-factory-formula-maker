@@ -78,10 +78,11 @@ web/src/
 ├── features/formulas/FormulaPage.tsx      # "Skład" before "Wersje", version from the address
 ├── features/formulas/Composition.tsx      # the section: version select, warning, table, total, actions
 ├── features/formulas/CompositionTable.tsx, Total.tsx, LineDialog.tsx, PhaseDialog.tsx,
+│   FieldMessage.tsx and dialog-form.tsx (errors, summary and discard question of the dialogs),
 │   RawMaterialPicker.tsx, useComposition.ts, NewFormulaPage.tsx, FormulasPage.tsx (action),
 │   search.ts (formula page search), labels.ts (+ feature tests)
 ├── app/routes.tsx                         # /formulas/new, ?version= on /formulas/$number
-└── test/setup.ts                          # unchanged calls (both reset the store)
+└── test/setup.ts                          # resets the mock store (resetStore) after each test
 web/e2e/
 ├── scenario.ts (composition endpoint), formula-editor.spec.ts, formula-new.spec.ts
 └── formula.spec.ts, formulas.spec.ts (the new section and action)

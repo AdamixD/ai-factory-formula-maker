@@ -11,6 +11,11 @@ const composition = (page: Page, version: string) => page.getByRole("table", { n
 /** The "Skład" section, for states whose subject is below the fold. */
 const section = (page: Page) => page.getByRole("region", { name: "Skład" });
 
+/** Waits for the toasts to leave (5 s) so a capture shows the state, not the notice of the change. */
+async function closeToasts(page: Page) {
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
+}
+
 async function lineMenu(page: Page, line: string, item: string) {
   await page.getByRole("button", { name: `Akcje: ${line}` }).click();
   await page.getByRole("menuitem", { name: item }).click();
@@ -33,6 +38,13 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
   await expect(dialog.getByText("Wybierz surowiec z listy")).toHaveCount(2);
   await expect(dialog.getByText(/Najwyżej 3 miejsca po przecinku$/)).toHaveCount(2);
   await checkState(page, "line dialog with errors");
+  await page.mouse.click(5, 5); // outside the dialog: a dialog with changes stays open
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" })).toBeVisible();
+  await checkState(page, "discard question");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Anuluj" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
   await dialog.getByRole("radio", { name: /S-017 D-Pantenol 75 L/ }).click();
   await dialog.getByLabel("Udział % w/w").fill("0,5");
@@ -49,6 +61,7 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
   await expect(again.getByText("Surowiec S-002 jest już w fazie A. Zmień udział w istniejącej linii.")).toHaveCount(2);
   await checkState(page, "raw material already in the phase");
   await again.getByRole("button", { name: "Anuluj" }).click();
+  await page.getByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" }).getByRole("button", { name: "Odrzuć zmiany" }).click();
   await expect(again).toHaveCount(0);
 
   await lineMenu(page, "S-017 D-Pantenol 75 L w fazie C", "Usuń");
@@ -71,6 +84,7 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
   await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("72,250");
   await expect(total(page)).toContainText("100,000 %");
+  await closeToasts(page);
   await checkState(page, "water q.s.", { region: section(page) });
 
   await lineMenu(page, "S-006 MCT Oil w fazie B", "Zmień");
@@ -78,6 +92,7 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
   await expect(total(page)).toContainText("Pozostałe składniki przekraczają 100 % o 0,750 %");
   await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("–");
+  await closeToasts(page);
   await checkState(page, "q.s. overflow", { region: section(page) });
 
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
@@ -151,6 +166,7 @@ test("US5: an inactive raw material is marked and its draft warned about", async
   await page.getByRole("link", { name: "KN-07" }).click();
   await expect(page.getByText("Skład zawiera surowiec nieaktywny")).toBeVisible();
   await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-012" })).toContainText("Nieaktywny");
+  await closeToasts(page);
   await checkState(page, "inactive raw material warning", { region: section(page) });
   await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Usuń");
   await expect(page.getByText("Skład zawiera surowiec nieaktywny")).toHaveCount(0);
@@ -172,4 +188,23 @@ test("the composition when loading fails", async ({ page }) => {
   await expect(page.getByText("Nie udało się wczytać składu.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
   await checkState(page, "composition failed");
+});
+
+test("the raw material list of the line dialog while loading", async ({ page }) => {
+  await useScenario(page, { rawMaterials: "loading" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  await expect(page.getByRole("dialog").getByRole("status", { name: "Wczytywanie surowców" })).toBeAttached();
+  await checkState(page, "raw material list loading");
+});
+
+test("the raw material list of the line dialog when it fails", async ({ page }) => {
+  await useScenario(page, { rawMaterials: "error" });
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
+  await expect(page.getByRole("dialog").getByText("Nie udało się wczytać katalogu surowców.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Lista surowców jest niedostępna.")).toBeVisible();
+  await checkState(page, "raw material list failed");
 });

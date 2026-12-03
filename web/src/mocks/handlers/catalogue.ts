@@ -21,7 +21,6 @@ import { authorise, changeBy, invalid, notFound, parse, refused } from "./http";
 // would (./http.ts). Data lives in the mock store (../store.ts) until a reload; where a raw
 // material is used comes from the formula lines (specs/014-formula-editor research.md R4).
 
-
 const rawMaterialsOf = (ingredientId: string) => store.rawMaterials.filter((r) => r.composition.some((c) => c.ingredientId === ingredientId));
 
 function rawMaterialDetails(rawMaterial: RawMaterial) {

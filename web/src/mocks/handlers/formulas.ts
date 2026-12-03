@@ -13,7 +13,6 @@ import { sessionUser, unauthorised } from "./session";
 // would: marketing receives only formulas with an approved version, without the work in progress,
 // its authors or any composition. Every change of a composition answers the whole composition.
 
-
 const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
 
 interface Draft {
