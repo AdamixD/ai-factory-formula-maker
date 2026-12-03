@@ -75,7 +75,7 @@ web/src/
 ├── features/formulas/Composition.tsx     # receives the composition state from the page
 ├── features/formulas/FormulaPage.tsx     # loads the chosen version's composition; "Partia" after "Skład"
 ├── features/formulas/versions.ts         # the version the page shows (moved from Composition.tsx)
-└── features/formulas/labels.ts (+ Batch.test.tsx)
+└── features/formulas/Batch.test.tsx
 web/e2e/
 └── formula-batch.spec.ts                 # stories 1–2
 ```

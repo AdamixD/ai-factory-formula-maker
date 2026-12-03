@@ -22,7 +22,7 @@ test("US1 and US2: KN-07 v3 at 5 kg and 250 kg with masses and cost", async ({ p
   await expect(page).toHaveURL(/batch=250kg/);
   await checkState(page, "KN-07 v3 at 250 kg", { region: batch(page) });
 
-  const field = batch(page).getByLabel("Wielkość partii");
+  const field = batch(page).getByLabel("Wielkość partii", { exact: true });
   await field.fill("0");
   await expect(batch(page).getByText("Partia musi mieć co najmniej 1 g")).toHaveCount(1);
   await expect(row(page, "S-001 Woda")).toContainText("180,575 kg");

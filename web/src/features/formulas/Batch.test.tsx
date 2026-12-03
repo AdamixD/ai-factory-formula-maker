@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { getRawMaterial, updateRawMaterial } from "@/api/raw-materials";
-import { changeLine, getComposition } from "@/api/formulas";
+import { changeLine, createFormula, getComposition } from "@/api/formulas";
 import { signIn } from "@/api/session";
 import { renderApp } from "@/test/render";
 
@@ -56,9 +56,27 @@ describe("masses (US-1)", () => {
     expect(within(section()).getByText("Najwyżej 3 miejsca po przecinku w kg")).toBeInTheDocument();
   });
 
-  it("follows a change of a line in the draft", async () => {
+  it("falls back to 5 kg for an invalid size in the address (spec edge cases)", async () => {
+    renderApp("/formulas/KN-07?batch=0kg", { as: "u-tomasz-wrobel" });
+    expect(rowOf(await table(), "S-001 Woda")).toHaveTextContent("3611,5 g");
+    expect(within(section()).getByLabelText("Wielkość partii")).toHaveValue("5");
+  });
+
+  it("falls back to 5 kg for a size that is no number", async () => {
+    renderApp("/formulas/KN-07?batch=abc", { as: "u-tomasz-wrobel" });
+    expect(rowOf(await table(), "S-001 Woda")).toHaveTextContent("3611,5 g");
+  });
+
+  it("says when a version has no lines to scale (spec edge cases)", async () => {
+    await signIn("u-kamil-duda");
+    await createFormula({ number: "KR-16", name: "Krem pod oczy", productType: "leave-on" });
+    renderApp("/formulas/KR-16", { as: "u-kamil-duda" });
+    expect(await within(await screen.findByRole("region", { name: "Partia" })).findByText("Skład nie ma jeszcze surowców do przeliczenia.")).toBeInTheDocument();
+  });
+
+  it("follows a change of a line in the draft, keeping the size (AC US1/7)", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    renderApp("/formulas/KN-07?batch=250kg", { as: "u-tomasz-wrobel" });
     await table();
     await u.click(screen.getByRole("button", { name: "Akcje: S-001 Woda demineralizowana w fazie A" }));
     await u.click(await screen.findByRole("menuitem", { name: "Zmień" }));
@@ -67,7 +85,8 @@ describe("masses (US-1)", () => {
     await u.clear(share);
     await u.type(share, "72,25");
     await u.click(within(dialog).getByRole("button", { name: "Zapisz linię" }));
-    await waitFor(async () => expect(rowOf(await table(), "Suma mas")).toHaveTextContent("5000,0 g"));
+    await waitFor(async () => expect(rowOf(await table(), "Suma mas")).toHaveTextContent("250,000 kg"));
+    expect(within(section()).getByLabelText("Wielkość partii")).toHaveValue("250");
     expect(within(section()).queryByText("Skład nie sumuje się do 100 % – masy nie dają pełnej partii")).not.toBeInTheDocument();
   });
 
@@ -79,9 +98,12 @@ describe("masses (US-1)", () => {
     await changeLine("TN-03", 1, glycerin.id, { phase: "A", rawMaterialCode: "S-002", share: 99, qs: false });
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
     const t = await table("TN-03 v1");
-    expect(rowOf(t, "S-001 Woda")).toHaveTextContent("S-001 Woda demineralizowana––0,05–");
+    expect(rowOf(t, "S-001 Woda")).toHaveTextContent("S-001 Woda demineralizowanaq.s.––0,05–");
     expect(within(section()).getByText(/Pozostałe składniki przekraczają 100 % o/)).toBeInTheDocument();
     expect(within(section()).getByText("Woda q.s. nie ma masy, a koszt partii jest niepełny.")).toBeInTheDocument();
+    // the figures say they are incomplete (review R1-8)
+    expect(rowOf(t, "Suma mas")).toHaveTextContent("(niepełny)");
+    expect(section()).toHaveTextContent("Koszt 1 kg–");
   });
 
   it("is not shown to marketing", async () => {

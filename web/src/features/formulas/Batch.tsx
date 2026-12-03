@@ -3,13 +3,14 @@ import { useId, useMemo, useState } from "react";
 import { useFormat } from "@/components/blocks/i18n";
 import { LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type Batch as BatchOf, BATCH_UNITS, type BatchUnit, batchOf, batchOfParam, batchParam, DEFAULT_BATCH, parseBatchSize } from "@/domain/batch";
-import { type Composition, fromThousandths, type Phase, shareOf, totalOf } from "@/domain/composition";
+import { type Composition, fromThousandths, type Phase, shareOf, type Total as TotalOf, totalOf } from "@/domain/composition";
+import { StatusBadge } from "@/components/blocks/data-table";
 import { DefinitionRow } from "@/lib/definition";
 import { FieldMessage } from "./FieldMessage";
 import { phaseName, shareText } from "./labels";
@@ -40,9 +41,12 @@ function differenceText(format: Format, difference: number, unit: BatchUnit): st
   return difference < 0 ? `−${text}` : difference > 0 ? `+${text}` : text;
 }
 
+/** The pilot and the production batch (SRC-04@v1 §Ustalenia). */
+const QUICK = [batchParam("5", "kg"), batchParam("250", "kg")];
+
 function SizeField({ value, onChange }: { value: string; onChange: (param: string) => void }) {
   const id = useId();
-  const current = batchOfParam(value) ?? { ...DEFAULT_BATCH, size: 0 };
+  const current = batchOfParam(value) ?? DEFAULT_BATCH;
   // The field keeps its own text while it is invalid; the table keeps the last valid size. A valid
   // draft that no longer matches the address (Back, a quick choice) gives way to the address.
   const [draft, setDraft] = useState<{ text: string; unit: BatchUnit }>({ text: current.text, unit: current.unit });
@@ -58,12 +62,11 @@ function SizeField({ value, onChange }: { value: string; onChange: (param: strin
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <Field data-invalid={error ? true : undefined} className="w-auto">
+      <Field data-invalid={error ? true : undefined}>
         <FieldLabel htmlFor={`${id}-size`}>Wielkość partii</FieldLabel>
         <FieldDescription id={`${id}-hint`}>Od 1 g do 1 000 kg; w kg do 3 miejsc po przecinku.</FieldDescription>
         <FieldMessage id={`${id}-error`} error={error} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             id={`${id}-size`}
             inputMode="decimal"
@@ -85,20 +88,27 @@ function SizeField({ value, onChange }: { value: string; onChange: (param: strin
               ))}
             </SelectContent>
           </Select>
+          <ToggleGroup
+            variant="outline"
+            aria-label="Typowa wielkość partii"
+            value={QUICK.includes(value) ? [value] : []}
+            onValueChange={(pressed: string[]) => {
+              const next = batchOfParam(pressed[0] ?? "");
+              if (next) change(next.text, next.unit);
+            }}
+          >
+            {QUICK.map((param) => (
+              <ToggleGroupItem key={param} value={param}>
+                {param.replace("kg", " kg")}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </div>
       </Field>
-      <div className="flex gap-2">
-        {(["5", "250"] as const).map((kg) => (
-          <Button key={kg} variant="outline" onClick={() => change(kg, "kg")} aria-pressed={value === batchParam(kg, "kg")}>
-            {kg} kg
-          </Button>
-        ))}
-      </div>
-    </div>
   );
 }
 
-function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: BatchOf; total: ReturnType<typeof totalOf>; format: Format }) {
+function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: BatchOf; total: TotalOf; format: Format }) {
   return (
     <TableBody>
       <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -114,7 +124,12 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
             <TableCell className="whitespace-normal">
               <span className="font-mono font-medium">{line.rawMaterial.code}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
             </TableCell>
-            <TableCell className="text-right tabular-nums">{share === null ? "–" : shareText(format, share)}</TableCell>
+            <TableCell className="text-right">
+              <span className="inline-flex items-center justify-end gap-2 tabular-nums">
+                {line.qs ? <StatusBadge label="q.s." tone="info" /> : null}
+                {share === null ? "–" : shareText(format, share)}
+              </span>
+            </TableCell>
             <TableCell className="text-right tabular-nums">{scaled?.mass == null ? "–" : massText(format, scaled.mass, batch.unit)}</TableCell>
             <TableCell className="text-right tabular-nums">{format.number(line.rawMaterial.price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
             <TableCell className="text-right tabular-nums">{scaled?.cost == null ? "–" : moneyText(format, scaled.cost)}</TableCell>
@@ -125,9 +140,8 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
   );
 }
 
-function BatchTable({ composition, batch }: { composition: Composition; batch: BatchOf }) {
+function BatchTable({ composition, total, batch }: { composition: Composition; total: TotalOf; batch: BatchOf }) {
   const format = useFormat();
-  const total = useMemo(() => totalOf(composition), [composition]);
   return (
     <Table aria-label={`Partia receptury ${composition.number} v${composition.version}`}>
       <TableHeader>
@@ -150,7 +164,7 @@ function BatchTable({ composition, batch }: { composition: Composition; batch: B
           <TableHead scope="row" className="text-right">
             Koszt partii
           </TableHead>
-          <TableCell className="text-right font-medium tabular-nums">{moneyText(format, batch.cost)}</TableCell>
+          <TableCell className="text-right font-medium tabular-nums">{batch.complete ? moneyText(format, batch.cost) : `${moneyText(format, batch.cost)} (niepełny)`}</TableCell>
         </TableRow>
       </TableFooter>
     </Table>
@@ -168,19 +182,19 @@ function Summary({ batch }: { batch: BatchOf }) {
         <span className="tabular-nums">{differenceText(format, batch.difference, batch.unit)}</span>
       </DefinitionRow>
       <DefinitionRow term="Koszt 1 kg">
-        <span className="tabular-nums">{moneyText(format, batch.costPerKg)}/kg</span>
+        <span className="tabular-nums">{batch.complete ? `${moneyText(format, batch.costPerKg)}/kg` : "–"}</span>
       </DefinitionRow>
-      <DefinitionRow term="Ceny">{batch.oldestPriceDate ? `Ceny z katalogu, najstarsza z dnia ${dayText(batch.oldestPriceDate)}` : "–"}</DefinitionRow>
+      <DefinitionRow term="Źródło cen">{batch.oldestPriceDate ? `Ceny z katalogu, najstarsza z dnia ${dayText(batch.oldestPriceDate)}` : "–"}</DefinitionRow>
     </dl>
   );
 }
 
 export function Batch({ load, param, onParamChange }: { load: CompositionLoad; param: string; onParamChange: (param: string) => void }) {
   const format = useFormat();
-  const size = batchOfParam(param)?.size ?? 50_000;
+  const size = (batchOfParam(param) ?? DEFAULT_BATCH).size;
   const composition = load.status === "ready" ? load.composition : null;
-  const batch = useMemo(() => (composition ? batchOf(composition.phases, size) : null), [composition, size]);
   const total = useMemo(() => (composition ? totalOf(composition) : null), [composition]);
+  const batch = useMemo(() => (composition && total ? batchOf(composition.phases, size, total) : null), [composition, size, total]);
   const hasLines = composition?.phases.some((p) => p.lines.length > 0) ?? false;
   return (
     <div className="grid gap-4">
@@ -204,10 +218,19 @@ export function Batch({ load, param, onParamChange }: { load: CompositionLoad; p
             <Alert>
               <TriangleAlertIcon />
               <AlertTitle>Skład nie sumuje się do 100 % – masy nie dają pełnej partii</AlertTitle>
-              <AlertDescription>Suma składu {shareText(format, fromThousandths(total.total))} %; masy policzono z udziałów.</AlertDescription>
+              <AlertDescription>
+                <span className="flex flex-wrap items-center gap-2">
+                  {/* amber like the total of "Skład" (spec FR-005); the catalogue's Alert has no warning variant */}
+                  <StatusBadge
+                    label={`${total.status === "missing" ? "Brakuje" : "Nadmiar"} ${shareText(format, fromThousandths(total.difference))} %`}
+                    tone="warning"
+                  />
+                  <span>Suma składu {shareText(format, fromThousandths(total.total))} %; masy policzono z udziałów.</span>
+                </span>
+              </AlertDescription>
             </Alert>
           ) : null}
-          <BatchTable composition={composition} batch={batch} />
+          <BatchTable composition={composition} total={total} batch={batch} />
           <Summary batch={batch} />
         </>
       )}

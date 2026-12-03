@@ -1,4 +1,4 @@
-import { type Phase, toThousandths, totalOf } from "./composition";
+import { type Phase, type Total, toThousandths, totalOf } from "./composition";
 
 // Batch scaling and batch cost (FR-17, FR-18; BR-17; specs/018-batch-scaling/data-model.md and
 // research.md R1, R2). Sizes and masses are integer decigrams (0.1 g), prices and costs integer
@@ -12,7 +12,8 @@ export const MIN_BATCH = 10;
 export const MAX_BATCH = 10_000_000;
 /** Up to 10 kg masses are rounded to 0.1 g and shown in g; above, to 1 g and shown in kg (BR-17). */
 export const GRAM_LIMIT = 100_000;
-export const DEFAULT_BATCH = { text: "5", unit: "kg" as BatchUnit };
+/** The pilot batch (SRC-04@v1 §Ustalenia): the size "Partia" opens with. */
+export const DEFAULT_BATCH: { text: string; unit: BatchUnit; size: number } = { text: "5", unit: "kg", size: 50_000 };
 
 /** a / b rounded half up, for non-negative integers. */
 function divideHalfUp(a: number, b: number): number {
@@ -31,7 +32,8 @@ export function parseBatchSize(text: string, unit: BatchUnit): BatchSizeResult {
   const match = /^(\d+)(?:\.(\d+))?$/.exec(trimmed);
   if (!match) return { ok: false, message: "Wielkość partii to liczba, np. 5 albo 2,5" };
   if ((match[2]?.length ?? 0) > decimals) return { ok: false, message: unit === "kg" ? "Najwyżej 3 miejsca po przecinku w kg" : "Najwyżej 1 miejsce po przecinku w g" };
-  const [whole, fraction = ""] = [match[1] ?? "0", match[2] ?? ""];
+  const whole = match[1] ?? "0";
+  const fraction = match[2] ?? "";
   // in decigrams: kg × 10 000, g × 10
   const scale = unit === "kg" ? 10_000 : 10;
   const size = Number(whole) * scale + Number(fraction.padEnd(decimals, "0") || "0") * (scale / 10 ** decimals);
@@ -81,8 +83,7 @@ export interface Batch {
 }
 
 /** The masses and costs of a composition scaled to a batch size in decigrams (FR-17, FR-18; BR-17). */
-export function batchOf(phases: readonly Phase[], size: number): Batch {
-  const total = totalOf({ phases: [...phases] });
+export function batchOf(phases: readonly Phase[], size: number, total: Total = totalOf({ phases: [...phases] })): Batch {
   const unit: BatchUnit = size <= GRAM_LIMIT ? "g" : "kg";
   const step = unit === "g" ? 1 : 10;
   const lines = phases.flatMap((phase) =>

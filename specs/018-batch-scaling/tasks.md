@@ -52,8 +52,8 @@ description: "Tasks of 018 batch scaling"
 
 ## Phase 5: Polish & Cross-Cutting
 
-- [ ] T009 End-to-end `e2e/formula-batch.spec.ts` with `checkState` on the 5 kg and 250 kg tables, a field error and the overflow error; existing formula specs adjusted where the page grew; baselines rendered locally in the container twice with the same images (`npm run e2e:update`)
-- [ ] T010 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` in `web/` and the quickstart walkthrough; mark the tasks done
+- [X] T009 End-to-end `e2e/formula-batch.spec.ts` with `checkState` on the 5 kg and 250 kg tables, a field error and the overflow error; existing formula specs adjusted where the page grew; baselines rendered locally in the container twice with the same images (`npm run e2e:update`)
+- [X] T010 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` in `web/` and the quickstart walkthrough; mark the tasks done
 
 ---
 

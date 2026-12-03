@@ -65,11 +65,13 @@ describe("batchOf (FR-17, BR-17)", () => {
   it("switches at 10 kg and rounds half up", () => {
     expect(batchOf(kn07, 100_000).unit).toBe("g");
     expect(batchOf(kn07, 100_010).unit).toBe("kg");
-    // S-016 0,05 % of 1 g = 0,0005 g → 0,0 g; of 1,1 g = 0,00055 g → 0,0 g; 0,05 % of 101 g = 0,0505 g → 0,1 g
-    const s016 = (size: number) => batchOf(kn07, size).lines.find((l) => l.lineId === lineOf(kn07, "S-016"))?.mass;
-    expect(s016(1_010)).toBe(1);
-    // 0,05 % of 10,001 kg = 5,0005 g → 5 g at 1 g precision
-    expect(s016(100_010)).toBe(50);
+    const mass = (code: string, size: number) => batchOf(kn07, size).lines.find((l) => l.lineId === lineOf(kn07, code))?.mass;
+    // an exact half goes up: S-001 72,23 % of 1 500 g = 1 083,45 g → 1 083,5 g
+    expect(mass("S-001", 15_000)).toBe(10_835);
+    // below a half goes down: S-016 0,05 % of 10,001 kg = 5,0005 g → 5 g at 1 g precision
+    expect(mass("S-016", 100_010)).toBe(50);
+    // above a half goes up: S-016 0,05 % of 101 g = 0,0505 g → 0,1 g
+    expect(mass("S-016", 1_010)).toBe(1);
   });
 
   it("gives a q.s. water line its computed share, and none on overflow", () => {
