@@ -105,6 +105,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-21 | An ingredient has at most one legal and one internal limit per product type. | FR-28; SRC-02@v1 §5.1 |
 | BR-22 | The composition of a raw material used in any formula line never changes; a changed composition is a new raw material. | FR-02, NFR-03; feature grilling US-02 2026-12-03 |
 | BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
+| BR-24 | A raw material appears at most once in a phase of a formula version (it may appear in several phases); the lines of a phase keep the order their author gives them. | FR-08; SRC-02@v1 §3.2; feature grilling US-03 2026-12-03 |
 
 ## Lifecycles
 
