@@ -91,10 +91,29 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P1 | standards | web/src/features/formulas/dialog-form.tsx:20 | UX-FORM-10 | The browser's question before a tab with a changed dialog is closed is untested. | open |
-| R4-2 | P2 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-FORM-10 | The tab-close question is a hand-written listener instead of the navigation block's `useLeaveGuard`, so the browser's Back or a route change with a changed dialog leaves without asking. | open |
-| R4-3 | P3 | spec | specs/014-formula-editor/research.md:102 | UX-FORM-10 | Research R7 and tasks T011 and T022 do not mention the browser's question when the tab is closed. | open |
-| R4-4 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label), the same as the button that opened it. | open |
-| R4-5 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item with two lines. | open |
+| R4-1 | P1 | standards | web/src/features/formulas/dialog-form.tsx:20 | UX-FORM-10 | The browser's question before a tab with a changed dialog is closed is untested. | fixed in `2e5f8b9` |
+| R4-2 | P2 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-FORM-10 | The tab-close question is a hand-written listener instead of the navigation block's `useLeaveGuard`, so the browser's Back or a route change with a changed dialog leaves without asking. | fixed in `2e5f8b9` |
+| R4-3 | P3 | spec | specs/014-formula-editor/research.md:102 | UX-FORM-10 | Research R7 and tasks T011 and T022 do not mention the browser's question when the tab is closed. | fixed in `2e5f8b9` |
+| R4-4 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label), the same as the button that opened it. | carried: R5-5 |
+| R4-5 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item with two lines. | carried: R5-6 |
+
+Verdict: blocked
+
+## Round 5 – 2026-12-03 – `2e5f8b9`
+
+Escalated: 15a: Zgoda na piątą, ostatnią rundę przeglądu wyłącznie dla blokady wyjścia i jej testu; nowe uwagi spoza tej poprawki trafiają do osobnego zgłoszenia, a kolejnej rundy nie będzie bez decyzji maintainera (decyzja PO w imieniu maintainera).
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P1 | standards | web/src/features/formulas/dialog-form.tsx:38 | UX-FORM-10 | That confirming the question carries on with a blocked navigation (`leaving.leave()`) is untested. | open |
+| R5-2 | P3 | standards | web/src/features/formulas/dialog-form.tsx:28 | – | After a confirmed leave, `onOpenChange(false)` also calls `stay()`; it works only because the router ignores a second answer. | open |
+| R5-3 | P3 | spec | specs/014-formula-editor/research.md:102 | UX-FORM-10 | Research R7 and T011 do not mention the question before a link or the browser's Back leaves the page. | open |
+| R5-4 | P3 | ui | web/src/features/formulas/dialog-form.tsx:26 | UX-ACT-01 | Leaving the page asks with the close-dialog wording instead of the form block's "Wyjść bez zapisywania?". | open |
+| R5-5 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The discard question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label). | open |
+| R5-6 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item. | open |
 
 Verdict: blocked
