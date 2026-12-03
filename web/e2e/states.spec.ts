@@ -67,3 +67,21 @@ test("the person picker when the list of people cannot be loaded", async ({ page
   await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać listy osób.");
   await checkState(page, "person picker error");
 });
+
+test("the start screen when signing in fails", async ({ page }) => {
+  await useScenario(page, { session: "error" });
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await page.getByRole("list", { name: "Osoby" }).getByRole("button", { name: /Anna Kowal/ }).click();
+  await expect(page.getByRole("alert")).toContainText("Nie udało się zalogować");
+  await checkState(page, "sign-in failed");
+});
+
+test("the account menu when the list of people cannot be loaded", async ({ page }) => {
+  await useScenario(page, { users: "error" });
+  await listOpened(page, PEOPLE.regulatory);
+  await page.getByRole("button", { name: /Ewa Lis/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Wczytaj ponownie" })).toBeVisible();
+  await checkState(page, "account menu, people failed");
+});
+

@@ -68,7 +68,9 @@ web/
     ├── main.tsx             starts MSW and calls app/bootstrap.tsx (an error panel if mocks fail)
     ├── app/                 App.tsx (AppProviders, locale, SessionProvider), routes.tsx (the only
     │                        file that imports the router), ProductShell.tsx (the product's shell),
-    │                        ReferenceShell.tsx and CatalogueShowcase.tsx (at /catalogue)
+    │                        screens.ts (the menu's screens and their rights), showcase.ts (the
+    │                        locale by address), ReferenceShell.tsx and CatalogueShowcase.tsx
+    │                        (at /catalogue)
     ├── features/<feature>/  one directory per feature: components, hooks, its own api calls
     ├── domain/              Zod schemas and types shared by api, mocks and tests
     ├── api/                 shared API client (parses with domain schemas)

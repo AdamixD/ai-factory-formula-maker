@@ -15,8 +15,12 @@ export function navFor(role: Role): NavGroup[] {
   const groups: NavGroup[] = [];
   for (const screen of Object.values(SCREENS)) {
     if (!can(role, screen.right)) continue;
-    const group = groups.find((g) => g.title === screen.group) ?? groups[groups.push({ title: screen.group, items: [] }) - 1];
-    group?.items.push({ title: screen.title, to: screen.path, icon: screen.icon });
+    let group = groups.find((g) => g.title === screen.group);
+    if (!group) {
+      group = { title: screen.group, items: [] };
+      groups.push(group);
+    }
+    group.items.push({ title: screen.title, to: screen.path, icon: screen.icon });
   }
   return groups;
 }

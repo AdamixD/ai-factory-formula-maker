@@ -4,17 +4,7 @@ import { getFormula } from "@/api/formulas";
 import { listUsers } from "@/api/session";
 import { AppShell } from "@/components/blocks/app-shell";
 import { useCurrentPath, useNavigateTo } from "@/components/blocks/navigation";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import { can, type User } from "@/domain/user";
 import { ROLE_LABEL } from "@/lib/roles";
@@ -22,9 +12,9 @@ import { useSession } from "@/lib/session-context";
 import { formulaNumberOf, navFor, rightFor } from "./screens";
 
 // The product's shell (US-01, FR-20): the menu holds only the screens the signed-in role may
-// view. The person and the role are shown top right, as the product owner asked, with the
-// account menu; the shell block also shows the person in the sidebar footer, with the same
-// menu, so both places offer the same actions.
+// view. The person and the role are shown where the shell block keeps the account, in the
+// sidebar footer, with a menu that switches to another sample person and signs out (the product
+// owner's decision after review round 2: the company standard, not a second copy top right).
 
 type People = { status: "loading" } | { status: "failed" } | { status: "ready"; users: User[] };
 
@@ -82,25 +72,28 @@ function useAccount(user: User) {
 
 type Account = ReturnType<typeof useAccount>;
 
-/** The account menu's items, the same in the header and in the sidebar footer. */
+/** The account menu's items: switch to another person, sign out. */
 function AccountMenuItems({ account }: { account: Account }) {
   return (
     <>
       <DropdownMenuGroup>
         <DropdownMenuLabel>Przełącz osobę</DropdownMenuLabel>
+        {account.people === "loading" ? <DropdownMenuItem disabled>Wczytywanie listy osób…</DropdownMenuItem> : null}
         {account.people === "failed" ? (
-          <DropdownMenuItem onClick={account.reloadPeople}>
-            <RotateCwIcon />
-            Nie udało się wczytać listy osób – wczytaj ponownie
-          </DropdownMenuItem>
-        ) : (
-          account.others.map((person) => (
-            <DropdownMenuItem key={person.id} onClick={() => void account.switchTo(person)}>
-              <UserRoundIcon />
-              {person.name} – {ROLE_LABEL[person.role]}
+          <>
+            <DropdownMenuItem disabled>Nie udało się wczytać listy osób.</DropdownMenuItem>
+            <DropdownMenuItem onClick={account.reloadPeople}>
+              <RotateCwIcon />
+              Wczytaj ponownie
             </DropdownMenuItem>
-          ))
-        )}
+          </>
+        ) : null}
+        {account.others.map((person) => (
+          <DropdownMenuItem key={person.id} onClick={() => void account.switchTo(person)}>
+            <UserRoundIcon />
+            {person.name} – {ROLE_LABEL[person.role]}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
@@ -113,26 +106,6 @@ function AccountMenuItems({ account }: { account: Account }) {
   );
 }
 
-/** The person and the role, top right (US-01 grilling). */
-function HeaderAccount({ user, account }: { user: User; account: Account }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" className="h-auto gap-2 py-1" />}>
-        <Avatar className="size-6" aria-hidden>
-          <AvatarFallback className="text-xs">{user.initials}</AvatarFallback>
-        </Avatar>
-        <span className="grid text-left">
-          <span className="font-medium">{user.name}</span>
-          <span className="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
-        </span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-64">
-        <AccountMenuItems account={account} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export function ProductShell({ user, children }: { user: User; children: ReactNode }) {
   const account = useAccount(user);
   return (
@@ -141,7 +114,6 @@ export function ProductShell({ user, children }: { user: User; children: ReactNo
       context={{ name: "Lumena Cosmetics", description: "Receptury R&D", icon: FlaskConicalIcon }}
       nav={navFor(user.role)}
       account={{ name: user.name, email: ROLE_LABEL[user.role], initials: user.initials, menu: <AccountMenuItems account={account} /> }}
-      actions={<HeaderAccount user={user} account={account} />}
     >
       {children}
     </AppShell>

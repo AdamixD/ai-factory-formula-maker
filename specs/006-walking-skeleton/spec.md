@@ -28,6 +28,10 @@
 - Q: (developer default, plan) How are the filters "stan" and "tylko niezgodne" shown? → A: As one filter per column, as the list block offers: "W toku" (Szkic, Przesłana, Brak), "Wersja obowiązująca" (Zgodna, Niezgodna z aktualnym limitem, Brak) and "Typ produktu"; "tylko niezgodne" is the choice "Niezgodna z aktualnym limitem". Marketing gets no "W toku" filter.
 - Q: (developer default) What is "Ostatnia zmiana"? → A: The date of the last change of the version in progress; without one, the approval date of the version in force.
 
+### Session 2026-12-03 (review round 2, product owner)
+
+- Q: The company shell keeps the signed-in person in the sidebar footer; the person top right is a second copy. Where is the person shown? → A: Only in the sidebar footer (the company standard), with the quick switch and "Wyloguj"; this replaces "top right" of the first session. A request for an account place in the header goes to ai-factory-core.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign in as a person and see the formulas of my role (Priority: P1)
@@ -40,7 +44,7 @@ A person of the R&D department opens formula-maker, signs in by picking themselv
 
 **Acceptance Scenarios**:
 
-1. **Given** the start screen, **When** the user clicks "Zaloguj się" and picks Tomasz Wróbel, **Then** the formula list opens and the top right shows "Tomasz Wróbel" with the role "Technolog".
+1. **Given** the start screen, **When** the user clicks "Zaloguj się" and picks Tomasz Wróbel, **Then** the formula list opens and the side panel shows "Tomasz Wróbel" with the role "Technolog".
 2. **Given** a signed-in technologist, **When** the list loads, **Then** each formula shows its number, name, product type (leave-on or rinse-off), "Wersja obowiązująca", "W toku", "Autor" and "Ostatnia zmiana", sorted by number.
 3. **Given** a formula whose only version is a draft (TN-03), **When** the list loads, **Then** "Wersja obowiązująca" shows "–" and "W toku" shows "v1 Szkic".
 4. **Given** an approved current version flagged as not compliant (BL-05), **When** the list loads, **Then** the flag "niezgodna z aktualnym limitem" is shown next to its version in force.
@@ -61,7 +65,7 @@ The side menu shows only the screens the signed-in person may open. Screens of l
 1. **Given** a signed-in technologist, senior technologist, head of R&D or regulatory user, **When** the menu is shown, **Then** it holds "Receptury", "Surowce" and "Słownik INCI".
 2. **Given** a signed-in marketing user, **When** the menu is shown, **Then** it holds only "Receptury".
 3. **Given** any signed-in user who may view raw materials, **When** they open "Surowce" or "Słownik INCI", **Then** the page shows "Ekran w przygotowaniu".
-4. **Given** a signed-in user on a page, **When** they switch to another person in the account menu, **Then** the top right shows the new person and role, and the page stays open if the new person may see it, otherwise the formula list opens.
+4. **Given** a signed-in user on a page, **When** they switch to another person in the account menu, **Then** the side panel shows the new person and role, and the page stays open if the new person may see it, otherwise the formula list opens.
 5. **Given** a signed-in user, **When** they choose "Wyloguj", **Then** the start screen is shown and no page of the application opens until someone signs in.
 6. **Given** a marketing user, **When** they open the address of the raw materials screen directly, **Then** a "no access" page is shown with a way back to the formula list.
 
@@ -116,7 +120,7 @@ From the list, the user opens a formula and sees its header and every version wi
 ### Functional Requirements
 
 - **FR-001**: The system MUST show a start screen with "Zaloguj się" and, after it, the list of the seven sample people with their roles; picking a person signs them in without a password.
-- **FR-002**: The system MUST show the signed-in person's name and role in the top right, with an account menu that offers "Wyloguj" and a quick switch to any other sample person.
+- **FR-002**: The system MUST show the signed-in person's name and role in the side panel, with an account menu that offers "Wyloguj" and a quick switch to any other sample person.
 - **FR-003**: The system MUST show in the side menu only the screens the signed-in role may view: "Receptury" for every role; "Surowce" and "Słownik INCI" for technologist, senior technologist, head of R&D and regulatory.
 - **FR-004**: The system MUST show "Ekran w przygotowaniu" on screens planned for later stories ("Surowce", "Słownik INCI", the composition of a formula).
 - **FR-005**: The system MUST refuse a screen the role may not view with a "no access" page that leads back to the formula list.

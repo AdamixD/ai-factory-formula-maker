@@ -105,11 +105,11 @@ export function SignInPage() {
               <FlaskConicalIcon className="size-5" />
             </span>
             <div className="grid">
-              <span className="text-xl font-semibold">formula-maker</span>
+              <span className="font-semibold">formula-maker</span>
               <span className="text-muted-foreground">Lumena Cosmetics · Receptury R&D</span>
             </div>
           </div>
-          <h1 className="pt-4 text-base font-semibold">Logowanie</h1>
+          <h1 className="pt-4 text-xl font-semibold">Logowanie</h1>
           <CardDescription>
             {picking ? "Wybierz osobę, którą chcesz się zalogować." : "Zaloguj się kontem firmowym, aby otworzyć receptury."}
           </CardDescription>

@@ -16,7 +16,7 @@ test("a technologist signs in and sees every formula with the work in progress",
 
   await people.getByRole("button", { name: /Tomasz Wróbel/ }).click();
   await expect(page).toHaveURL(/\/formulas$/);
-  await expect(page.locator("header").getByRole("button", { name: "Tomasz Wróbel Technolog" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Tomasz Wróbel/ })).toBeVisible();
   const table = page.getByRole("table", { name: "Receptury" });
   await expect(table.locator("tbody tr")).toHaveCount(8);
   const kn07 = table.locator("tbody tr").filter({ hasText: "KN-07" });

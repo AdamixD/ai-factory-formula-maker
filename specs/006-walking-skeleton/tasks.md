@@ -65,7 +65,7 @@ description: "Tasks of 006 walking skeleton"
 
 - [X] T022 [US3] Search text (number and name) and filters "W toku", "Wersja obowiązująca", "Typ produktu" (marketing without "W toku") in `src/features/formulas/FormulasPage.tsx`, `columns.tsx`, `search.ts`
 - [X] T023 [US3] Feature test for filters restored from the address in `src/features/formulas/FormulasPage.test.tsx`
-- [X] T024 [US3] End-to-end `e2e/formulas.spec.ts` (search "KN", W toku = Przesłana, Niezgodna, no results with clear, reload keeps the view) with `checkState`
+- [X] T024 [US3] End-to-end `e2e/formulas.spec.ts` (search by number and by name, W toku = Przesłana, Niezgodna, the product type chosen in its control, no results with clear, reload keeps the view, an outdated address, reserved characters in the search) with `checkState`
 
 ---
 

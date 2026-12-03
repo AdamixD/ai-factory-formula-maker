@@ -28,6 +28,8 @@ const SignIn = z.object({ userId: z.string() });
 export const sessionHandlers = [
   http.get("/api/users", async () => (await scenarioResponse("users", [])) ?? HttpResponse.json(USERS)),
   http.post("/api/session", async ({ request }) => {
+    const scenario = await scenarioResponse("session", {});
+    if (scenario) return scenario;
     const parsed = SignIn.safeParse(await request.json());
     const user = parsed.success ? userById(parsed.data.userId) : undefined;
     if (!user) return HttpResponse.json({ field: "userId", message: "Choose a person from the list" }, { status: 400 });

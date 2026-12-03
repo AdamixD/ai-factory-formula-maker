@@ -66,7 +66,7 @@ All decisions below are technical; the product decisions are in `spec.md` › Cl
   "stan" and "tylko niezgodne" map to the two version columns (spec Clarifications).
 
 ## R6 – Language
-- **Decision**: `App.tsx` uses the locale `pl` (no English switch). Product texts are Polish
+- **Decision**: The product uses the locale `pl`; only `/catalogue` uses `en` (R4, `src/app/showcase.ts`). Product texts are Polish
   literals in `features/*/labels.ts` and the components; block texts come from the `pl`
   dictionary.
 

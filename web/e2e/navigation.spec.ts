@@ -29,14 +29,14 @@ test("the quick switch changes the person and signing out returns to the start s
   await signedInAs(page, PEOPLE.regulatory);
   await page.goto("/raw-materials");
   await expect(page.getByRole("heading", { level: 1, name: "Surowce" })).toBeVisible();
-  await page.locator("header").getByRole("button", { name: "Ewa Lis Regulatory" }).click();
+  await page.getByRole("button", { name: /Ewa Lis/ }).click();
   await expect(page.getByRole("menuitem", { name: "Julia Bąk – Marketing" })).toBeVisible();
   await checkState(page, "account menu open");
   await page.getByRole("menuitem", { name: "Julia Bąk – Marketing" }).click();
   await expect(page).toHaveURL(/\/formulas$/);
-  await expect(page.locator("header").getByRole("button", { name: "Julia Bąk Marketing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Julia Bąk/ })).toBeVisible();
 
-  await page.locator("header").getByRole("button", { name: "Julia Bąk Marketing" }).click();
+  await page.getByRole("button", { name: /Julia Bąk/ }).click();
   await page.getByRole("menuitem", { name: "Wyloguj" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("button", { name: "Zaloguj się" })).toBeVisible();

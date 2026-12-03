@@ -5,12 +5,6 @@ import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
-/** The page header with the person top right (the sidebar's footer shows the person too). */
-const header = () => {
-  const element = document.querySelector<HTMLElement>("header");
-  if (!element) throw new Error("no header");
-  return element;
-};
 
 // The start screen (US-01 US1): "Zaloguj się", then a sample person; the person and the role
 // are shown in the shell afterwards.
@@ -29,7 +23,7 @@ describe("SignInPage", () => {
     expect(within(people).getAllByRole("button")).toHaveLength(7);
     await user.click(within(people).getByRole("button", { name: /Tomasz Wróbel/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Receptury" })).toBeInTheDocument();
-    expect(within(header()).getByRole("button", { name: /Tomasz Wróbel.*Technolog/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tomasz Wróbel.*Technolog/ })).toBeInTheDocument();
   });
 
   it("opens the requested page after sign-in", async () => {
