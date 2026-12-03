@@ -40,11 +40,11 @@ erDiagram
 | formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
 | ingredient | A substance identified by its INCI name (International Nomenclature of Cosmetic Ingredients); limits belong to it. | formula-maker (initial load from SRC-03@v1) | yes | – |
-| limit | The maximum concentration of an ingredient in % w/w for a product type: a number or a text condition, with its source and verification date. | formula-maker (kept by regulatory; initial load from SRC-02@v1 §5.1 and SRC-03@v1) | yes | – |
+| limit | The maximum concentration of an ingredient in % w/w for a product type: a number, a text condition or not restricted, with its source and verification date. | formula-maker (kept by regulatory; initial load from SRC-02@v1 §5.1 and SRC-03@v1) | yes | – |
 | applied limit | The effective limit of an ingredient recorded with a formula version when it is approved. | formula-maker | yes | – |
 | compliance flag | The mark on an approved formula version that exceeds a limit changed after its approval. | formula-maker | no, computed on request | – |
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | formula-maker | yes | [deviation](#deviation) |
-| warning acknowledgement | The approver's record of having checked an ingredient that has no numeric limit for the product type. | formula-maker | yes | – |
+| warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | formula-maker | yes | – |
 | user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | to be decided at P3 (assumption: the company's user directory) | no, referenced by user ID | – |
 | batch | A production quantity of a product of a given mass; a pilot batch is typically 5 kg, a production batch 250–500 kg. | formula-maker | no, computed on request | – |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | report-service (report type formula-sheet) | no, computed on request | – |
@@ -58,14 +58,14 @@ erDiagram
 | phase | contains | formula line | belongs to | 0..n | 1 | FR-08 |
 | raw material | is used in | formula line | uses | 0..n | 1 | FR-08 |
 | raw material | consists of | ingredient | is part of | 1..n | 0..n | FR-02 |
-| ingredient | has | limit | applies to | 0..n | 1 | FR-01 |
+| ingredient | has | limit | applies to | 0..n | 1 | FR-28 |
 | formula version | records | applied limit | is recorded with | 0..n | 1 | FR-13 |
 | ingredient | is subject of | applied limit | concerns | 0..n | 1 | FR-13 |
 | formula version | is marked with | compliance flag | marks | 0..1 | 1 | FR-25 |
 | formula version | has | deviation | is granted for | 0..n | 1 | FR-15 |
 | ingredient | is subject of | deviation | concerns | 0..n | 1 | FR-15 |
-| formula version | has | warning acknowledgement | is given for | 0..n | 1 | FR-11 |
-| ingredient | is subject of | warning acknowledgement | concerns | 0..n | 1 | FR-11 |
+| formula version | has | warning acknowledgement | is given for | 0..n | 1 | FR-29 |
+| ingredient | is subject of | warning acknowledgement | concerns | 0..n | 1 | FR-29 |
 | formula version | is the source of | formula | is copied from | 0..n | 0..1 | FR-22 |
 | formula version | is scaled to | batch | scales | 0..n | 1 | FR-17 |
 | batch | is printed as | formula sheet | presents | 0..n | 1 | FR-19 |
@@ -74,7 +74,7 @@ erDiagram
 | user | edits | formula version | is edited by | 0..n | 1..n | FR-13; product grilling 2026-12-03 |
 | user | requests | deviation | is requested by | 0..n | 1 | FR-15 |
 | user | decides | deviation | is decided by | 0..n | 0..1 | FR-15 |
-| user | gives | warning acknowledgement | is given by | 0..n | 1 | FR-11 |
+| user | gives | warning acknowledgement | is given by | 0..n | 1 | FR-29 |
 
 Read a row as: each formula has 1..n formula versions; each formula version belongs to 1 formula.
 
@@ -89,7 +89,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-05 | The effective limit is the lower of the legal and the internal limit. | FR-10; SRC-02@v1 §5.1 |
 | BR-06 | A version that exceeds a legal limit can never be approved; no deviation is possible. | FR-14, FR-15; product grilling 2026-12-03 |
 | BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient. | FR-14, FR-15; SRC-02@v1 §5.2 |
-| BR-08 | An ingredient of a version without a numeric limit for the product type needs a warning acknowledgement by the approver. | FR-11 |
+| BR-08 | An ingredient of a version with a missing limit or a text condition for the product type needs a warning acknowledgement by the approver; its numeric limit, if any, is still checked; an ingredient whose limits are only not restricted needs none. | FR-29 (CR-001) |
 | BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. | FR-13; SRC-02@v1 §6.1; product grilling 2026-12-03 |
 | BR-10 | A formula has at most one version that is not approved or superseded. | FR-16 |
 | BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-16, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
@@ -99,14 +99,12 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-02; product grilling 2026-12-03 |
 | BR-16 | An approval records the effective limits it applied as applied limits; an approved current version gets the compliance flag when, for an ingredient, the version's total exceeds the current numeric effective limit and that limit is lower than the applied limit or the applied limit was not a number (missing or a text condition). | FR-13, FR-25 |
 | BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
-| BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials and prices. | FR-01, FR-02, FR-20 |
+| BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials and prices. | FR-28, FR-02, FR-20 |
 | BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares, masses or cost. | FR-21; SRC-01@v1 §6 |
 | BR-20 | A formula sheet is produced only for an approved version. | FR-19; SRC-02@v1 §8.1 |
-| BR-21 | An ingredient has at most one legal and one internal limit per product type. | FR-01; SRC-02@v1 §5.1 |
-
-Open for feature grilling: when one of the two limits is a number and the other a text
-condition, the assumption is that the number is checked and the text condition also needs a
-warning acknowledgement.
+| BR-21 | An ingredient has at most one legal and one internal limit per product type. | FR-28; SRC-02@v1 §5.1 |
+| BR-22 | The composition of a raw material used in any formula line never changes; a changed composition is a new raw material. | FR-02, NFR-03; feature grilling US-02 2026-12-03 |
+| BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
 
 ## Lifecycles
 

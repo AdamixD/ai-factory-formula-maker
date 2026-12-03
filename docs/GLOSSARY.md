@@ -28,9 +28,11 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | ingredient | A substance identified by its INCI name (International Nomenclature of Cosmetic Ingredients); limits belong to it. | INCI (SRC-01@v1), nazwa INCI (SRC-02@v1) |
 | internal limit | The company's maximum concentration of an ingredient, applied when lower than the legal limit. | limit wewnętrzny (SRC-02@v1), wewnętrzny (SRC-03@v1) |
 | leave-on | A product that stays on the skin; one of the two product types. | leave-on (SRC-02@v1) |
-| legal limit | The maximum concentration of an ingredient set by Regulation (EC) No 1223/2009, Annexes III and V. | limit prawny (SRC-02@v1), CosIng – zał. V (SRC-03@v1) |
-| limit | The maximum concentration of an ingredient in % w/w for a product type: a number or a text condition, with its source and verification date. | limit stężenia (SRC-01@v1), limity (SRC-03@v1), maximum concentration (SRC-05@v1) |
+| legal limit | The maximum concentration of an ingredient set by Regulation (EC) No 1223/2009, Annexes III and V, or by a binding industry standard such as IFRA; no deviation is possible. | limit prawny (SRC-02@v1), CosIng – zał. V (SRC-03@v1), wg IFRA (SRC-03@v1) |
+| limit | The maximum concentration of an ingredient in % w/w for a product type: a number, a text condition or not restricted, with its source and verification date. | limit stężenia (SRC-01@v1), limity (SRC-03@v1), maximum concentration (SRC-05@v1) |
 | marketing viewer | A user who sees only approved versions as an INCI list without shares. | viewer, marketing (SRC-01@v1) |
+| missing limit | The state of an ingredient that has neither a legal nor an internal limit for a product type; nobody has assessed it yet. | – |
+| not restricted | A limit recording that the ingredient has no maximum concentration for a product type; it raises no warning. | – |
 | phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | faza (SRC-01@v1), faza (SRC-02@v1) |
 | price | A raw material's price in PLN/kg with the date it was last updated. | cena (SRC-01@v1), cena PLN/kg (SRC-03@v1) |
 | product type | Whether the product of a formula version is leave-on or rinse-off; it selects the limits. | – |
@@ -46,4 +48,4 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | technologist | An R&D user who creates and edits formulas and scales batches. | technolog (SRC-01@v1) |
 | total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |
 | user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | użytkownicy (SRC-01@v1) |
-| warning acknowledgement | The approver's record of having checked an ingredient that has no numeric limit for the product type. | – |
+| warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |
