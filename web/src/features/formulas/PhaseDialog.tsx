@@ -48,42 +48,42 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
 
   return (
     <>
-    <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : guard.requestClose())} disablePointerDismissal={dirty}>
-      {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
-      <DialogContent className="sm:max-w-md" showCloseButton={false} initialFocus={inputRef}>
-        <form onSubmit={submit} noValidate className="grid gap-6">
-          <DialogHeader>
-            <DialogTitle>Opis fazy {phase?.letter}</DialogTitle>
-            <DialogDescription>Opis mówi, jak faza jest przygotowywana. Litera fazy się nie zmienia.</DialogDescription>
-          </DialogHeader>
-          <ErrorSummary id={`${id}-summary`} items={error ? [{ target: `${id}-description`, message: error }] : []} />
-          <Field data-invalid={error ? true : undefined}>
-            <FieldLabel htmlFor={`${id}-description`}>Opis</FieldLabel>
-            <FieldDescription id={`${id}-hint`}>Np. wodna, olejowa, zimna – konserwant. Najwyżej 60 znaków.</FieldDescription>
-            <FieldMessage id={`${id}-error`} error={error} />
-            <Input
-              id={`${id}-description`}
-              ref={inputRef}
-              className="max-w-sm"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
-            />
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={guard.requestClose}>
-              Anuluj
-            </Button>
-            <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
-              {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-              Zapisz opis
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-    {guard.question}
+      <Dialog open={phase !== null} onOpenChange={(open) => (open ? undefined : guard.requestClose())} disablePointerDismissal={dirty}>
+        {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
+        <DialogContent className="sm:max-w-md" showCloseButton={false} initialFocus={inputRef}>
+          <form onSubmit={submit} noValidate className="grid gap-6">
+            <DialogHeader>
+              <DialogTitle>Opis fazy {phase?.letter}</DialogTitle>
+              <DialogDescription>Opis mówi, jak faza jest przygotowywana. Litera fazy się nie zmienia.</DialogDescription>
+            </DialogHeader>
+            <ErrorSummary id={`${id}-summary`} items={error ? [{ target: `${id}-description`, message: error }] : []} />
+            <Field data-invalid={error ? true : undefined}>
+              <FieldLabel htmlFor={`${id}-description`}>Opis</FieldLabel>
+              <FieldDescription id={`${id}-hint`}>Np. wodna, olejowa, zimna – konserwant. Najwyżej 60 znaków.</FieldDescription>
+              <FieldMessage id={`${id}-error`} error={error} />
+              <Input
+                id={`${id}-description`}
+                ref={inputRef}
+                className="max-w-sm"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+              />
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>
+                Anuluj
+              </Button>
+              <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
+                {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
+                Zapisz opis
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.question}
     </>
   );
 }

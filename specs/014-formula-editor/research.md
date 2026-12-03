@@ -95,8 +95,12 @@ are the technical ones made within them.
   - Line and phase changes open a `Dialog` with fields built from `Field`, `Input`,
     `RadioGroup`, `Select` and `Checkbox` (the form block is a page; it has no dialog form): the
     raw material is picked from a search `InputGroup` over a `RadioGroup` of the matching active
-    raw materials in a `ScrollArea`. Validation on submit with the domain's Zod schema, errors at
-    the field (UX-FORM-01, UX-FORM-03), refusals of the mock (409) at their field.
+    raw materials in a `ScrollArea` (skeletons while it loads; "Lista surowców jest niedostępna."
+    and a retry when it fails). Validation on submit with the domain's Zod schema, every error at
+    its field with "Błąd:" and in a "Wystąpił problem" summary that takes the focus, as the form
+    block does (UX-FORM-01, UX-FORM-02, UX-FORM-03); refusals of the mock (409) at their field. A
+    dialog with changes asks "Odrzucić wpisane zmiany?" before closing and ignores a click outside
+    it (UX-FORM-10).
   - Removing a line or an empty phase needs no confirmation (spec Clarifications) and reports by
     toast what was removed (UX-FEED-01). Moves that are impossible are not offered.
 - **Rationale**: the composition is a small grouped document (≤ about 30 lines, never searched,

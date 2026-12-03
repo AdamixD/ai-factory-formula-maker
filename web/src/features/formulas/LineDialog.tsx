@@ -17,8 +17,8 @@ import { type PickableRawMaterial, RawMaterialPicker } from "./RawMaterialPicker
 // phase, the raw material, the share (a comma or a dot) and, for water only, q.s. Every field is
 // validated when saved, each error shows at its field and in a summary that takes the focus; the
 // mock's refusals show at their field (UX-FORM-01, UX-FORM-02, UX-FORM-03). A dialog with changes
-// asks before its changes are dropped and does not close on a click outside it (UX-FORM-10). The catalogue has no dialog form yet
-// (requested from ai-factory-core; research.md R7).
+// asks before its changes are dropped and does not close on a click outside it (UX-FORM-10). The
+// catalogue has no dialog form yet (requested from ai-factory-core; research.md R7).
 
 export type LineDialogMode = { kind: "add"; phase: Phase } | { kind: "edit"; phase: Phase; line: Line; computedShare: number | null };
 
@@ -128,113 +128,113 @@ export function LineDialog({
 
   return (
     <>
-    <Dialog open={mode !== null} onOpenChange={(open) => (open ? undefined : guard.requestClose())} disablePointerDismissal={dirty}>
-      {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
-      <DialogContent className="sm:max-w-lg" showCloseButton={false} initialFocus={mode?.kind === "edit" && !mode.line.qs ? shareRef : searchRef}>
-        <form onSubmit={submit} noValidate className="grid gap-6">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>Zmiana zapisze się od razu, a suma przeliczy się po zapisie.</DialogDescription>
-          </DialogHeader>
-          <ErrorSummary id={`${id}-summary`} items={summary} />
-          {values ? (
-            <div className="grid gap-5">
-              <Field>
-                <FieldLabel htmlFor={ids.phase}>Faza</FieldLabel>
-                <FieldMessage id={`${ids.phase}-error`} error={errors.phase} />
-                <Select
-                  items={phases.map((p) => ({ value: p.letter, label: phaseName(p) }))}
-                  value={values.phase}
-                  onValueChange={(value) => set({ phase: (value ?? values.phase) as PhaseLetter })}
-                >
-                  <SelectTrigger
-                    id={ids.phase}
-                    className="w-full max-w-sm"
-                    aria-invalid={errors.phase ? true : undefined}
-                    aria-describedby={errors.phase ? `${ids.phase}-error` : undefined}
+      <Dialog open={mode !== null} onOpenChange={(open) => (open ? undefined : guard.requestClose())} disablePointerDismissal={dirty}>
+        {/* "Anuluj" closes the dialog; the catalogue's close button has an English label (reported to core). */}
+        <DialogContent className="sm:max-w-lg" showCloseButton={false} initialFocus={mode?.kind === "edit" && !mode.line.qs ? shareRef : searchRef}>
+          <form onSubmit={submit} noValidate className="grid gap-6">
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>Zmiana zapisze się od razu, a suma przeliczy się po zapisie.</DialogDescription>
+            </DialogHeader>
+            <ErrorSummary id={`${id}-summary`} items={summary} />
+            {values ? (
+              <div className="grid gap-5">
+                <Field>
+                  <FieldLabel htmlFor={ids.phase}>Faza</FieldLabel>
+                  <FieldMessage id={`${ids.phase}-error`} error={errors.phase} />
+                  <Select
+                    items={phases.map((p) => ({ value: p.letter, label: phaseName(p) }))}
+                    value={values.phase}
+                    onValueChange={(value) => set({ phase: (value ?? values.phase) as PhaseLetter })}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {phases.map((p) => (
-                      <SelectItem key={p.letter} value={p.letter}>
-                        {phaseName(p)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              {choice.status === "failed" ? (
-                <Alert variant="destructive">
-                  <AlertDescription>Nie udało się wczytać katalogu surowców.</AlertDescription>
-                  <AlertAction>
-                    <Button type="button" variant="outline" size="sm" onClick={choice.retry}>
-                      Spróbuj ponownie
-                    </Button>
-                  </AlertAction>
-                </Alert>
-              ) : null}
-              <RawMaterialPicker
-                id={ids.rawMaterialCode}
-                rawMaterials={options}
-                state={choice.status}
-                value={values.rawMaterialCode}
-                onChange={(code) => set({ rawMaterialCode: code })}
-                error={errors.rawMaterialCode}
-                searchRef={searchRef}
-              />
-              {water ? (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id={ids.qs}
-                    checked={values.qs}
-                    onCheckedChange={(checked) =>
-                      set(checked ? { qs: true } : { qs: false, share: values.share || (mode?.kind === "edit" ? shareInputText(mode.computedShare) : "") })
-                    }
-                    aria-invalid={errors.qs ? true : undefined}
-                    aria-describedby={`${ids.qs}-hint${errors.qs ? ` ${ids.qs}-error` : ""}`}
-                  />
-                  <FieldContent>
-                    <FieldLabel htmlFor={ids.qs} className="font-normal">
-                      q.s. – woda uzupełnia recepturę do 100 %
-                    </FieldLabel>
-                    <FieldDescription id={`${ids.qs}-hint`}>Tylko jedna linia wody w recepturze może być q.s.</FieldDescription>
-                    <FieldMessage id={`${ids.qs}-error`} error={errors.qs} />
-                  </FieldContent>
+                    <SelectTrigger
+                      id={ids.phase}
+                      className="w-full max-w-sm"
+                      aria-invalid={errors.phase ? true : undefined}
+                      aria-describedby={errors.phase ? `${ids.phase}-error` : undefined}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {phases.map((p) => (
+                        <SelectItem key={p.letter} value={p.letter}>
+                          {phaseName(p)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
-              ) : null}
-              {water && values.qs ? null : (
-                <Field data-invalid={errors.share ? true : undefined}>
-                  <FieldLabel htmlFor={ids.share}>Udział % w/w</FieldLabel>
-                  <FieldDescription id={`${ids.share}-hint`}>Najwyżej 3 miejsca po przecinku, np. 0,5 albo 72,23.</FieldDescription>
-                  <FieldMessage id={`${ids.share}-error`} error={errors.share} />
-                  <Input
-                    id={ids.share}
-                    ref={shareRef}
-                    inputMode="decimal"
-                    className="max-w-32"
-                    value={values.share}
-                    onChange={(event) => set({ share: event.target.value })}
-                    aria-invalid={errors.share ? true : undefined}
-                    aria-describedby={`${ids.share}-hint${errors.share ? ` ${ids.share}-error` : ""}`}
-                  />
-                </Field>
-              )}
-            </div>
-          ) : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={guard.requestClose}>
-              Anuluj
-            </Button>
-            <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
-              {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-              {mode?.kind === "edit" ? "Zapisz linię" : "Dodaj surowiec"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-    {guard.question}
+                {choice.status === "failed" ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>Nie udało się wczytać katalogu surowców.</AlertDescription>
+                    <AlertAction>
+                      <Button type="button" variant="outline" size="sm" onClick={choice.retry}>
+                        Spróbuj ponownie
+                      </Button>
+                    </AlertAction>
+                  </Alert>
+                ) : null}
+                <RawMaterialPicker
+                  id={ids.rawMaterialCode}
+                  rawMaterials={options}
+                  state={choice.status}
+                  value={values.rawMaterialCode}
+                  onChange={(code) => set({ rawMaterialCode: code })}
+                  error={errors.rawMaterialCode}
+                  searchRef={searchRef}
+                />
+                {water ? (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id={ids.qs}
+                      checked={values.qs}
+                      onCheckedChange={(checked) =>
+                        set(checked ? { qs: true } : { qs: false, share: values.share || (mode?.kind === "edit" ? shareInputText(mode.computedShare) : "") })
+                      }
+                      aria-invalid={errors.qs ? true : undefined}
+                      aria-describedby={`${ids.qs}-hint${errors.qs ? ` ${ids.qs}-error` : ""}`}
+                    />
+                    <FieldContent>
+                      <FieldLabel htmlFor={ids.qs} className="font-normal">
+                        q.s. – woda uzupełnia recepturę do 100 %
+                      </FieldLabel>
+                      <FieldDescription id={`${ids.qs}-hint`}>Tylko jedna linia wody w recepturze może być q.s.</FieldDescription>
+                      <FieldMessage id={`${ids.qs}-error`} error={errors.qs} />
+                    </FieldContent>
+                  </Field>
+                ) : null}
+                {water && values.qs ? null : (
+                  <Field data-invalid={errors.share ? true : undefined}>
+                    <FieldLabel htmlFor={ids.share}>Udział % w/w</FieldLabel>
+                    <FieldDescription id={`${ids.share}-hint`}>Najwyżej 3 miejsca po przecinku, np. 0,5 albo 72,23.</FieldDescription>
+                    <FieldMessage id={`${ids.share}-error`} error={errors.share} />
+                    <Input
+                      id={ids.share}
+                      ref={shareRef}
+                      inputMode="decimal"
+                      className="max-w-32"
+                      value={values.share}
+                      onChange={(event) => set({ share: event.target.value })}
+                      aria-invalid={errors.share ? true : undefined}
+                      aria-describedby={`${ids.share}-hint${errors.share ? ` ${ids.share}-error` : ""}`}
+                    />
+                  </Field>
+                )}
+              </div>
+            ) : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>
+                Anuluj
+              </Button>
+              <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
+                {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
+                {mode?.kind === "edit" ? "Zapisz linię" : "Dodaj surowiec"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.question}
     </>
   );
 }

@@ -59,11 +59,14 @@ describe("composition and total (US1)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
     expect(within(dialog).getAllByText("Wybierz surowiec z listy")).toHaveLength(2);
+    await waitFor(() => expect(within(dialog).getByRole("alert", { name: "Wystąpił problem" })).toHaveFocus());
     await u.type(within(dialog).getByRole("searchbox"), "panth");
     await u.click(within(dialog).getByRole("radio", { name: /S-017 D-Pantenol 75 L/ }));
     await u.type(within(dialog).getByLabelText("Udział % w/w"), "0,1234");
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
     expect(within(dialog).getAllByText("Najwyżej 3 miejsca po przecinku")).toHaveLength(2);
+    // the summary takes the focus on the next frame; type the correction after it has
+    await waitFor(() => expect(within(dialog).getByRole("alert", { name: "Wystąpił problem" })).toHaveFocus());
     await u.clear(within(dialog).getByLabelText("Udział % w/w"));
     await u.type(within(dialog).getByLabelText("Udział % w/w"), "0.5");
     await u.click(within(dialog).getByRole("button", { name: "Dodaj surowiec" }));
@@ -133,6 +136,39 @@ describe("dialog forms (UX-FORM-02, UX-FORM-10)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Dodaj surowiec do fazy C" })).not.toBeInTheDocument(), { timeout: 3000 });
     await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
     dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
+    await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("phase dialog form (UX-FORM-02, UX-FORM-10)", () => {
+  it("summarises a too long description, focuses the summary and its item focuses the field", async () => {
+    const u = user();
+    await openKn07();
+    await menu(u, "Akcje: faza C", "Zmień opis");
+    const dialog = await screen.findByRole("dialog", { name: "Opis fazy C" });
+    await u.clear(within(dialog).getByLabelText("Opis"));
+    await u.type(within(dialog).getByLabelText("Opis"), "x".repeat(61));
+    await u.click(within(dialog).getByRole("button", { name: "Zapisz opis" }));
+    const summary = await within(dialog).findByRole("alert", { name: "Wystąpił problem" });
+    await waitFor(() => expect(summary).toHaveFocus());
+    await u.click(within(summary).getByRole("button", { name: "Najwyżej 60 znaków" }));
+    expect(within(dialog).getByLabelText("Opis")).toHaveFocus();
+  });
+
+  it("asks before dropping a changed description and closes at once without a change", async () => {
+    const u = user();
+    await openKn07();
+    await menu(u, "Akcje: faza C", "Zmień opis");
+    let dialog = await screen.findByRole("dialog", { name: "Opis fazy C" });
+    await u.type(within(dialog).getByLabelText("Opis"), " – zimna");
+    await u.keyboard("{Escape}");
+    const question = await screen.findByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" });
+    await u.click(within(question).getByRole("button", { name: "Odrzuć zmiany" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Opis fazy C" })).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.getByRole("rowheader", { name: "Faza C · chłodzenia (cool-down)" })).toBeInTheDocument();
+    await menu(u, "Akcje: faza C", "Zmień opis");
+    dialog = await screen.findByRole("dialog", { name: "Opis fazy C" });
     await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });

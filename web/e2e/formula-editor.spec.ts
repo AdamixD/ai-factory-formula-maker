@@ -122,6 +122,8 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await expect(dialog.getByLabel("Opis")).toBeFocused();
   await checkState(page, "phase description dialog");
   await dialog.getByLabel("Opis").fill("olejowa");
+  await page.mouse.click(5, 5); // outside the dialog: a changed description stays open
+  await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Zapisz opis" }).click();
   await expect(page.getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
   for (const letter of ["D", "E"]) {
