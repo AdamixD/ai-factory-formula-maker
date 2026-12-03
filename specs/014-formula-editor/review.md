@@ -128,9 +128,9 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R6-1 | P3 | spec | specs/014-formula-editor/research.md:103 | UX-FORM-10 | Research R7 and T011 call the leave-page question "the same question" ("Odrzucić wpisane zmiany?"), while the code asks the form block's "Wyjść bez zapisywania?". | open |
-| R6-2 | P3 | ui | web/e2e/formula-editor.spec.ts:225 | UX-FORM-10 | The leave-page question is tested but not captured with checkState. | open |
-| R6-3 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label, not configurable); the form block's leave question says "Zostań na stronie". | open |
-| R6-4 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item. | open |
+| R6-1 | P3 | spec | specs/014-formula-editor/research.md:103 | UX-FORM-10 | Research R7 and T011 call the leave-page question "the same question" ("Odrzucić wpisane zmiany?"), while the code asks the form block's "Wyjść bez zapisywania?". | deferred: #15 |
+| R6-2 | P3 | ui | web/e2e/formula-editor.spec.ts:225 | UX-FORM-10 | The leave-page question is tested but not captured with checkState. | deferred: #15 |
+| R6-3 | P3 | ui | web/src/features/formulas/dialog-form.tsx:20 | UX-ACT-01 | The question's keep-editing button reads "Anuluj" (the confirm-dialog block's cancel label, not configurable); the form block's leave question says "Zostań na stronie". | deferred: #15 |
+| R6-4 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:75 | UX-STATE-03 | The list's loading skeletons are the generic table rows, not the shape of a radio item. | deferred: #15 |
 
 Verdict: pass with remarks
