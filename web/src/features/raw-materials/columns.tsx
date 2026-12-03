@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import { type DataColumn, dateColumn, numberColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
+import { withCell } from "@/lib/table";
 import type { RawMaterialSummary } from "@/domain/raw-material";
 import { type RawMaterialState, STATE } from "./labels";
 
@@ -31,8 +31,6 @@ export function rowOf(summary: RawMaterialSummary): RawMaterialRow {
   };
 }
 
-const withCell = (column: DataColumn<RawMaterialRow>, cell: (row: RawMaterialRow) => ReactNode): DataColumn<RawMaterialRow> =>
-  ({ ...column, cell: ({ row }: { row: { original: RawMaterialRow } }) => cell(row.original) }) as DataColumn<RawMaterialRow>;
 
 export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
   withCell(textColumn<RawMaterialRow>("code", "Kod", { variant: "mono", hideable: false }), (row) => (
@@ -40,7 +38,7 @@ export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
       {row.code}
     </Link>
   )),
-  // The function reads under the trade name, so the list fits the page (review R1-1).
+  // The function reads under the trade name, so the eight columns fit a 1280 px page.
   withCell(textColumn<RawMaterialRow>("tradeName", "Nazwa handlowa / funkcja", { hideable: false }), (row) => (
     <span className="grid">
       <span className="font-medium">{row.tradeName}</span>

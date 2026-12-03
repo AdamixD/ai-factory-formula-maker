@@ -36,6 +36,10 @@
 
 - Q: Is the wording of FR-28 and FR-29 (CR-001) accepted? → A: Yes; the product owner: "akceptuję CR-001 oraz treść FR-28 i FR-29 (FR-01 i FR-11 do archiwum, specyfikacja i plan wskazują nowe numery)".
 
+### Session 2026-12-03 (review round 2, product owner)
+
+- Q: The eight columns of "Surowce" do not fit a 1280 px screen; may the function read under the trade name instead of in its own column? → A: Yes; the product owner: "funkcja pod nazwą handlową – akceptuję (kolumna „Nazwa handlowa / funkcja”), lista ma się mieścić bez przewijania w bok". This replaces the separate "Funkcja" column of the first session.
+
 ### Session 2026-12-03 (developer defaults, plan)
 
 - Q: How does the "Stan" filter default to active raw materials? → A: The list block's filters start empty, so an empty "Stan" filter lists the active raw materials only and the page says so; choosing "Nieaktywny" lists the inactive ones and choosing both lists all. A default value for a filter is requested from ai-factory-core.
@@ -53,7 +57,7 @@ A technologist, senior technologist, head of R&D or regulatory opens "Surowce" a
 
 **Acceptance Scenarios**:
 
-1. **Given** a signed-in technologist, **When** they open "Surowce", **Then** the active raw materials are listed by code with Kod, Nazwa handlowa, INCI, Funkcja, Dostawca, Cena PLN/kg, Data ceny and Stan.
+1. **Given** a signed-in technologist, **When** they open "Surowce", **Then** the active raw materials are listed by code with Kod, Nazwa handlowa / funkcja (the function under the trade name), INCI, Dostawca, Cena PLN/kg, Data ceny and Stan.
 2. **Given** the list, **When** the user types "glycerin", **Then** S-002, S-003 (Glycerin) and S-012 (Ethylhexylglycerin) are listed (by name or INCI), and typing "S-01" lists the codes that contain it.
 3. **Given** the list, **When** the user picks the supplier "Nordchem GmbH", **Then** only its raw materials are listed; **When** they pick "Nieaktywny" in the Stan filter, **Then** the inactive raw materials are listed, marked "Nieaktywny" (both values list all).
 4. **Given** the list, **When** the user opens S-003, **Then** the details show its data, the composition "Glycerin 100 %", "Ostatnia zmiana" with who and when, and "Używany w recepturach" with BL-05 and its versions.
@@ -136,7 +140,7 @@ Regulatory adds an ingredient, records or changes each of its four limits with i
 
 ### Functional Requirements
 
-- **FR-001**: The system MUST list raw materials for technologist, senior technologist, head of R&D and regulatory with Kod, Nazwa handlowa, INCI, Funkcja, Dostawca, Cena PLN/kg, Data ceny and Stan, sorted by code, searchable by part of the code, the trade name or the INCI ignoring case, filterable by Stan (without a choice only active raw materials are listed; "Aktywny", "Nieaktywny" or both) and by Dostawca; search and filters are kept in the page address (FR-02 of the register).
+- **FR-001**: The system MUST list raw materials for technologist, senior technologist, head of R&D and regulatory with Kod, Nazwa handlowa / funkcja (the function under the trade name, so the list fits the screen), INCI, Dostawca, Cena PLN/kg, Data ceny and Stan, sorted by code, searchable by part of the code, the trade name or the INCI ignoring case, filterable by Stan (without a choice only active raw materials are listed; "Aktywny", "Nieaktywny" or both) and by Dostawca; search and filters are kept in the page address (FR-02 of the register).
 - **FR-002**: The system MUST show a raw material's details: code, trade name, function, supplier, price in PLN/kg with its date, state, composition (ingredient and share 100 %), "Ostatnia zmiana" (who and when) and "Używany w recepturach" (formula number, name, version numbers).
 - **FR-003**: The system MUST let only a senior technologist add a raw material with trade name, function, supplier, price in PLN/kg (positive, up to 2 decimals) and one ingredient picked from the dictionary at 100 %; on save it assigns the next free code S-NNN, sets the state active and the price date to today (FR-02 of the register; BR-15).
 - **FR-004**: The system MUST let only a senior technologist edit a raw material's trade name, function, supplier and price; a price change sets the price date to today; the ingredient can change only while no formula line uses the raw material (BR-22).

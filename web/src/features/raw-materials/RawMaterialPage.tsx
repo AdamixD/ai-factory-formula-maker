@@ -1,4 +1,4 @@
-import { PencilIcon, PowerIcon, PowerOffIcon, Trash2Icon } from "lucide-react";
+import { CircleAlertIcon, PencilIcon, PowerIcon, PowerOffIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { refusalOf } from "@/api/client";
 import { deleteRawMaterial, getRawMaterial, setRawMaterialActive } from "@/api/raw-materials";
@@ -147,6 +147,7 @@ export function RawMaterialPage() {
 
   async function setActive(active: boolean) {
     const updated = await setRawMaterialActive(code, active);
+    setRefused(false);
     setLoad({ status: "ready", rawMaterial: updated });
     toast.add({ title: active ? `Surowiec ${code} jest znów aktywny` : `Surowiec ${code} oznaczono jako nieaktywny`, type: "success" });
   }
@@ -198,6 +199,7 @@ export function RawMaterialPage() {
       />
       {refused && used > 0 ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden />
           <AlertTitle>Nie można usunąć surowca {code}</AlertTitle>
           <AlertDescription>Surowiec jest użyty {inFormulas(used)}. Zamiast usuwać, oznacz go jako nieaktywny.</AlertDescription>
         </Alert>

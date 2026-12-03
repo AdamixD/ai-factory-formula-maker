@@ -75,8 +75,8 @@ web/
     ├── domain/              Zod schemas and types shared by api, mocks and tests
     ├── api/                 shared API client (parses with domain schemas)
     ├── lib/                 shared code of features and app: the signed-in person (session.tsx,
-    │                        session-context.ts), role names (roles.ts) and the "Ostatnia zmiana"
-    │                        text (changed.ts)
+    │                        session-context.ts), role names (roles.ts), the "Ostatnia zmiana"
+    │                        text (changed.ts) and a list column with its own cell (table.ts)
     ├── mocks/               MSW: handlers/<feature>.ts, handlers.ts, browser.ts, node.ts,
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here

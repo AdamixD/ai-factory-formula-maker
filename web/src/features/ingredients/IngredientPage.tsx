@@ -1,4 +1,4 @@
-import { CheckIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { refusalOf } from "@/api/client";
 import { confirmLimit, deleteIngredient, getIngredient } from "@/api/ingredients";
@@ -39,7 +39,7 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
-function LimitActions({ name, onEdit, onConfirm }: { name: string; onEdit: () => void; onConfirm?: () => void }) {
+function LimitActions({ name, edit, onConfirm }: { name: string; edit: { id: string; kind: LimitKind; productType: ProductType }; onConfirm?: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Akcje: limit ${name}`} />}>
@@ -47,7 +47,8 @@ function LimitActions({ name, onEdit, onConfirm }: { name: string; onEdit: () =>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuGroup>
-          <DropdownMenuItem onClick={onEdit}>
+          {/* Editing goes to another page, so the item is a link (UX-ACT-04). */}
+          <DropdownMenuItem render={<Link to="/ingredients/$id/limits/$kind/$productType" params={edit} />}>
             <PencilIcon />
             Edytuj limit
           </DropdownMenuItem>
@@ -63,15 +64,14 @@ function LimitActions({ name, onEdit, onConfirm }: { name: string; onEdit: () =>
   );
 }
 
-/** The four limits; regulatory's actions sit in one menu per row, so the table fits (review R1-10). */
+/** The four limits; regulatory's actions sit in one menu per row, so the table fits its section. */
 function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDetails; canEdit: boolean; onConfirm: (kind: LimitKind, productType: ProductType) => void }) {
   const format = useFormat();
-  const navigateTo = useNavigateTo();
   return (
     <Table aria-label={`Limity składnika ${ingredient.inci}`}>
       <TableHeader>
         <TableRow>
-          <TableHead>Rodzaj</TableHead>
+          <TableHead>Typ produktu / rodzaj</TableHead>
           <TableHead>Limit</TableHead>
           <TableHead>Źródło i weryfikacja</TableHead>
           <TableHead>Ostatnia zmiana</TableHead>
@@ -125,7 +125,7 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
                 <TableCell className="text-end">
                   <LimitActions
                     name={name}
-                    onEdit={() => navigateTo(`/ingredients/${encodeURIComponent(ingredient.id)}/limits/${kind}/${productType}`)}
+                    edit={{ id: ingredient.id, kind, productType }}
                     onConfirm={limit ? () => onConfirm(kind, productType) : undefined}
                   />
                 </TableCell>
@@ -187,6 +187,7 @@ export function IngredientPage() {
 
   async function confirm(kind: LimitKind, productType: ProductType) {
     try {
+      setRefused(null);
       const updated = await confirmLimit(id, kind, productType);
       setLoad({ status: "ready", ingredient: updated });
       toast.add({ title: `Potwierdzono aktualność limitu: ${KIND[kind].label.toLowerCase()} ${PRODUCT_TYPE[productType]}`, type: "success" });
@@ -233,6 +234,7 @@ export function IngredientPage() {
       <PageHeader title={ingredient ? ingredient.inci : "Składnik INCI"} description="Składnik Słownika INCI z limitami prawnymi i wewnętrznymi." actions={actions} />
       {refused && used > 0 ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden />
           <AlertTitle>{refused === "rename" ? "Nie można zmienić nazwy składnika" : "Nie można usunąć składnika"}</AlertTitle>
           <AlertDescription>
             Składnik jest w składzie {used === 1 ? "1 surowca" : `${used} surowców`}. Nazwę zmienia się i usuwa tylko w składniku, którego nie ma w żadnym surowcu.

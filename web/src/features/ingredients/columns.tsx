@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import { type DataColumn, numberColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
+import { withCell } from "@/lib/table";
 import type { EffectiveLimit, IngredientSummary } from "@/domain/ingredient";
 import { Verified } from "./cells";
 import { effectiveLimitPlain } from "./labels";
@@ -33,8 +33,6 @@ export function rowOf(summary: IngredientSummary): IngredientRow {
   };
 }
 
-const withCell = (column: DataColumn<IngredientRow>, cell: (row: IngredientRow) => ReactNode): DataColumn<IngredientRow> =>
-  ({ ...column, cell: ({ row }: { row: { original: IngredientRow } }) => cell(row.original) }) as DataColumn<IngredientRow>;
 
 const limitCell = (limit: (row: IngredientRow) => EffectiveLimit) => (row: IngredientRow) => <EffectiveLimitText limit={limit(row)} />;
 
