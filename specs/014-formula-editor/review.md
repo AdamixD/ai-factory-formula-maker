@@ -8,30 +8,56 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R1-1 | P0 | ui | web/src/features/formulas/FormulasPage.tsx:103 | UX-ACT-01 | On the empty formula list a technologist sees two primary "Nowa receptura" buttons, in the header and in the empty state. | open |
-| R1-2 | P0 | ui | web/src/features/formulas/LineDialog.tsx:39 | UX-FORM-02, UX-FORM-03 | The line dialog stops at the first problem (no raw material hides an invalid share), has no error summary and does not move the focus to a problem. | open |
-| R1-3 | P0 | ui | web/src/features/formulas/LineDialog.tsx:117 | UX-FORM-03 | Errors at "Faza", q.s., "Udział % w/w" and the phase "Opis" (PhaseDialog.tsx:54) have no "Błąd:" prefix for screen readers. | open |
-| R1-4 | P1 | standards | web/src/features/formulas/useComposition.ts:50 | spec Edge Cases, T009 | No test covers a change that fails (not a 400/409 refusal): the toast and the composition left as it was. | open |
-| R1-5 | P1 | spec | web/src/features/formulas/Composition.test.tsx:100 | AC US2/6 | Unmarking q.s. (the share field takes the computed share, empty on overflow; the share then stays typed) is untested at every level. | open |
-| R1-6 | P1 | spec | web/src/mocks/handlers/formulas.test.ts:176 | AC US4/6 | That the only phase cannot be removed is untested: the mock test's 409 comes from a phase with lines, and the hidden "Usuń fazę" is not checked. | open |
-| R1-7 | P1 | spec | web/src/features/formulas/Composition.test.tsx:154 | AC US5/6 | No test opens the add dialog and checks that an inactive raw material is not offered. | open |
-| R1-8 | P1 | ui | web/src/features/formulas/Composition.tsx:94 | UX-FEED-01 | Only removals are reported by toast; adding, changing and moving a line, adding and describing a phase are silent (a move changes the order without notice). | open |
-| R1-9 | P1 | ui | web/e2e/formula-editor.spec.ts | AC US3/5, AC US4/3, AC US2/3, AC US2/4, AC US5/5 | Visible outcomes without an end-to-end state: no "Nowa receptura" and no access for other roles, no "Dodaj fazę" with five phases, the water share "–" on overflow, no q.s. for other raw materials, the inactive warning gone after removing its line. | open |
-| R1-10 | P1 | ui | web/e2e/__screenshots__ | AC US1/1, AC US3/6 | No baselines for formula-editor.spec.ts and formula-new.spec.ts, and none updated for the screens the range changes (formula details, formula list for technologists, empty list, formula loading and error states). | open |
-| R1-11 | P2 | standards | web/src/features/formulas/Composition.tsx:59 | – | A failed load of the raw material catalogue becomes an empty picker ("Żaden aktywny surowiec nie pasuje") with no error or retry. | open |
-| R1-12 | P2 | standards | web/src/features/formulas/LineDialog.tsx:84 | – | Water is looked up among active raw materials only, so editing a q.s. line of an inactive water raw material silently drops q.s. | open |
-| R1-13 | P2 | standards | web/src/mocks/handlers/formulas.test.ts:146 | AC US1/6 | "Przesuń w dół" and the last line not moving down are untested. | open |
-| R1-14 | P2 | spec | web/src/features/formulas/Composition.test.tsx:154 | AC US5/1 | No UI test opens another author's draft as a technologist or senior technologist, the case where the author check decides. | open |
-| R1-15 | P2 | spec | specs/014-formula-editor/tasks.md:72 | I | T020, T021, T025 and T026 name files the range does not change; the work is in other test files. | open |
-| R1-16 | P2 | spec | specs/014-formula-editor/data-model.md:20 | II | "Composition" is used for a version's phases and lines, while docs/GLOSSARY.md defines it as a raw material's ingredients. | open |
-| R1-17 | P2 | ui | web/e2e/formula-editor.spec.ts:73 | AC US2/1, AC US2/3, AC US5/4 | The states "water q.s.", "q.s. overflow" and "inactive raw material warning" capture images without the water row or the "Nieaktywny" badge. | open |
-| R1-18 | P2 | ui | web/src/features/formulas/LineDialog.tsx:105 | UX-FORM-10 | The line and phase dialogs close on Escape or an outside click and drop typed values without asking. | open |
-| R1-19 | P3 | standards | web/src/features/formulas/LineDialog.tsx:23 | – | The local `shareText` shares its name with the exported `shareText` of labels.ts but formats differently. | open |
-| R1-20 | P3 | standards | web/src/mocks/handlers/catalogue.ts:25 | – | `resetCatalogue` and `resetFormulas` both reset the whole store and setup.ts calls both. | open |
-| R1-21 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:100 | – | `PageSections` is not re-indented inside the new conditional. | open |
-| R1-22 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:43 | – | An invalid picker turns the search text and every option label red. | open |
-| R1-23 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:47 | – | The hint breaks the example code "S-002" across two lines. | open |
-| R1-24 | P3 | ui | web/src/features/formulas/CompositionTable.tsx:74 | UX-TABLE-01 | Raw material codes use the body font here and the monospace face in the raw material list. | open |
-| R1-25 | P3 | ui | web/src/features/formulas/Composition.tsx:160 | – | The edit hint next to "Wersja" moves with its length (beside or below the select). | open |
+| R1-1 | P0 | ui | web/src/features/formulas/FormulasPage.tsx:103 | UX-ACT-01 | On the empty formula list a technologist sees two primary "Nowa receptura" buttons, in the header and in the empty state. | fixed in `caff5a4` |
+| R1-2 | P0 | ui | web/src/features/formulas/LineDialog.tsx:39 | UX-FORM-02, UX-FORM-03 | The line dialog stops at the first problem (no raw material hides an invalid share), has no error summary and does not move the focus to a problem. | fixed in `caff5a4` |
+| R1-3 | P0 | ui | web/src/features/formulas/LineDialog.tsx:117 | UX-FORM-03 | Errors at "Faza", q.s., "Udział % w/w" and the phase "Opis" (PhaseDialog.tsx:54) have no "Błąd:" prefix for screen readers. | fixed in `caff5a4` |
+| R1-4 | P1 | standards | web/src/features/formulas/useComposition.ts:50 | spec Edge Cases, T009 | No test covers a change that fails (not a 400/409 refusal): the toast and the composition left as it was. | fixed in `caff5a4` |
+| R1-5 | P1 | spec | web/src/features/formulas/Composition.test.tsx:100 | AC US2/6 | Unmarking q.s. (the share field takes the computed share, empty on overflow; the share then stays typed) is untested at every level. | carried: R2-7 |
+| R1-6 | P1 | spec | web/src/mocks/handlers/formulas.test.ts:176 | AC US4/6 | That the only phase cannot be removed is untested: the mock test's 409 comes from a phase with lines, and the hidden "Usuń fazę" is not checked. | fixed in `caff5a4` |
+| R1-7 | P1 | spec | web/src/features/formulas/Composition.test.tsx:154 | AC US5/6 | No test opens the add dialog and checks that an inactive raw material is not offered. | fixed in `caff5a4` |
+| R1-8 | P1 | ui | web/src/features/formulas/Composition.tsx:94 | UX-FEED-01 | Only removals are reported by toast; adding, changing and moving a line, adding and describing a phase are silent (a move changes the order without notice). | fixed in `caff5a4` |
+| R1-9 | P1 | ui | web/e2e/formula-editor.spec.ts | AC US3/5, AC US4/3, AC US2/3, AC US2/4, AC US5/5 | Visible outcomes without an end-to-end state: no "Nowa receptura" and no access for other roles, no "Dodaj fazę" with five phases, the water share "–" on overflow, no q.s. for other raw materials, the inactive warning gone after removing its line. | fixed in `caff5a4` |
+| R1-10 | P1 | ui | web/e2e/__screenshots__ | AC US1/1, AC US3/6 | No baselines for formula-editor.spec.ts and formula-new.spec.ts, and none updated for the screens the range changes (formula details, formula list for technologists, empty list, formula loading and error states). | carried: R2-8 |
+| R1-11 | P2 | standards | web/src/features/formulas/Composition.tsx:59 | – | A failed load of the raw material catalogue becomes an empty picker ("Żaden aktywny surowiec nie pasuje") with no error or retry. | fixed in `caff5a4` |
+| R1-12 | P2 | standards | web/src/features/formulas/LineDialog.tsx:84 | – | Water is looked up among active raw materials only, so editing a q.s. line of an inactive water raw material silently drops q.s. | fixed in `caff5a4` |
+| R1-13 | P2 | standards | web/src/mocks/handlers/formulas.test.ts:146 | AC US1/6 | "Przesuń w dół" and the last line not moving down are untested. | fixed in `caff5a4` |
+| R1-14 | P2 | spec | web/src/features/formulas/Composition.test.tsx:154 | AC US5/1 | No UI test opens another author's draft as a technologist or senior technologist, the case where the author check decides. | fixed in `caff5a4` |
+| R1-15 | P2 | spec | specs/014-formula-editor/tasks.md:72 | I | T020, T021, T025 and T026 name files the range does not change; the work is in other test files. | fixed in `caff5a4` |
+| R1-16 | P2 | spec | specs/014-formula-editor/data-model.md:20 | II | "Composition" is used for a version's phases and lines, while docs/GLOSSARY.md defines it as a raw material's ingredients. | fixed in `caff5a4` |
+| R1-17 | P2 | ui | web/e2e/formula-editor.spec.ts:73 | AC US2/1, AC US2/3, AC US5/4 | The states "water q.s.", "q.s. overflow" and "inactive raw material warning" capture images without the water row or the "Nieaktywny" badge. | fixed in `caff5a4` |
+| R1-18 | P2 | ui | web/src/features/formulas/LineDialog.tsx:105 | UX-FORM-10 | The line and phase dialogs close on Escape or an outside click and drop typed values without asking. | carried: R2-11 |
+| R1-19 | P3 | standards | web/src/features/formulas/LineDialog.tsx:23 | – | The local `shareText` shares its name with the exported `shareText` of labels.ts but formats differently. | fixed in `caff5a4` |
+| R1-20 | P3 | standards | web/src/mocks/handlers/catalogue.ts:25 | – | `resetCatalogue` and `resetFormulas` both reset the whole store and setup.ts calls both. | fixed in `caff5a4` |
+| R1-21 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:100 | – | `PageSections` is not re-indented inside the new conditional. | fixed in `caff5a4` |
+| R1-22 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:43 | – | An invalid picker turns the search text and every option label red. | fixed in `caff5a4` |
+| R1-23 | P3 | ui | web/src/features/formulas/RawMaterialPicker.tsx:47 | – | The hint breaks the example code "S-002" across two lines. | fixed in `caff5a4` |
+| R1-24 | P3 | ui | web/src/features/formulas/CompositionTable.tsx:74 | UX-TABLE-01 | Raw material codes use the body font here and the monospace face in the raw material list. | fixed in `caff5a4` |
+| R1-25 | P3 | ui | web/src/features/formulas/Composition.tsx:160 | – | The edit hint next to "Wersja" moves with its length (beside or below the select). | fixed in `caff5a4` |
+
+Verdict: blocked
+
+## Round 2 – 2026-12-03 – `caff5a4`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R2-1 | P0 | ui | web/src/features/formulas/FieldMessage.tsx:31 | UX-FORM-02 | The dialogs' error summary is titled "Popraw 1 błąd" / "Popraw błędy: n"; the form-page block (and UX-FORM-02) title it "Wystąpił problem". | open |
+| R2-2 | P0 | ui | web/src/features/formulas/PhaseDialog.tsx:34 | UX-FORM-02 | A failed submit of the phase dialog shows no error summary and leaves the focus where it was. | open |
+| R2-3 | P0 | ui | web/src/features/formulas/RawMaterialPicker.tsx:74 | UX-STATE-03 | The raw material list loads with a spinner and text instead of skeletons in the shape of the content. | open |
+| R2-4 | P1 | standards | web/src/features/formulas/LineDialog.tsx:114 | UX-FORM-02 | The error summary is untested: its title, the focus moving to it and its links focusing their fields. | open |
+| R2-5 | P1 | standards | web/src/features/formulas/LineDialog.tsx:129 | UX-FORM-10 | That a dialog with changes does not close on an outside click is untested. | open |
+| R2-6 | P1 | standards | web/src/features/formulas/Composition.tsx:139 | UX-FEED-01 | The toasts after changing a line, adding a phase and describing a phase are never asserted. | open |
+| R2-7 | P1 | spec | web/src/features/formulas/LineDialog.tsx:208 | AC US2/6 | Unmarking q.s. on overflow (the share field stays empty) is untested. | open |
+| R2-8 | P1 | ui | web/e2e/__screenshots__ | AC US1/1, AC US3/6 | No baselines for formula-editor.spec.ts and formula-new.spec.ts; formula-list-empty and kn-07-details baselines are stale. | open |
+| R2-9 | P2 | standards | web/src/features/formulas/LineDialog.tsx:52 | – | `validate` restates the "share required unless q.s." rule instead of using the domain's `LineInputSchema`. | open |
+| R2-10 | P2 | spec | specs/014-formula-editor/plan.md:84 | II | plan.md, tasks.md (T005) and research.md still say both reset calls remain; the plan's tree lacks FieldMessage.tsx. | open |
+| R2-11 | P2 | ui | web/src/features/formulas/LineDialog.tsx:129 | UX-FORM-10 | Escape and "Anuluj" still close a dialog with changes and drop them without asking. | open |
+| R2-12 | P2 | ui | web/src/features/formulas/RawMaterialPicker.tsx:79 | UX-STATE-04 | After a failed catalogue load the list says "Żaden aktywny surowiec nie pasuje do „”", as if a search had no matches. | open |
+| R2-13 | P2 | ui | web/src/features/formulas/LineDialog.tsx:165 | FR-013 | The loading and failed states of the raw material list have no end-to-end state. | open |
+| R2-14 | P2 | ui | web/e2e/formula-editor.spec.ts:81 | – | Toasts cover the subject of "q.s. overflow" (the total's message) and "inactive raw material warning" (the S-012 row). | open |
+| R2-15 | P3 | standards | web/src/mocks/handlers/catalogue.ts:24 | – | Two blank lines left where the reset wrappers were removed (also formulas.ts:16). | open |
 
 Verdict: blocked
