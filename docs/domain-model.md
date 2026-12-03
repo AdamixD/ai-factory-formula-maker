@@ -1,0 +1,146 @@
+# Domain model (conceptual) – formula-maker
+
+The business concepts of formula-maker and how they relate, independent of storage.
+Terms and definitions: `docs/GLOSSARY.md`. Derived from product grilling
+(2026-12-03), SRC-01@v1, SRC-02@v1, SRC-03@v1, SRC-04@v1 and SRC-06@v1.
+
+```mermaid
+erDiagram
+  FORMULA ||--|{ FORMULA_VERSION : has
+  FORMULA_VERSION ||--|{ PHASE : "is divided into"
+  PHASE ||--o{ FORMULA_LINE : contains
+  RAW_MATERIAL ||--o{ FORMULA_LINE : "is used in"
+  RAW_MATERIAL }o--|{ INGREDIENT : "consists of"
+  INGREDIENT ||--o{ LIMIT : has
+  FORMULA_VERSION ||--o{ APPLIED_LIMIT : records
+  INGREDIENT ||--o{ APPLIED_LIMIT : "is subject of"
+  FORMULA_VERSION ||--o| COMPLIANCE_FLAG : "is marked with"
+  FORMULA_VERSION ||--o{ DEVIATION : has
+  INGREDIENT ||--o{ DEVIATION : "is subject of"
+  FORMULA_VERSION ||--o{ WARNING_ACKNOWLEDGEMENT : has
+  INGREDIENT ||--o{ WARNING_ACKNOWLEDGEMENT : "is subject of"
+  FORMULA_VERSION |o--o{ FORMULA : "is the source of"
+  FORMULA_VERSION ||--o{ BATCH : "is scaled to"
+  BATCH ||--o{ FORMULA_SHEET : "is printed as"
+  USER ||--o{ FORMULA_VERSION : authors
+  USER |o--o{ FORMULA_VERSION : approves
+  USER }|--o{ FORMULA_VERSION : edits
+  USER ||--o{ DEVIATION : requests
+  USER |o--o{ DEVIATION : decides
+  USER ||--o{ WARNING_ACKNOWLEDGEMENT : gives
+```
+
+## Concepts
+
+| Concept | Definition | System of record | Stored by this product | Lifecycle |
+|---|---|---|---|---|
+| formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | formula-maker | yes | – |
+| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval. | formula-maker | yes | [formula version](#formula-version) |
+| phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | formula-maker | yes | – |
+| formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
+| raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
+| ingredient | A substance identified by its INCI name (International Nomenclature of Cosmetic Ingredients); limits belong to it. | formula-maker (initial load from SRC-03@v1) | yes | – |
+| limit | The maximum concentration of an ingredient in % w/w for a product type: a number or a text condition, with its source and verification date. | formula-maker (kept by regulatory; initial load from SRC-02@v1 §5.1 and SRC-03@v1) | yes | – |
+| applied limit | The effective limit of an ingredient recorded with a formula version when it is approved. | formula-maker | yes | – |
+| compliance flag | The mark on an approved formula version that exceeds a limit changed after its approval. | formula-maker | no, computed on request | – |
+| deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | formula-maker | yes | [deviation](#deviation) |
+| warning acknowledgement | The approver's record of having checked an ingredient that has no numeric limit for the product type. | formula-maker | yes | – |
+| user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | to be decided at P3 (assumption: the company's user directory) | no, referenced by user ID | – |
+| batch | A production quantity of a product of a given mass; a pilot batch is typically 5 kg, a production batch 250–500 kg. | formula-maker | no, computed on request | – |
+| formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | report-service (report type formula-sheet) | no, computed on request | – |
+
+## Relationships
+
+| From | Phrase (from → to) | To | Phrase (to → from) | To per from | From per to | Origin |
+|---|---|---|---|---|---|---|
+| formula | has | formula version | belongs to | 1..n | 1 | FR-06, FR-16 |
+| formula version | is divided into | phase | belongs to | 1..n | 1 | FR-07 |
+| phase | contains | formula line | belongs to | 0..n | 1 | FR-08 |
+| raw material | is used in | formula line | uses | 0..n | 1 | FR-08 |
+| raw material | consists of | ingredient | is part of | 1..n | 0..n | FR-02 |
+| ingredient | has | limit | applies to | 0..n | 1 | FR-01 |
+| formula version | records | applied limit | is recorded with | 0..n | 1 | FR-13 |
+| ingredient | is subject of | applied limit | concerns | 0..n | 1 | FR-13 |
+| formula version | is marked with | compliance flag | marks | 0..1 | 1 | FR-25 |
+| formula version | has | deviation | is granted for | 0..n | 1 | FR-15 |
+| ingredient | is subject of | deviation | concerns | 0..n | 1 | FR-15 |
+| formula version | has | warning acknowledgement | is given for | 0..n | 1 | FR-11 |
+| ingredient | is subject of | warning acknowledgement | concerns | 0..n | 1 | FR-11 |
+| formula version | is the source of | formula | is copied from | 0..n | 0..1 | FR-22 |
+| formula version | is scaled to | batch | scales | 0..n | 1 | FR-17 |
+| batch | is printed as | formula sheet | presents | 0..n | 1 | FR-19 |
+| user | authors | formula version | is authored by | 0..n | 1 | FR-06, FR-23 |
+| user | approves | formula version | is approved by | 0..n | 0..1 | FR-13 |
+| user | edits | formula version | is edited by | 0..n | 1..n | FR-13; product grilling 2026-12-03 |
+| user | requests | deviation | is requested by | 0..n | 1 | FR-15 |
+| user | decides | deviation | is decided by | 0..n | 0..1 | FR-15 |
+| user | gives | warning acknowledgement | is given by | 0..n | 1 | FR-11 |
+
+Read a row as: each formula has 1..n formula versions; each formula version belongs to 1 formula.
+
+## Business rules
+
+| ID | Rule | Origin |
+|---|---|---|
+| BR-01 | A formula version can be submitted only when its total is 100.00 % ±0.01 %. | FR-12; SRC-02@v1 §4.1, §4.2 |
+| BR-02 | A formula version has at most one q.s. line, and only for water (Aqua); its share is 100 % minus the other lines. | FR-09; SRC-02@v1 §3.3 |
+| BR-03 | Shares are recorded in % w/w with up to 3 decimals. | FR-08; SRC-04@v1 §Ustalenia |
+| BR-04 | The limit check sums each ingredient over all lines of a version (all phases, all raw materials) and compares it with the effective limit for the version's product type. | FR-10, FR-27; SRC-02@v1 §3.2, §5.1 |
+| BR-05 | The effective limit is the lower of the legal and the internal limit. | FR-10; SRC-02@v1 §5.1 |
+| BR-06 | A version that exceeds a legal limit can never be approved; no deviation is possible. | FR-14, FR-15; product grilling 2026-12-03 |
+| BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient. | FR-14, FR-15; SRC-02@v1 §5.2 |
+| BR-08 | An ingredient of a version without a numeric limit for the product type needs a warning acknowledgement by the approver. | FR-11 |
+| BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. | FR-13; SRC-02@v1 §6.1; product grilling 2026-12-03 |
+| BR-10 | A formula has at most one version that is not approved or superseded. | FR-16 |
+| BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-16, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
+| BR-12 | A formula number is unique and never changes. | FR-06 |
+| BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
+| BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |
+| BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-02; product grilling 2026-12-03 |
+| BR-16 | An approval records the effective limits it applied as applied limits; an approved current version gets the compliance flag when, for an ingredient, the version's total exceeds the current numeric effective limit and that limit is lower than the applied limit or the applied limit was not a number (missing or a text condition). | FR-13, FR-25 |
+| BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
+| BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials and prices. | FR-01, FR-02, FR-20 |
+| BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares, masses or cost. | FR-21; SRC-01@v1 §6 |
+| BR-20 | A formula sheet is produced only for an approved version. | FR-19; SRC-02@v1 §8.1 |
+| BR-21 | An ingredient has at most one legal and one internal limit per product type. | FR-01; SRC-02@v1 §5.1 |
+
+Open for feature grilling: when one of the two limits is a number and the other a text
+condition, the assumption is that the number is checked and the text condition also needs a
+warning acknowledgement.
+
+## Lifecycles
+
+### formula version
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft : formula created, copied or changed
+  draft --> submitted : author submits (total within tolerance)
+  submitted --> draft : author withdraws
+  submitted --> draft : reviewer returns with a comment
+  submitted --> approved : reviewer approves
+  draft --> [*] : author discards
+  approved --> superseded : a newer version is approved
+```
+
+### deviation
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested : author requests with a justification
+  requested --> accepted : head of R&D accepts
+  requested --> rejected : head of R&D rejects
+  accepted --> [*]
+  rejected --> [*]
+```
+
+### raw material
+
+```mermaid
+stateDiagram-v2
+  [*] --> active : senior technologist adds it
+  active --> inactive : marked inactive
+  inactive --> active : reactivated
+  active --> [*] : deleted (only when used in no formula line)
+  inactive --> [*] : deleted (only when used in no formula line)
+```
