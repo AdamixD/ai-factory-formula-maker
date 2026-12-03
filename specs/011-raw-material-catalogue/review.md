@@ -47,12 +47,27 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | web/src/features/raw-materials/columns.tsx:44 | FR-001, AC US1/1 | The separate "Funkcja" column the grilling decided is merged into "Nazwa handlowa / funkcja"; spec.md records no decision for it. | open |
-| R2-2 | P1 | ui | web/src/features/ingredients/IngredientPage.tsx:159 | UX-ACT-04 | "Edytuj limit" in the row menu navigates from onClick instead of being a link. | open |
-| R2-3 | P3 | standards | web/src/features/ingredients/columns.tsx:36 | – | withCell is copied in three features and the term/description Row in two pages. | open |
-| R2-4 | P3 | standards | web/src/features/raw-materials/columns.tsx:43 | – | Code comments cite review finding IDs as their reason (also IngredientPage.tsx:66). | open |
-| R2-5 | P3 | ui | web/src/features/ingredients/IngredientPage.tsx:84 | – | The limits table's first column is headed "Rodzaj" but leads with the product type. | open |
-| R2-6 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:199 | – | The refusal alert stays after the user follows its advice (also IngredientPage.tsx:298). | open |
-| R2-7 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:200 | – | The refusal alerts have no icon (also IngredientPage.tsx:299). | open |
+| R2-1 | P1 | spec | web/src/features/raw-materials/columns.tsx:44 | FR-001, AC US1/1 | The separate "Funkcja" column the grilling decided is merged into "Nazwa handlowa / funkcja"; spec.md records no decision for it. | fixed in `1bad0af` |
+| R2-2 | P1 | ui | web/src/features/ingredients/IngredientPage.tsx:159 | UX-ACT-04 | "Edytuj limit" in the row menu navigates from onClick instead of being a link. | fixed in `1bad0af` |
+| R2-3 | P3 | standards | web/src/features/ingredients/columns.tsx:36 | – | withCell is copied in three features and the term/description Row in two pages. | carried: R3-2 |
+| R2-4 | P3 | standards | web/src/features/raw-materials/columns.tsx:43 | – | Code comments cite review finding IDs as their reason (also IngredientPage.tsx:66). | fixed in `1bad0af` |
+| R2-5 | P3 | ui | web/src/features/ingredients/IngredientPage.tsx:84 | – | The limits table's first column is headed "Rodzaj" but leads with the product type. | fixed in `1bad0af` |
+| R2-6 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:199 | – | The refusal alert stays after the user follows its advice (also IngredientPage.tsx:298). | fixed in `1bad0af` |
+| R2-7 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:200 | – | The refusal alerts have no icon (also IngredientPage.tsx:299). | fixed in `1bad0af` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-03 – `1bad0af`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | standards | web/src/features/raw-materials/RawMaterialPage.tsx:150 | FR-005, AC US2/5, AC US4/6 | The refusal alert now clears after another action (also IngredientPage.tsx:190), but no test checks it. | open |
+| R3-2 | P3 | standards | web/src/features/ingredients/IngredientPage.tsx:33 | – | The term/description Row component is copied in IngredientPage.tsx and RawMaterialPage.tsx:28. | open |
+| R3-3 | P3 | spec | web/src/features/raw-materials/columns.tsx:41 | FR-001 | The comment speaks of eight columns; the list has seven. | open |
+| R3-4 | P3 | standards | web/src/features/ingredients/columns.tsx:36 | – | Removing the local withCell left two blank lines in a row (also raw-materials and formulas columns.tsx). | open |
 
 Verdict: blocked
