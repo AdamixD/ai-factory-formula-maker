@@ -109,7 +109,7 @@ Verdict: pass with remarks
 
 Escalated: Tak, wyślij (Rekomendowane)
 
-Axes: ui
+Axes: spec, standards, ui
 
 Reviewers: subagent, claude-opus-5-5
 
