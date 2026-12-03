@@ -99,9 +99,25 @@ Reviewers: subagent, claude-opus-5-5
 | R4-2 | P2 | ui | web/src/features/formulas/FormulasPage.tsx:83 | UX-STATE-01 | The empty list offers no action to create the first formula (creation comes with a later story). | deferred: #9 |
 | R4-3 | P2 | ui | web/src/app/ProductShell.tsx:56 | UX-FEED-02 | A failed person switch and a failed sign-out are reported only by a toast. | deferred: #9 |
 | R4-4 | P2 | ui | web/src/app/ProductShell.tsx:116 | FR-002 | With the sidebar collapsed or on a narrow screen, the signed-in person's name and role are not visible at a glance. | deferred: #9 |
-| R4-5 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | open |
-| R4-6 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | open |
-| R4-7 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | open |
+| R4-5 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | carried: R5-1 |
+| R4-6 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | carried: R5-2 |
+| R4-7 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | carried: R5-3 |
+
+Verdict: pass with remarks
+
+## Round 5 – 2026-12-03 – `7464dbc`
+
+Escalated: Tak, wyślij (Rekomendowane)
+
+Axes: ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P3 | standards | web/src/features/formulas/FormulaPage.tsx:102 | – | The "Ekran w przygotowaniu" state repeats InPreparation of the placeholder feature. | open |
+| R5-2 | P3 | ui | web/src/features/formulas/cells.tsx:13 | – | The compliance badge wraps under the version, doubling the row height of BL-05. | open |
+| R5-3 | P3 | ui | web/src/app/ProductShell.tsx:94 | – | In the sidebar's narrower account menu some person items wrap onto two lines. | open |
 
 Verdict: pass with remarks
 
