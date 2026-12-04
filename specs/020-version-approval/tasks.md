@@ -66,8 +66,8 @@ description: "Tasks of 020 version approval"
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T014 End-to-end `e2e/formula-approval.spec.ts` with `checkState` regions on the section, the dialogs, the deviation cell and the history; existing specs adjusted where the page grew; region baselines rendered locally in the container twice with the same images (`npm run e2e:update`), changed page baselines from CI (`npm run e2e:accept`)
-- [ ] T015 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` in `web/` and the quickstart walkthrough; mark FR-12, FR-13, FR-14, FR-15 `implemented`; mark the tasks done
+- [X] T014 End-to-end `e2e/formula-approval.spec.ts` with `checkState` regions on the section, the dialogs, the deviation cell and the history; existing specs adjusted where the page grew; region baselines rendered locally in the container twice with the same images (`npm run e2e:update`), changed page baselines from CI (`npm run e2e:accept`)
+- [X] T015 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` in `web/` and the quickstart walkthrough; mark FR-12, FR-13, FR-14, FR-15 `implemented`; mark the tasks done
 
 ---
 
