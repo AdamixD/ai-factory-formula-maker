@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { type DataColumn, dateColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
 import { withCell, withValuesFilter } from "@/lib/table";
@@ -54,7 +55,18 @@ export function formulaColumns(options: { withWork: boolean }): DataColumn<Formu
         withCell(statusColumn<FormulaRow, WorkStatus>("work", "W toku", { options: WORK_STATUS }), (row) => <Work row={row} />),
         (row) => row.summary.inProgress?.states ?? ["none"],
       ),
-      textColumn<FormulaRow>("author", "Autor", { variant: "muted" }),
+      // The authors of several variants wrap within the column, so the list keeps to the page width (US-06).
+      withCell(textColumn<FormulaRow>("author", "Autor", { variant: "muted" }), (row) => (
+        <span className="whitespace-normal text-muted-foreground">
+          {row.author.split(", ").map((name, index) => (
+            // A line breaks only between two authors, never inside a name.
+            <Fragment key={name}>
+              {index > 0 ? ", " : null}
+              <span className="whitespace-nowrap">{name}</span>
+            </Fragment>
+          ))}
+        </span>
+      )),
     );
   }
   columns.push(dateColumn<FormulaRow>("changedAt", options.withWork ? "Ostatnia zmiana" : "Data zatwierdzenia"));
