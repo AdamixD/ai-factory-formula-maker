@@ -37,6 +37,9 @@ describe("RawMaterialForm", () => {
     expect(await screen.findByText(/jego składu nie można zmienić/)).toBeInTheDocument();
     expect(screen.getByText("Phenoxyethanol")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Składnik INCI" })).not.toBeInTheDocument();
+    // no price field and no description about a price date (AC US2/3)
+    expect(screen.queryByLabelText(/Cena/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/data ceny|datę ceny/i)).not.toBeInTheDocument();
     const supplier = screen.getByLabelText("Dostawca");
     await user.clear(supplier);
     await user.type(supplier, "ChemPol");

@@ -33,7 +33,7 @@ export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
       {row.code}
     </Link>
   )),
-  // The function reads under the trade name, as in the list's first release (US-02).
+  // The function reads under the trade name, so a raw material's name and role read as one (US-02 grilling).
   withCell(textColumn<RawMaterialRow>("tradeName", "Nazwa handlowa / funkcja", { hideable: false }), (row) => (
     <span className="grid">
       <span className="font-medium">{row.tradeName}</span>

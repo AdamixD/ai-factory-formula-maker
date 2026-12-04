@@ -79,7 +79,7 @@ A senior technologist keeps raw materials with their code, trade name, function,
 ## Assumptions
 
 - Specs `011-raw-material-catalogue` and `018-batch-scaling` stay as history; this spec records the removal.
-- The roadmap, register, glossary and domain model already record CR-002 (PR #26); only T-01's state changes.
+- The register, glossary and domain model already record CR-002 (PR #26). The roadmap is refreshed with `af-roadmap` on this branch, the next work branch after US-05: US-05 `done` (PR #28 merged), US-06 `ready` with its issue #29, T-01 `in-progress`.
 
 ## Sources *(mandatory)*
 
@@ -87,6 +87,7 @@ A senior technologist keeps raw materials with their code, trade name, function,
 |---|---|---|
 | #24 | T-01 | the task and its scope |
 | T-01 | docs/roadmap.md, epic E1 (#5) | done before the P2 acceptance |
+| US-05, US-06 | docs/roadmap.md, #20, #29 | the roadmap refresh on this branch |
 | CR-002 | docs/requirements/changes.md | batch cost and prices withdrawn |
 | FR-30 | requirements register, accepted | the catalogue without prices (replaces FR-02) |
 | FR-18 | requirements register, deprecated | the batch cost that leaves |

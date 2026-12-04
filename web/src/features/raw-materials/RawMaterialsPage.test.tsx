@@ -29,6 +29,8 @@ describe("RawMaterialsPage", () => {
     expect(s003).toHaveTextContent("Glycerin");
     expect(s003).toHaveTextContent("Nordchem GmbH");
     expect(s003).not.toHaveTextContent(/zł/);
+    expect(screen.getByText(/^Katalog surowców handlowych ze składem INCI\./)).toBeInTheDocument();
+    expect(screen.queryByText(/ceną|cena|ceny|cenę|PLN/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Dodaj surowiec" })).not.toBeInTheDocument();
   });
 

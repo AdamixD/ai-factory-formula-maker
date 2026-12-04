@@ -14,6 +14,7 @@ description: "Tasks of 024 remove prices"
 
 ## Phase 1: Setup
 
+- [X] T000 Refresh `docs/roadmap.md` with `af-roadmap` (spec Assumptions): US-05 `done`, US-06 `ready` with its new issue #29 (User Story under #5), T-01 `in-progress`
 - [X] T001 Confirm `npm run lint`, `npm run typecheck` and `npm test` pass in `web/` on the branch before changes
 
 ---

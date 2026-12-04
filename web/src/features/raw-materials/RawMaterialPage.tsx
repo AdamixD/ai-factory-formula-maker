@@ -194,7 +194,7 @@ export function RawMaterialPage() {
         <ErrorState description="Nie udało się wczytać surowca." onRetry={retry} />
       ) : (
         <PageSections>
-          <PageSection id="data" title="Dane surowca" description="Nazwa handlowa, funkcja w recepturze, dostawca i stan surowca.">
+          <PageSection id="data" title="Dane surowca" description="Kod nadaje system przy dodaniu i nie zmienia się.">
             {rawMaterial ? <Data rawMaterial={rawMaterial} /> : <LoadingState rows={4} label="Wczytywanie surowca" />}
           </PageSection>
           <PageSection id="composition" title="Skład" description="Składnik ze Słownika INCI i jego udział w surowcu.">
