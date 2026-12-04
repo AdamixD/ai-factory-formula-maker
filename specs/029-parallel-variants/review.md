@@ -45,17 +45,34 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | ui | web/e2e/__screenshots__/formula-limits.spec.ts/bl-05-compliant-again-light.png | core ADR-0037 | The light baseline taken from CI run 47353889080 froze the toast "Zapisano limit" over the table; nothing in the range changes that screen, the dark one was not updated. | open |
-| R2-2 | P1 | ui | web/src/features/formulas/labels.ts:502 | AC US2/3 | The expired request ("Prośba wygasła" in the limit table of a not-selected variant) is a new visible state that no end-to-end test reaches. | open |
-| R2-3 | P2 | data | docs/domain-model.md:70 | FR-32; core ADR-0038 | The new relationship gives every variant exactly one source; a first "v1 A" and the sample drafts have none (0..1). | open |
-| R2-4 | P2 | data | docs/domain-model.md:70 | core ADR-0038 | The row names `variant`, which is no concept of its own (a formula version), and the erDiagram lacks the relationship. | open |
-| R2-5 | P2 | standards | web/src/domain/approval.ts:91 | FR-005 | No test checks that `deviationState` returns "expired" or that the badge shows. | open |
-| R2-6 | P2 | standards | web/src/domain/formula.ts:112 | BR-10 | No test fails if open variants may take a number other than the next one. | open |
-| R2-7 | P3 | data | web/src/domain/approval.ts:49 | – | Comments still call the expiry of a request "the lapse" (also History.tsx:12). | open |
-| R2-8 | P3 | data | docs/GLOSSARY.md:18 | – | "expired deviation request" is out of alphabetical order. | open |
-| R2-9 | P3 | standards | web/src/features/formulas/ComparisonPage.tsx:128 | – | `cn(buttonVariants(…))` with one argument looks like a no-op. | open |
-| R2-10 | P3 | standards | web/src/features/formulas/columns.tsx:640 | – | The author cell splits the display string `row.author` on ", ". | open |
-| R2-11 | P3 | spec | specs/029-parallel-variants/quickstart.md:7 | – | Step 1 lists the authors in the old order. | open |
-| R2-12 | P3 | ui | web/src/features/formulas/columns.tsx:59 | E4 | Row heights still vary: ŻM-04 wraps "Przesłana", the authors wrap with the sidebar collapsed. | open |
+| R2-1 | P1 | ui | web/e2e/__screenshots__/formula-limits.spec.ts/bl-05-compliant-again-light.png | core ADR-0037 | The light baseline taken from CI run 47353889080 froze the toast "Zapisano limit" over the table; nothing in the range changes that screen, the dark one was not updated. | fixed in `1af77b6` |
+| R2-2 | P1 | ui | web/src/features/formulas/labels.ts:502 | AC US2/3 | The expired request ("Prośba wygasła" in the limit table of a not-selected variant) is a new visible state that no end-to-end test reaches. | fixed in `1af77b6` |
+| R2-3 | P2 | data | docs/domain-model.md:70 | FR-32; core ADR-0038 | The new relationship gives every variant exactly one source; a first "v1 A" and the sample drafts have none (0..1). | fixed in `1af77b6` |
+| R2-4 | P2 | data | docs/domain-model.md:70 | core ADR-0038 | The row names `variant`, which is no concept of its own (a formula version), and the erDiagram lacks the relationship. | fixed in `1af77b6` |
+| R2-5 | P2 | standards | web/src/domain/approval.ts:91 | FR-005 | No test checks that `deviationState` returns "expired" or that the badge shows. | fixed in `1af77b6` |
+| R2-6 | P2 | standards | web/src/domain/formula.ts:112 | BR-10 | No test fails if open variants may take a number other than the next one. | fixed in `1af77b6` |
+| R2-7 | P3 | data | web/src/domain/approval.ts:49 | – | Comments still call the expiry of a request "the lapse" (also History.tsx:12). | fixed in `1af77b6` |
+| R2-8 | P3 | data | docs/GLOSSARY.md:18 | – | "expired deviation request" is out of alphabetical order. | fixed in `1af77b6` |
+| R2-9 | P3 | standards | web/src/features/formulas/ComparisonPage.tsx:128 | – | `cn(buttonVariants(…))` with one argument looks like a no-op. | fixed in `1af77b6` |
+| R2-10 | P3 | standards | web/src/features/formulas/columns.tsx:640 | – | The author cell splits the display string `row.author` on ", ". | carried: R3-5 |
+| R2-11 | P3 | spec | specs/029-parallel-variants/quickstart.md:7 | – | Step 1 lists the authors in the old order. | fixed in `1af77b6` |
+| R2-12 | P3 | ui | web/src/features/formulas/columns.tsx:59 | E4 | Row heights still vary: ŻM-04 wraps "Przesłana", the authors wrap with the sidebar collapsed. | carried: R3-6 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-04 – `1af77b6`
+
+Axes: spec, standards, data, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | ui | web/e2e/formula-variants.spec.ts:169 | AC US2/3 | No end-to-end check that the formula list drops "Odstępstwo do decyzji" once the variant with the request is not selected. | deferred: #32 |
+| R3-2 | P3 | data | docs/domain-model.md:23 | – | The erDiagram label of the variant-source relationship differs from its table row. | deferred: #32 |
+| R3-3 | P3 | standards | web/src/features/formulas/useApproval.tsx:157 | – | The open-variant check repeats `isOpen` of domain/formula.ts. | deferred: #32 |
+| R3-4 | P3 | standards | web/src/features/formulas/LimitTable.tsx:155 | – | `open` now also covers `not_selected`; the name misleads. | deferred: #32 |
+| R3-5 | P3 | standards | web/src/features/formulas/columns.tsx:64 | – | The author cell splits the display string `row.author` on ", ". | deferred: #32 |
+| R3-6 | P3 | ui | web/src/features/formulas/columns.tsx:59 | E4 | List row heights vary: ŻM-04 wraps "Przesłana", the authors wrap with the sidebar collapsed. | deferred: #32 |
+
+Verdict: pass with remarks
