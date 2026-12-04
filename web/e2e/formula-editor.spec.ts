@@ -147,8 +147,8 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
   const refused = page.getByRole("alert").filter({ hasText: "Faza A ma surowce. Usunąć można tylko pustą fazę." });
   await expect(refused).toBeVisible();
-  await refused.scrollIntoViewIfNeeded(); // "Zatwierdzanie" (US-05) above "Skład" pushed the refusal out of the viewport
-  await checkState(page, "phase with lines refused");
+  // The section, not the page: "Zatwierdzanie" (US-05) above "Skład" pushed the refusal out of the viewport.
+  await checkState(page, "phase with lines refused", { region: section(page) });
 });
 
 test("US5: another person's draft is read-only and another version can be chosen", async ({ page }) => {

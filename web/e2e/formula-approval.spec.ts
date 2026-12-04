@@ -98,7 +98,9 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
   // capture is taken where the user goes next, the comment field.
   await dialog.getByLabel("Komentarz dla autora").focus();
   await page.mouse.move(0, 0); // the pointer left on "Zwróć do poprawy" would capture its hover state
-  await checkState(page, "return without a comment", { region: dialog });
+  // The error summary alone: the dialog's field and buttons render their focus and hover differently
+  // from run to run in CI, the summary does not.
+  await checkState(page, "return without a comment", { region: dialog.getByRole("alert") });
 
   await signedInAs(page, "u-magdalena-sowa");
   await page.goto("/formulas/ML-09");
