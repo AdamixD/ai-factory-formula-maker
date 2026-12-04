@@ -64,7 +64,7 @@ description: "Tasks of 037 formula sheet preview and marketing view"
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T012 `e2e/formula-sheet.spec.ts` (research.md R8): US-1…US-3 with `checkState` region captures of the new states (sheet of KN-07 v2 at 250 kg, KN-07 v1 superseded, KR-15 deviation, the "Partia" note on v3 A, the sheet refused for v3 A, marketing's "Skład INCI" of v2 and v1 after the toast left) and the print media check; region baselines rendered twice in the container
+- [X] T012 `e2e/formula-sheet.spec.ts` (research.md R8): US-1…US-3 with `checkState` region captures of the new states (sheet of KN-07 v2 at 250 kg, KN-07 v1 superseded, KR-15 deviation, the "Partia" note on v3 A, the sheet refused for v3 A, marketing's "Skład INCI" of v2 and v1 after the toast left) and the print media check; region baselines rendered twice in the container
 - [ ] T013 Run the whole end-to-end suite in the container, list the existing captures that change and send the list to the product owner before the CI wave; then one CI wave of `react.yml` for the page baselines (`npm run e2e:accept`) and review every diff
 - [ ] T014 Run quickstart.md; `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in `web/`; `docs/` checks from AGENTS.md
 

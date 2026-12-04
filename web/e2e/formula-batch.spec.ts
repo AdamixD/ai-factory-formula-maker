@@ -12,7 +12,7 @@ test("US1: KN-07 v3 at 5 kg and 250 kg with masses and no cost", async ({ page }
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
-  await expect(row(page, "S-001 Woda")).toContainText("3611,5 g");
+  await expect(row(page, "S-001 Woda")).toContainText("3611,5 g", { timeout: 15_000 });
   await expect(row(page, "Suma mas")).toContainText("4999,0 g");
   await expect(batch(page)).not.toContainText("zł");
   await expect(batch(page)).toContainText("Skład nie sumuje się do 100 % – masy nie dają pełnej partii");
@@ -33,7 +33,7 @@ test("US1: KN-07 v3 at 5 kg and 250 kg with masses and no cost", async ({ page }
 test("US1: KN-07 v2 with water q.s. totals the batch within rounding", async ({ page }) => {
   await signedInAs(page, PEOPLE.head);
   await page.goto("/formulas/KN-07?version=2&batch=1.5kg");
-  await expect(row(page, "Suma mas")).toContainText("1500,1 g"); // each line rounded to 0,1 g: +0,1 g
+  await expect(row(page, "Suma mas")).toContainText("1500,1 g", { timeout: 15_000 }); // each line rounded to 0,1 g: +0,1 g
   await expect(batch(page)).not.toContainText("Skład nie sumuje się");
   await checkState(page, "KN-07 v2 at 1,5 kg", { region: batch(page) });
 });

@@ -11,6 +11,10 @@ Decisions of the design (US-08, #37). Product decisions are in the spec's Clarif
   …"), which the browser also offers as the file name when the print is saved as PDF. Its toolbar
   (back to the formula, "Wielkość partii", "Drukuj") and the note "Podgląd…" carry `print:hidden`;
   the sheet itself is an `article` that looks like an A4 page on screen and fills the page in print.
+  The frame wraps the page in the catalogue's `ThemeProvider` (the shell holds it elsewhere), so
+  the page follows the light or dark mode on screen; the print is always light: the page removes
+  the class `dark` from `<html>` on `beforeprint` and restores it on `afterprint` (a dark page
+  would print light text on white paper).
 - **Rationale**: the print must hold only the sheet (FR-008), and the catalogue's `AppShell` is
   core-managed with no print rule; hiding it from the product would need CSS in a managed file or
   selectors on its internals. A document frame needs neither and keeps every catalogue file as it
