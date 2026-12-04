@@ -17,9 +17,10 @@
     15 s with `toHaveCount` "1" – the failure of develop run 47392960366, attempt 1 (dark). Its
     page snapshot shows the notice "Zapisano limit: wewnętrzny Leave-on" on BL-05's page.
   - The trace of the passing attempt 2 shows the other order: the wait at line 109 saw the notice
-    and took 5,8 s until it left.
+    and took 5.8 s until it left.
   - Reproduced locally with a scratch copy of the test whose `fetch` delays the PUT of the limit:
-    60 ms – the CI failure (the notice stays, 1 of 3 runs); 120, 180, 300, 600 and 1 500 ms – the
+    60 ms – the edge of the window (the CI failure once in 3 runs, later none in 3); 80 ms – the CI
+    failure on every run (the notice stays); 120, 180, 300, 600 and 1,500 ms – the
     list is reached before the save and still shows BL-05 "Niezgodna z aktualnym limitem" (every
     run).
 - **"Maximum update depth exceeded"** in the same log is printed by the unit test
@@ -47,8 +48,8 @@
 
 ## R3 – How to prove it
 
-- **Decision**: (a) red/green with the scratch copy and the delayed save (60, 180, 1 500 ms, 3 runs
-  each), not committed; (b) the real test, 30 runs in a row per colour mode
+- **Decision**: (a) red/green with the scratch copy and the delayed save (80, 180, 1,500 ms, at least 3 runs
+  each; 60 ms is the edge of the race window and fails only now and then), not committed; (b) the real test, 30 runs in a row per colour mode
   (`--repeat-each=30`), in the pinned container used by CI, without baselines (the comparison is
   CI's job); (c) one CI run of `react.yml` on the pull request.
 - **Rationale**: (a) makes the race deterministic, (b) matches CI's environment and its slower
@@ -63,7 +64,7 @@
 | 80 ms | 5 of 5 failed: the notice stays, `toHaveCount` got "1" (the CI failure) | 5 of 5 passed |
 | 100 ms | 5 of 5 failed (4 × the notice stays, 1 × BL-05 still flagged) | 5 of 5 passed |
 | 180 ms | 3 of 3 failed: BL-05 still flagged in the list | 5 of 5 passed |
-| 1 500 ms | 3 of 3 failed: BL-05 still flagged in the list | 5 of 5 passed |
+| 1,500 ms | 3 of 3 failed: BL-05 still flagged in the list | 5 of 5 passed |
 
 The scratch spec was deleted after the runs.
 
@@ -73,4 +74,4 @@ The fixed case, unchanged application, in the pinned container
 `mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc…` (linux/amd64, as in CI), without
 retries (`retries: 0`, so a single failure counts):
 `npx playwright test e2e/formula-limits.spec.ts -g "raises the limit back" --repeat-each=30` –
-**60 passed, 0 failed** (30 light, 30 dark, 8,9 min). The whole file on the host: 10 passed.
+**60 passed, 0 failed** (30 light, 30 dark, 8.9 min). The whole file on the host: 10 passed.

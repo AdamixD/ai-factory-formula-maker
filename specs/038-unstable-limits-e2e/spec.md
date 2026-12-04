@@ -29,8 +29,8 @@ The team relies on the acceptance test of FR-25: regulatory raises the internal 
 
 **Acceptance Scenarios**:
 
-1. **Given** the test of the flag after a limit change and a save that answers 60 ms later than usual, **When** the test saves the limit, opens "Receptury", checks the list and opens BL-05, **Then** today the notice "Zapisano limit: wewnętrzny Leave-on" never leaves and the test fails waiting for it (as on `develop`, run 47392960366); after the fix the test passes.
-2. **Given** a save that answers 180 ms or 1,5 s later, **When** the test runs, **Then** today it reaches the list before the limit is saved and fails on BL-05's flag; after the fix it waits for the save and passes.
+1. **Given** the test of the flag after a limit change and a save that answers 80 ms later than usual, **When** the test saves the limit, opens "Receptury", checks the list and opens BL-05, **Then** today the notice "Zapisano limit: wewnętrzny Leave-on" never leaves and the test fails waiting for it (as on `develop`, run 47392960366); after the fix the test passes.
+2. **Given** a save that answers 180 ms or 1.5 s later, **When** the test runs, **Then** today it reaches the list before the limit is saved and fails on BL-05's flag; after the fix it waits for the save and passes.
 3. **Given** the unchanged application, **When** the test runs 30 times in a row in both colour modes in the CI test container, **Then** it passes every time.
 
 ### Edge Cases
@@ -51,7 +51,7 @@ The team relies on the acceptance test of FR-25: regulatory raises the internal 
 
 ### Measurable Outcomes
 
-- **SC-001**: With the save delayed by 60, 180 and 1 500 ms, the current test fails and the fixed test passes (3 runs each).
+- **SC-001**: With the save delayed by 80, 180 and 1,500 ms, the current test fails on every run and the fixed test passes on every run (at least 3 runs each).
 - **SC-002**: The fixed test passes 30 times in a row in each colour mode in the CI test container.
 - **SC-003**: `develop` is green in the web pipeline after the merge, with no rerun.
 
