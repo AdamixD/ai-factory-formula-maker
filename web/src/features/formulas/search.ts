@@ -47,6 +47,9 @@ export const formulaSearch: UrlSearch<{ version: string; batch: string }> = {
   defaults: { version: "", batch: DEFAULT_PARAM },
 };
 
+/** The URL state of "Karta receptury": the version ("v2"; empty is the version in force) and the batch size, as on the formula's page (US-08). */
+export const sheetSearch = formulaSearch;
+
 /** The URL state of "Porównanie": the keys of the left and right versions (FR-33; specs/029-parallel-variants research R8). */
 export const comparisonSearch: UrlSearch<{ left: string; right: string }> = {
   schema: z.object({

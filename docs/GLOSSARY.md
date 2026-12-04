@@ -50,6 +50,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | senior technologist | A technologist who may also review and maintain raw materials. | senior technolog (SRC-01@v1) |
 | share | The mass fraction of a formula line in the product, in % w/w with 3 decimals. | udział % w/w (SRC-01@v1), udział (SRC-02@v1) |
 | submission | Handing a draft formula version over for approval; locks it for editing. | przekazanie do zatwierdzenia (SRC-02@v1) |
+| superseded version | A formula version that was approved and then replaced by a later approval (lifecycle state `superseded`); it stays read-only, has a formula sheet that says it is no longer in force, and marketing still sees it. With the version in force it makes up the "approved versions" of BR-19 and BR-20. | – |
 | take over | Another technologist becoming the author of a draft variant; the previous author stays among its editors. | – |
 | technologist | An R&D user who creates and edits formulas and scales batches. | technolog (SRC-01@v1) |
 | to verify | The state of an ingredient that waits for regulatory: a product type with a missing limit, or a limit without a verification date. | – |
@@ -57,4 +58,5 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | użytkownicy (SRC-01@v1) |
 | variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it is a draft or submitted until a reviewer approves it, and then becomes that version, or another variant is approved and it becomes not selected; its author may discard it while it is a draft. | wariant, warianty równoległe (SRC-01@v2) |
 | variant comparison | Two versions or variants of a formula shown side by side by phase, with raw materials present in only one, different shares and different phases marked. | porównuje warianty obok siebie (SRC-01@v2) |
+| version in force | The one formula version of a formula in the lifecycle state `approved`: the latest approval, not yet superseded. | – |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |

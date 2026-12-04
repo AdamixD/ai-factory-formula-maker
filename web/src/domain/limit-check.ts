@@ -1,5 +1,6 @@
-import { type Phase, toThousandths, totalOf } from "./composition";
+import { type Phase, toThousandths } from "./composition";
 import type { ProductType } from "./formula";
+import { inciKey, inciTotals } from "./inci";
 import { type AppliedLimit, type CheckedIngredient, type EffectiveLimit, effectiveLimit, type Limit, type LimitKind } from "./ingredient";
 
 // The limit check of a formula version and its compliance flag (FR-10, FR-25, FR-29; BR-04…BR-08,
@@ -27,10 +28,6 @@ export interface IngredientCheck {
   /** A missing limit or a text condition the approver must acknowledge (BR-08). */
   warning: Warning | null;
 }
-
-/** The key of an INCI name: one ingredient however its name is cased or spaced (FR-28). */
-export const inciKey = (inci: string) => inci.trim().toLowerCase();
-const keyOf = inciKey;
 
 /** 3 for a legal excess, 2 for an internal one, 1 for a warning, 0 otherwise (the order of the table). */
 export function severityOf(check: Pick<IngredientCheck, "exceeded" | "warning">): number {
@@ -62,16 +59,8 @@ function judge(limits: readonly Pick<Limit, "kind" | "productType" | "form">[], 
  * total and INCI name.
  */
 export function checkLimits(phases: readonly Phase[], ingredients: readonly CheckedIngredient[], productType: ProductType): IngredientCheck[] {
-  const total = totalOf({ phases: [...phases] });
-  const sums = new Map<string, { inci: string; total: number }>();
-  for (const line of phases.flatMap((p) => p.lines)) {
-    const share = line.qs ? (total.qs?.share ?? 0) : line.share === null ? 0 : toThousandths(line.share);
-    const key = keyOf(line.rawMaterial.inci);
-    const sum = sums.get(key) ?? { inci: line.rawMaterial.inci, total: 0 };
-    sums.set(key, { ...sum, total: sum.total + share });
-  }
-  const rows = [...sums.entries()].map(([key, sum]) => {
-    const ingredient = ingredients.find((i) => keyOf(i.inci) === key);
+  const rows = [...inciTotals(phases).entries()].map(([key, sum]) => {
+    const ingredient = ingredients.find((i) => inciKey(i.inci) === key);
     return { inci: ingredient?.inci ?? sum.inci, total: sum.total, ...judge(ingredient?.limits ?? [], productType, sum.total) };
   });
   return rows.sort((a, b) => severityOf(b) - severityOf(a) || b.total - a.total || a.inci.localeCompare(b.inci, "pl"));
@@ -79,15 +68,15 @@ export function checkLimits(phases: readonly Phase[], ingredients: readonly Chec
 
 /** The ingredients over a limit, by INCI (lowercase), with the kind exceeded: the marks of the lines. */
 export function exceededByInci(checks: readonly IngredientCheck[]): Map<string, LimitKind> {
-  return new Map(checks.flatMap((c) => (c.exceeded ? [[keyOf(c.inci), c.exceeded.kind] as const] : [])));
+  return new Map(checks.flatMap((c) => (c.exceeded ? [[inciKey(c.inci), c.exceeded.kind] as const] : [])));
 }
 
-export const exceededKindOf = (marks: ReadonlyMap<string, LimitKind>, inci: string): LimitKind | undefined => marks.get(keyOf(inci));
+export const exceededKindOf = (marks: ReadonlyMap<string, LimitKind>, inci: string): LimitKind | undefined => marks.get(inciKey(inci));
 
 /** The ingredients that carry the compliance flag, by INCI key. */
-export const flaggedInci = (issues: readonly ComplianceIssue[]): ReadonlySet<string> => new Set(issues.map((i) => keyOf(i.inci)));
+export const flaggedInci = (issues: readonly ComplianceIssue[]): ReadonlySet<string> => new Set(issues.map((i) => inciKey(i.inci)));
 
-export const isFlagged = (flagged: ReadonlySet<string>, inci: string): boolean => flagged.has(keyOf(inci));
+export const isFlagged = (flagged: ReadonlySet<string>, inci: string): boolean => flagged.has(inciKey(inci));
 
 export interface ComplianceIssue {
   inci: string;
@@ -109,7 +98,7 @@ export function complianceIssues(checks: readonly IngredientCheck[], applied: re
     if (check.limit.state !== "number") return [];
     const current = { value: toThousandths(check.limit.value), kind: check.limit.kind };
     if (check.total <= current.value) return [];
-    const recorded = applied.find((a) => keyOf(a.inci) === keyOf(check.inci))?.limit ?? { state: "missing" as const };
+    const recorded = applied.find((a) => inciKey(a.inci) === inciKey(check.inci))?.limit ?? { state: "missing" as const };
     if (recorded.state === "number" && current.value >= toThousandths(recorded.value)) return [];
     return [{ inci: check.inci, total: check.total, applied: recorded, current }];
   });

@@ -1,4 +1,5 @@
 import type { StatusOptions } from "@/components/blocks/data-table";
+import type { BatchUnit } from "@/domain/batch";
 import type { ApprovalEventType, DeviationState } from "@/domain/approval";
 import { findVersion, type FormulaVersion, parseVersionKey, type VersionState, variantNote, versionName } from "@/domain/formula";
 
@@ -115,4 +116,14 @@ export function sourceName(key: string, formula: { versions: readonly Pick<Formu
   const source = findVersion(formula, key);
   if (!source) return key;
   return source.state === "discarded" ? `${versionName(source)} (odrzucony)` : versionName(source);
+}
+
+/** The formatting of the page's locale (useFormat). */
+export type Format = { number: (value: number, options?: Intl.NumberFormatOptions) => string };
+
+/** A mass in decigrams: "3 611,5 g" up to 10 kg, "180,575 kg" above (spec Clarifications). */
+export function massText(format: Format, mass: number, unit: BatchUnit): string {
+  return unit === "g"
+    ? `${format.number(mass / 10, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`
+    : `${format.number(mass / 10_000, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg`;
 }

@@ -7,7 +7,8 @@ import { type ApprovalBlock, approvalBlocks, mayAuthor, mayDecideDeviation, mayR
 import { type Total, totalOf } from "@/domain/composition";
 import { discardsFormula, mayDiscard, mayTakeOver } from "@/domain/draft";
 import { type Formula, type FormulaVersion, versionKey, versionName } from "@/domain/formula";
-import { checkLimits, type IngredientCheck, inciKey } from "@/domain/limit-check";
+import { inciKey } from "@/domain/inci";
+import { checkLimits, type IngredientCheck } from "@/domain/limit-check";
 import type { User } from "@/domain/user";
 import { closedByApproval } from "@/domain/variant";
 import { blockText, percentOfThousandths, submissionRefusalText } from "@/lib/approval-terms";

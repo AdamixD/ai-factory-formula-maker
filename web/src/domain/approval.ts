@@ -10,7 +10,7 @@ import { can, PersonRefSchema, type User } from "./user";
 
 const DateSchema = z.iso.date();
 
-/** One ingredient however its INCI name is cased or spaced, as `inciKey` of ./limit-check (not imported: formula.ts imports this module). */
+/** One ingredient however its INCI name is cased or spaced, as `inciKey` of ./inci (not imported: formula.ts imports this module). */
 const inciKey = (inci: string) => inci.trim().toLowerCase();
 export const CommentSchema = z.string().trim().min(1, "Wpisz komentarz").max(500, "Najwyżej 500 znaków");
 

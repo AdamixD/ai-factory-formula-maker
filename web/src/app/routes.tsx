@@ -17,7 +17,8 @@ import { ComparisonPage } from "@/features/formulas/ComparisonPage";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
 import { FormulasPage } from "@/features/formulas/FormulasPage";
 import { NewFormulaPage } from "@/features/formulas/NewFormulaPage";
-import { comparisonSearch, formulaSearch, formulasSearch } from "@/features/formulas/search";
+import { SheetPage } from "@/features/formulas/SheetPage";
+import { comparisonSearch, formulaSearch, formulasSearch, sheetSearch } from "@/features/formulas/search";
 import { IngredientForm } from "@/features/ingredients/IngredientForm";
 import { IngredientPage } from "@/features/ingredients/IngredientPage";
 import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
@@ -135,6 +136,18 @@ const formulaCompare = createRoute({
     </RequireRight>
   ),
 });
+// "Karta receptury" of an approved version for a batch size (US-08, FR-19): not for marketing (BR-19).
+const formulaSheet = createRoute({
+  getParentRoute: () => formula,
+  path: "sheet",
+  staticData: { title: "Karta receptury" },
+  ...routeSearch(sheetSearch),
+  component: () => (
+    <RequireRight right="formulas.viewWork">
+      <SheetPage />
+    </RequireRight>
+  ),
+});
 const rawMaterials = createRoute({ getParentRoute: () => root, path: "raw-materials", staticData: { title: SCREENS.rawMaterials.title } });
 const rawMaterialList = createRoute({
   getParentRoute: () => rawMaterials,
@@ -237,7 +250,7 @@ const catalogue = createRoute({
 const routeTree = root.addChildren([
   signIn,
   home,
-  formulas.addChildren([formulaList, formulaNew, formula.addChildren([formulaDetails, formulaCompare])]),
+  formulas.addChildren([formulaList, formulaNew, formula.addChildren([formulaDetails, formulaCompare, formulaSheet])]),
   rawMaterials.addChildren([rawMaterialList, rawMaterialNew, rawMaterial.addChildren([rawMaterialDetails, rawMaterialEdit])]),
   ingredients.addChildren([ingredientList, ingredientNew, ingredient.addChildren([ingredientDetails, ingredientEdit, limitEdit])]),
   catalogue,

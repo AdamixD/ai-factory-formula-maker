@@ -4,12 +4,14 @@ import { useNavigateTo, useRouteParams, useUrlState } from "@/components/blocks/
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
 import { type Formula, versionKey, versionName } from "@/domain/formula";
+import { mayHaveSheet } from "@/domain/sheet";
 import { can } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
 import { Approval } from "./Approval";
 import { Batch } from "./Batch";
 import { Composition } from "./Composition";
 import { History } from "./History";
+import { InciList } from "./InciList";
 import { formulaSearch, paramKey, versionParam } from "./search";
 import { useApproval } from "./useApproval";
 import { useComposition } from "./useComposition";
@@ -20,9 +22,10 @@ import { VersionsTable } from "./VersionsTable";
 // edited by the author of a draft, with the limit check) and its version history with each
 // version's product type, newest first; "Partia" scales the chosen version to a batch (US-07);
 // "Zatwierdzanie" above "Skład" and "Historia" at the end carry its approval (US-05). The mock sends marketing only
-// versions that were approved, and no composition (the marketing view is US-08). "Wersje" chooses
+// versions that were approved, and no composition, only their INCI names (US-08). "Wersje" chooses
 // the version, compares two and starts a variant (US-06), and copies the version shown into a new
-// formula; "Zatwierdzanie" also takes over and discards a draft variant (US-09).
+// formula; "Zatwierdzanie" also takes over and discards a draft variant (US-09). "Partia" opens the
+// formula sheet of an approved version, and marketing sees "Skład INCI" first (US-08).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
 
@@ -88,6 +91,19 @@ export function FormulaPage() {
         <ErrorState description="Nie udało się wczytać receptury." onRetry={retry} />
       ) : (
         <PageSections>
+          {!withWork ? (
+            <PageSection
+              id="inci"
+              title="Skład INCI"
+              description={`Składniki wersji${chosen ? ` ${chosenName}` : ""} od największego udziału, jak na opakowaniu; bez udziałów.`}
+            >
+              {formula && chosenKey ? (
+                <InciList key={`${number}/${chosenKey}`} number={number} version={chosenKey} superseded={chosen?.state === "superseded"} />
+              ) : (
+                <LoadingState rows={2} label="Wczytywanie składu INCI" />
+              )}
+            </PageSection>
+          ) : null}
           {withWork ? (
             <PageSection
               id="approval"
@@ -115,7 +131,13 @@ export function FormulaPage() {
           {withWork ? (
             <PageSection id="batch" title="Partia" description="Masy wybranej wersji dla wielkości partii; nic nie jest zapisywane.">
               {formula ? (
-                <Batch load={composition.load} name={chosenName} param={search.batch} onParamChange={(batch) => setSearch({ batch }, { replace: true })} />
+                <Batch
+                  load={composition.load}
+                  name={chosenName}
+                  param={search.batch}
+                  onParamChange={(batch) => setSearch({ batch }, { replace: true })}
+                  sheet={chosenKey && mayHaveSheet(chosen) ? { number, version: versionParam(chosenKey) } : null}
+                />
               ) : (
                 <LoadingState rows={4} label="Wczytywanie partii" />
               )}
