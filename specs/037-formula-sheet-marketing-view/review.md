@@ -39,14 +39,30 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | ui | web/e2e/formula-sheet.spec.ts:90 | AC US3/3 | A failed copy leaves a message on the page, but no end-to-end test makes the copy fail and ends with `checkState`, so the state has no image and no axe scan. | open |
-| R2-2 | P2 | data | docs/GLOSSARY.md:53 | BR-20, BR-16 | The glossary says a superseded version "stays approved" while the lifecycle moves it out of `approved`; "version in force" keeps "approved current version" as a synonym and BR-16 still uses it. | open |
-| R2-3 | P2 | standards | web/src/features/formulas/SheetPage.tsx:409 | – | No test checks that leaving the sheet page removes `print:hidden` from `#root`; a broken cleanup would print every other page blank. | open |
-| R2-4 | P2 | ui | web/src/features/formulas/InciList.tsx:62 | UX-FEED-02 | The copy-failure message is a plain paragraph, not the catalogue's `Alert`, and it is not reset when another version is chosen. | open |
-| R2-5 | P3 | standards | web/src/domain/limit-check.ts:31 | – | Two blank lines in a row before `severityOf`. | open |
-| R2-6 | P3 | spec | specs/037-formula-sheet-marketing-view/tasks.md:61 | – | T011 and research R5 still describe a toast for a failed copy. | open |
-| R2-7 | P3 | spec | specs/037-formula-sheet-marketing-view/tasks.md:67 | – | T012 and research R8 list the old captures and the old print check. | open |
-| R2-8 | P3 | ui | web/src/features/formulas/SheetPage.tsx:219 | – | The region "Ustawienia karty" also wraps the page's h1 and actions, and holds only the header when the sheet is refused, loading or failed. | open |
-| R2-9 | P3 | ui | web/e2e/formula-sheet.spec.ts:53 | – | With an invalid batch size the quick choices "5 kg" and "250 kg" take the error colour with the field (`SizeField`). | open |
+| R2-1 | P1 | ui | web/e2e/formula-sheet.spec.ts:90 | AC US3/3 | A failed copy leaves a message on the page, but no end-to-end test makes the copy fail and ends with `checkState`, so the state has no image and no axe scan. | fixed in `6ec092d` |
+| R2-2 | P2 | data | docs/GLOSSARY.md:53 | BR-20, BR-16 | The glossary says a superseded version "stays approved" while the lifecycle moves it out of `approved`; "version in force" keeps "approved current version" as a synonym and BR-16 still uses it. | fixed in `6ec092d` |
+| R2-3 | P2 | standards | web/src/features/formulas/SheetPage.tsx:409 | – | No test checks that leaving the sheet page removes `print:hidden` from `#root`; a broken cleanup would print every other page blank. | fixed in `6ec092d` |
+| R2-4 | P2 | ui | web/src/features/formulas/InciList.tsx:62 | UX-FEED-02 | The copy-failure message is a plain paragraph, not the catalogue's `Alert`, and it is not reset when another version is chosen. | fixed in `6ec092d` |
+| R2-5 | P3 | standards | web/src/domain/limit-check.ts:31 | – | Two blank lines in a row before `severityOf`. | fixed in `6ec092d` |
+| R2-6 | P3 | spec | specs/037-formula-sheet-marketing-view/tasks.md:61 | – | T011 and research R5 still describe a toast for a failed copy. | fixed in `6ec092d` |
+| R2-7 | P3 | spec | specs/037-formula-sheet-marketing-view/tasks.md:67 | – | T012 and research R8 list the old captures and the old print check. | fixed in `6ec092d` |
+| R2-8 | P3 | ui | web/src/features/formulas/SheetPage.tsx:219 | – | The region "Ustawienia karty" also wraps the page's h1 and actions, and holds only the header when the sheet is refused, loading or failed. | fixed in `6ec092d` |
+| R2-9 | P3 | ui | web/e2e/formula-sheet.spec.ts:53 | – | With an invalid batch size the quick choices "5 kg" and "250 kg" take the error colour with the field (`SizeField`). | carried: R3-2 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-04 – `6ec092d`
+
+Axes: spec, standards, data, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | standards | web/src/features/formulas/FormulaPage.tsx:101 | T011 | No test covers the reset of the failed-copy `Alert` when another version is chosen (the `key` on `InciList`); the end-to-end test reloads the page. | open |
+| R3-2 | P3 | ui | web/e2e/formula-sheet.spec.ts:53 | – | With an invalid batch size the quick choices "5 kg" and "250 kg" take the error colour with the field (`SizeField`, as in "Partia"). | open |
+| R3-3 | P3 | spec | web/src/features/formulas/SheetPage.tsx:219 | II | Research R1 still calls the page's settings "Ustawienia karty", a name the page no longer gives them. | open |
+| R3-4 | P3 | standards | web/src/features/formulas/SheetPage.test.tsx:107 | – | The test's `#root` element is removed only on its last line; a failed assertion would leak it into later tests. | open |
+| R3-5 | P3 | data | docs/GLOSSARY.md:61 | FR-25 | FR-25 still says "approved current version", which no glossary term covers any more. | open |
+
+Verdict: pass with remarks
