@@ -18,7 +18,7 @@ import { today } from "@/domain/change";
 import { totalOf } from "@/domain/composition";
 import { findVersion, type Formula, type FormulaVersion, VersionStateSchema, versionKey } from "@/domain/formula";
 import { closedByApproval } from "@/domain/variant";
-import { inciKey } from "@/domain/limit-check";
+import { inciKey } from "@/domain/inci";
 import type { User } from "@/domain/user";
 import { blockText, submissionRefusalText } from "@/lib/approval-terms";
 import { appliedLimitsNow, changeVersions, checkOf, compositionOf, keyOf, store } from "../store";

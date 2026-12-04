@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
 // "Karta receptury" (US-08; FR-19; BR-17, BR-20; specs/037-formula-sheet-marketing-view spec
@@ -73,6 +75,18 @@ describe("the sheet of an approved version (US-1)", () => {
     window.dispatchEvent(new Event("afterprint"));
     expect(document.documentElement).toHaveClass("dark");
     document.documentElement.classList.remove("dark");
+  });
+
+  it("shows an error with a retry when the composition cannot be loaded (spec Edge Cases)", async () => {
+    const u = userEvent.setup();
+    server.use(http.get("/api/formulas/:number/versions/:version/composition", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });
+    expect(await screen.findByText("Nie udało się wczytać karty receptury.")).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Drukuj" })).not.toBeInTheDocument();
+    server.resetHandlers();
+    await u.click(screen.getByRole("button", { name: /Spróbuj ponownie/ }));
+    expect(await sheet()).toHaveTextContent("Zatwierdzenie: Anna Kowal, 10 lip 2026");
   });
 
   it("lists the accepted deviation of KR-15 v1", async () => {
