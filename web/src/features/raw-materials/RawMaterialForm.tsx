@@ -8,31 +8,20 @@ import { useNavigateTo, useRouteParams } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { ErrorState, NotFound } from "@/components/blocks/states";
 import { toast } from "@/components/ui/toast";
-import { PriceSchema, type RawMaterialDetails, type RawMaterialInput, RawMaterialInputSchema } from "@/domain/raw-material";
+import { type RawMaterialDetails, type RawMaterialInput, RawMaterialInputSchema } from "@/domain/raw-material";
 import { inFormulas } from "./labels";
 
-// Add or edit a raw material (US-02 US2; FR-02, BR-15, BR-22). The system gives a new raw
-// material its code and sets the price date when the price changes; the ingredient is picked from
-// the dictionary and is locked once a formula uses the raw material.
+// Add or edit a raw material (US-02 US2; FR-30, BR-15, BR-22). The system gives a new raw
+// material its code; the ingredient is picked from the dictionary and is locked once a formula
+// uses the raw material. A raw material has no price (CR-002).
 
-/**
- * The form's values: the rules of RawMaterialInputSchema, with the price typed as Polish text
- * ("7,80") and saved as a number.
- */
+/** The form's values: the rules of RawMaterialInputSchema, with a message for an empty ingredient. */
 const schema = RawMaterialInputSchema.extend({
-  price: z
-    .string()
-    .trim()
-    .regex(/^\d+([,.]\d{1,2})?$/, "Podaj cenę w PLN/kg z najwyżej 2 miejscami po przecinku, np. 7,80")
-    .transform((value) => Number(value.replace(",", ".")))
-    .pipe(PriceSchema),
   ingredientId: z.string().min(1, "Wybierz składnik ze Słownika INCI"),
 });
 type Values = z.input<typeof schema>;
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredients: FormOption[]; rawMaterial: RawMaterialDetails | null };
-
-const priceText = (price: number) => price.toFixed(2).replace(".", ",");
 
 async function save(code: string | undefined, input: RawMaterialInput): Promise<RawMaterialDetails> {
   return code ? updateRawMaterial(code, input) : createRawMaterial(input);
@@ -58,7 +47,7 @@ export function RawMaterialForm() {
   }, [code, attempt]);
 
   const title = code ? `Edytuj surowiec ${code}` : "Dodaj surowiec";
-  const description = code ? "Zmiana ceny ustawia dzisiejszą datę ceny." : "Kod surowca nada system przy zapisie (kolejny numer S-…).";
+  const description = code ? undefined : "Kod surowca nada system przy zapisie (kolejny numer S-…).";
 
   if (load.status === "ready" && code && !load.rawMaterial) return <NotFound />;
 
@@ -87,10 +76,9 @@ export function RawMaterialForm() {
         tradeName: rawMaterial.tradeName,
         function: rawMaterial.function,
         supplier: rawMaterial.supplier,
-        price: priceText(rawMaterial.price),
         ingredientId: rawMaterial.composition[0]?.ingredientId ?? "",
       }
-    : { tradeName: "", function: "", supplier: "", price: "", ingredientId: "" };
+    : { tradeName: "", function: "", supplier: "", ingredientId: "" };
 
   return (
     <PageContainer width="narrow">
@@ -112,8 +100,7 @@ export function RawMaterialForm() {
             <FormInput name="function" label="Funkcja" description="Np. humektant, emolient, konserwant." width="medium" />
             <FormInput name="supplier" label="Dostawca" width="medium" />
           </FormSection>
-          <FormSection title="Cena i skład" description="W pierwszym wydaniu surowiec ma jeden składnik INCI w 100 %.">
-            <FormInput name="price" label="Cena PLN/kg" description="Np. 7,80." numeric width="short" />
+          <FormSection title="Skład" description="W pierwszym wydaniu surowiec ma jeden składnik INCI w 100 %.">
             {used > 0 ? (
               // A used raw material keeps its composition (BR-22): the ingredient is text, not a field (UX-ACT-06).
               <dl className="grid gap-1">

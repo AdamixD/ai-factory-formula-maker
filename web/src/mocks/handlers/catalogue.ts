@@ -67,8 +67,6 @@ export const catalogueHandlers = [
       tradeName: input.tradeName,
       function: input.function,
       supplier: input.supplier,
-      price: input.price,
-      priceDate: today(),
       active: true,
       composition: [{ ingredientId: ingredient.id, inci: ingredient.inci, share: 100 }],
       changed: changeBy(user),
@@ -94,8 +92,6 @@ export const catalogueHandlers = [
       tradeName: input.tradeName,
       function: input.function,
       supplier: input.supplier,
-      price: input.price,
-      priceDate: input.price === current.price ? current.priceDate : today(),
       composition: [{ ingredientId: ingredient.id, inci: ingredient.inci, share: 100 }],
       changed: changeBy(user),
     };

@@ -1,8 +1,8 @@
 import { type Phase, type Total, toThousandths, totalOf } from "./composition";
 
-// Batch scaling and batch cost (FR-17, FR-18; BR-17; specs/018-batch-scaling/data-model.md and
-// research.md R1, R2). Sizes and masses are integer decigrams (0.1 g), prices and costs integer
-// grosze; every division is rounded half up with exact integer arithmetic.
+// Batch scaling (FR-17; BR-17; specs/018-batch-scaling/data-model.md and research.md R1). Sizes
+// and masses are integer decigrams (0.1 g); every division is rounded half up with exact integer
+// arithmetic. The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
 
 export const BATCH_UNITS = ["g", "kg"] as const;
 export type BatchUnit = (typeof BATCH_UNITS)[number];
@@ -60,8 +60,6 @@ export interface BatchLine {
   lineId: string;
   /** Decigrams, rounded to 1 dg (≤ 10 kg) or 10 dg (above); null for a q.s. line without a share. */
   mass: number | null;
-  /** Grosze; null when the mass is. */
-  cost: number | null;
 }
 
 export interface Batch {
@@ -72,42 +70,29 @@ export interface Batch {
   total: number;
   /** total − size, in decigrams. */
   difference: number;
-  /** The sum of the line costs, in grosze. */
-  cost: number;
-  /** The cost of 1 kg, in grosze. */
-  costPerKg: number;
   /** False when a line has no mass (q.s. overflow). */
   complete: boolean;
-  /** The oldest price date of the lines' raw materials. */
-  oldestPriceDate: string | null;
 }
 
-/** The masses and costs of a composition scaled to a batch size in decigrams (FR-17, FR-18; BR-17). */
+/** The masses of a composition scaled to a batch size in decigrams (FR-17; BR-17). */
 export function batchOf(phases: readonly Phase[], size: number, total: Total = totalOf({ phases: [...phases] })): Batch {
   const unit: BatchUnit = size <= GRAM_LIMIT ? "g" : "kg";
   const step = unit === "g" ? 1 : 10;
   const lines = phases.flatMap((phase) =>
     phase.lines.map((line): BatchLine => {
       const share = line.qs ? (total.qs?.share ?? null) : line.share === null ? null : toThousandths(line.share);
-      if (share === null) return { lineId: line.id, mass: null, cost: null };
+      if (share === null) return { lineId: line.id, mass: null };
       // share is in thousandths of a percent: mass = share / 100 000 × size, rounded to the step
-      const mass = divideHalfUp(share * size, 100_000 * step) * step;
-      const price = Math.round(line.rawMaterial.price * 100);
-      return { lineId: line.id, mass, cost: divideHalfUp(mass * price, 10_000) };
+      return { lineId: line.id, mass: divideHalfUp(share * size, 100_000 * step) * step };
     }),
   );
   const mass = lines.reduce((sum, l) => sum + (l.mass ?? 0), 0);
-  const cost = lines.reduce((sum, l) => sum + (l.cost ?? 0), 0);
-  const dates = phases.flatMap((p) => p.lines.map((l) => l.rawMaterial.priceDate)).sort();
   return {
     size,
     unit,
     lines,
     total: mass,
     difference: mass - size,
-    cost,
-    costPerKg: divideHalfUp(cost * 10_000, size),
     complete: lines.every((l) => l.mass !== null),
-    oldestPriceDate: dates[0] ?? null,
   };
 }

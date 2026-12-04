@@ -2,15 +2,12 @@ import { z } from "zod";
 import { ChangeSchema } from "./change";
 import { IngredientIdSchema } from "./ingredient";
 
-// The raw material catalogue (FR-02, FR-04, BR-14, BR-15, BR-22;
-// specs/011-raw-material-catalogue/data-model.md › Raw material).
+// The raw material catalogue (FR-30, FR-04, BR-14, BR-15, BR-22;
+// specs/011-raw-material-catalogue/data-model.md › Raw material). It keeps no price (CR-002,
+// specs/024-remove-prices).
 
 /** S-001, S-002 …: assigned by the system and never given again. */
 export const RawMaterialCodeSchema = z.string().regex(/^S-\d{3,}$/);
-
-const hasTwoDecimals = (value: number) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
-
-export const PriceSchema = z.number().gt(0, "Cena musi być większa od 0").refine(hasTwoDecimals, "Najwyżej 2 miejsca po przecinku");
 
 export const CompositionItemSchema = z.object({
   ingredientId: IngredientIdSchema,
@@ -24,9 +21,6 @@ export const RawMaterialSchema = z.object({
   tradeName: z.string().trim().min(1).max(120),
   function: z.string().trim().min(1).max(80),
   supplier: z.string().trim().min(1).max(120),
-  /** PLN/kg. */
-  price: PriceSchema,
-  priceDate: z.iso.date(),
   active: z.boolean(),
   composition: z.array(CompositionItemSchema).length(1),
   changed: ChangeSchema,
@@ -39,8 +33,6 @@ export const RawMaterialSummarySchema = z.object({
   inci: z.string(),
   function: z.string(),
   supplier: z.string(),
-  price: z.number(),
-  priceDate: z.iso.date(),
   active: z.boolean(),
   inUse: z.boolean(),
 });
@@ -61,8 +53,6 @@ export function summaryOfRawMaterial(rawMaterial: RawMaterial, inUse: boolean): 
     inci: rawMaterial.composition[0]?.inci ?? "",
     function: rawMaterial.function,
     supplier: rawMaterial.supplier,
-    price: rawMaterial.price,
-    priceDate: rawMaterial.priceDate,
     active: rawMaterial.active,
     inUse,
   };
@@ -72,7 +62,6 @@ export const RawMaterialInputSchema = z.object({
   tradeName: z.string().trim().min(1, "Podaj nazwę handlową").max(120, "Najwyżej 120 znaków"),
   function: z.string().trim().min(1, "Podaj funkcję, np. humektant").max(80, "Najwyżej 80 znaków"),
   supplier: z.string().trim().min(1, "Podaj dostawcę").max(120, "Najwyżej 120 znaków"),
-  price: PriceSchema,
   ingredientId: IngredientIdSchema,
 });
 export type RawMaterialInput = z.infer<typeof RawMaterialInputSchema>;

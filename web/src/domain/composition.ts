@@ -44,9 +44,6 @@ export const LineRawMaterialSchema = z.object({
   inci: z.string(),
   function: z.string(),
   active: z.boolean(),
-  /** The catalogue's price in PLN/kg and its date, as they are now (US-07, FR-18). */
-  price: z.number(),
-  priceDate: z.iso.date(),
 });
 export type LineRawMaterial = z.infer<typeof LineRawMaterialSchema>;
 

@@ -1,12 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { getRawMaterial, updateRawMaterial } from "@/api/raw-materials";
 import { changeLine, createFormula, getComposition } from "@/api/formulas";
 import { signIn } from "@/api/session";
 import { renderApp } from "@/test/render";
 
-// "Partia" of a formula's page (US-07; FR-17, FR-18; specs/018-batch-scaling spec US-1, US-2).
+// "Partia" of a formula's page (US-07; FR-17; specs/018-batch-scaling spec US-1); no cost since
+// CR-002 (specs/024-remove-prices).
 
 const table = (version = "KN-07 v3") => screen.findByRole("table", { name: `Partia receptury ${version}` });
 const rowOf = (t: HTMLElement, text: string) => within(t).getAllByRole("row").find((row) => row.textContent?.includes(text));
@@ -98,12 +98,9 @@ describe("masses (US-1)", () => {
     await changeLine("TN-03", 1, glycerin.id, { phase: "A", rawMaterialCode: "S-002", share: 99, qs: false });
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
     const t = await table("TN-03 v1");
-    expect(rowOf(t, "S-001 Woda")).toHaveTextContent("S-001 Woda demineralizowanaq.s.––0,05–");
+    expect(rowOf(t, "S-001 Woda")).toHaveTextContent(/^S-001 Woda demineralizowanaq\.s\.––$/);
     expect(within(section()).getByText(/Pozostałe składniki przekraczają 100 % o/)).toBeInTheDocument();
-    expect(within(section()).getByText("Woda q.s. nie ma masy, a koszt partii jest niepełny.")).toBeInTheDocument();
-    // the figures say they are incomplete (review R1-8)
-    expect(rowOf(t, "Suma mas")).toHaveTextContent("(niepełny)");
-    expect(section()).toHaveTextContent("Koszt 1 kg–");
+    expect(within(section()).getByText("Woda q.s. nie ma masy, więc masy nie dają pełnej partii.")).toBeInTheDocument();
   });
 
   it("is not shown to marketing", async () => {
@@ -113,24 +110,12 @@ describe("masses (US-1)", () => {
   });
 });
 
-describe("cost (US-2)", () => {
-  it("costs KN-07 v3 at 5 kg from the catalogue prices with the oldest date", async () => {
+describe("no cost (CR-002)", () => {
+  it("shows the raw material, % w/w and mass only, with no price, cost or price date", async () => {
     renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
     const t = await table();
-    expect(rowOf(t, "S-005 HyaluronLow")).toHaveTextContent("10,0 g2150,0021,50 zł");
-    expect(rowOf(t, "S-008 GMS SE")).toHaveTextContent("125,0 g21,002,63 zł");
-    expect(rowOf(t, "Suma mas")).toHaveTextContent("Koszt partii76,39 zł");
-    expect(section()).toHaveTextContent("Koszt 1 kg15,28 zł/kg");
-    expect(section()).toHaveTextContent("Ceny z katalogu, najstarsza z dnia 02.09.2026");
-  });
-
-  it("uses a price changed in the catalogue for every version", async () => {
-    await signIn("u-anna-kowal");
-    const s005 = await getRawMaterial("S-005");
-    if (!s005) throw new Error("S-005");
-    const ingredientId = s005.composition[0]?.ingredientId ?? "";
-    await updateRawMaterial("S-005", { tradeName: s005.tradeName, function: s005.function, supplier: s005.supplier, price: 2000, ingredientId });
-    renderApp("/formulas/KN-07?version=2", { as: "u-tomasz-wrobel" });
-    expect(rowOf(await table("KN-07 v2"), "S-005 HyaluronLow")).toHaveTextContent("2000,0020,00 zł");
+    expect(within(t).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Surowiec", "% w/w", "Masa"]);
+    expect(rowOf(t, "S-005 HyaluronLow")).toHaveTextContent(/^S-005 HyaluronLow0,20010,0 g$/);
+    expect(section()).not.toHaveTextContent(/zł|Koszt|Cen[ay]/);
   });
 });

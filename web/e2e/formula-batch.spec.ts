@@ -2,18 +2,19 @@ import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 
-// US-07 (#18) "Partia" of a formula's page: the masses of a batch (US1) and its cost (US2). The
-// section is below the fold, so every state captures the section alone ({ region }).
+// US-07 (#18) "Partia" of a formula's page: the masses of a batch (US1), without a cost since
+// CR-002 (#24). The section is below the fold, so every state captures the section alone ({ region }).
 
 const batch = (page: Page) => page.getByRole("region", { name: "Partia", exact: true });
 const row = (page: Page, text: string) => batch(page).getByRole("row").filter({ hasText: text });
 
-test("US1 and US2: KN-07 v3 at 5 kg and 250 kg with masses and cost", async ({ page }) => {
+test("US1: KN-07 v3 at 5 kg and 250 kg with masses and no cost", async ({ page }) => {
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   await expect(row(page, "S-001 Woda")).toContainText("3611,5 g");
-  await expect(row(page, "Suma mas")).toContainText("76,39 zł");
+  await expect(row(page, "Suma mas")).toContainText("4999,0 g");
+  await expect(batch(page)).not.toContainText("zł");
   await expect(batch(page)).toContainText("Skład nie sumuje się do 100 % – masy nie dają pełnej partii");
   await checkState(page, "KN-07 v3 at 5 kg", { region: batch(page) });
 
@@ -53,7 +54,7 @@ test("US1: a q.s. water line without a share has no mass", async ({ page }) => {
   await oil.getByLabel("Udział % w/w").fill("81");
   await oil.getByRole("button", { name: "Zapisz linię" }).click();
   await expect(oil).toHaveCount(0);
-  await expect(batch(page)).toContainText("Woda q.s. nie ma masy, a koszt partii jest niepełny.");
+  await expect(batch(page)).toContainText("Woda q.s. nie ma masy, więc masy nie dają pełnej partii.");
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
   await checkState(page, "q.s. without a share", { region: batch(page) });
 });
