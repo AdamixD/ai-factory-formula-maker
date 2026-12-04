@@ -6,6 +6,8 @@ import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
 import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, type ProductType, ProductTypeSchema, summaryOf, versionKey, visibleVersions } from "@/domain/formula";
 import { reservedRefusal } from "@/domain/draft";
+import { inciListOf } from "@/domain/inci";
+import { mayHaveSheet, sheetVersion } from "@/domain/sheet";
 import { nextVariant, variantSources } from "@/domain/variant";
 import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
@@ -228,6 +230,20 @@ export const formulaHandlers = [
     }
     const changed = withFlags(findFormula(params.number) ?? formula);
     return HttpResponse.json(changed);
+  }),
+  // The INCI list of an approved version for every role, marketing included: names only, never
+  // shares (FR-31, BR-19; specs/037-formula-sheet-marketing-view research R4).
+  http.get("/api/formulas/:number/versions/:version/inci", async ({ params }) => {
+    const scenario = await scenarioResponse("inci", {});
+    if (scenario) return scenario;
+    const user = authorise("formulas.view");
+    if (user instanceof Response) return user;
+    const formula = findFormula(params.number);
+    // Marketing sees an approved variant without its letter ("v3", not "3B"), so the number finds it too.
+    const version = formula && params.version ? sheetVersion(formula, String(params.version)) : undefined;
+    const composition = formula && version && mayHaveSheet(version) ? compositionOf(formula.number, versionKey(version)) : undefined;
+    if (!composition) return notFound("approved formula version");
+    return HttpResponse.json({ inci: inciListOf(composition.phases) });
   }),
   http.get(versionPath, async ({ params }) => {
     const scenario = await scenarioResponse("composition", {});

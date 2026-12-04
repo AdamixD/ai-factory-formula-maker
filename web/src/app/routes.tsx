@@ -12,12 +12,14 @@ import {
 import { Fragment, type ReactNode, useContext, useEffect, useState } from "react";
 import { routeSearch, useCurrentPath } from "@/components/blocks/navigation";
 import { ErrorState, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
+import { ThemeProvider } from "@/components/ui/theme-provider";
 import { can, type Right } from "@/domain/user";
 import { ComparisonPage } from "@/features/formulas/ComparisonPage";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
 import { FormulasPage } from "@/features/formulas/FormulasPage";
 import { NewFormulaPage } from "@/features/formulas/NewFormulaPage";
-import { comparisonSearch, formulaSearch, formulasSearch } from "@/features/formulas/search";
+import { SheetPage } from "@/features/formulas/SheetPage";
+import { comparisonSearch, formulaSearch, formulasSearch, sheetSearch } from "@/features/formulas/search";
 import { IngredientForm } from "@/features/ingredients/IngredientForm";
 import { IngredientPage } from "@/features/ingredients/IngredientPage";
 import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
@@ -45,9 +47,14 @@ import { isShowcase, localeFor, SetLocale } from "./showcase";
 // The frame depends on the address (specs/006-walking-skeleton research R3, R4): the start
 // screen has none, the catalogue showcase keeps the template's shell, and every other address –
 // unknown ones included, so the not-found page sits inside the application – needs a signed-in
-// person and gets the product's shell.
+// person and gets the product's shell. A document (the formula sheet, US-08) needs a signed-in
+// person too but has no shell, so its print holds only the document
+// (specs/037-formula-sheet-marketing-view research R1).
 
-function ProductFrame() {
+/** The address of a document page: the formula sheet. */
+const isDocument = (path: string) => /^\/formulas\/[^/]+\/sheet\/?$/.test(path);
+
+function ProductFrame({ document = false }: { document?: boolean }) {
   const session = useSession();
   const path = useCurrentPath();
   if (session.state.status === "loading") return <RoutePending />;
@@ -55,6 +62,15 @@ function ProductFrame() {
     return <ErrorState className="min-h-screen" description="Nie udało się sprawdzić, kto jest zalogowany." onRetry={session.retry} />;
   }
   if (!session.user) return <Navigate to="/sign-in" search={{ redirect: path === "/" ? "" : path }} replace />;
+  if (document) {
+    return (
+      <ThemeProvider>
+        <Fragment key={session.user.id}>
+          <Outlet />
+        </Fragment>
+      </ThemeProvider>
+    );
+  }
   return (
     <ProductShell user={session.user}>
       {/* A switch of person reloads the page's data for the new person. */}
@@ -78,7 +94,7 @@ function Frame() {
       </ReferenceShell>
     );
   }
-  return <ProductFrame />;
+  return <ProductFrame document={isDocument(path)} />;
 }
 
 /** A screen only roles with `right` may view (FR-20); others see "Brak dostępu". */
@@ -132,6 +148,18 @@ const formulaCompare = createRoute({
   component: () => (
     <RequireRight right="formulas.viewWork">
       <ComparisonPage />
+    </RequireRight>
+  ),
+});
+// "Karta receptury" of an approved version for a batch size (US-08, FR-19): not for marketing (BR-19).
+const formulaSheet = createRoute({
+  getParentRoute: () => formula,
+  path: "sheet",
+  staticData: { title: "Karta receptury" },
+  ...routeSearch(sheetSearch),
+  component: () => (
+    <RequireRight right="formulas.viewWork">
+      <SheetPage />
     </RequireRight>
   ),
 });
@@ -237,7 +265,7 @@ const catalogue = createRoute({
 const routeTree = root.addChildren([
   signIn,
   home,
-  formulas.addChildren([formulaList, formulaNew, formula.addChildren([formulaDetails, formulaCompare])]),
+  formulas.addChildren([formulaList, formulaNew, formula.addChildren([formulaDetails, formulaCompare, formulaSheet])]),
   rawMaterials.addChildren([rawMaterialList, rawMaterialNew, rawMaterial.addChildren([rawMaterialDetails, rawMaterialEdit])]),
   ingredients.addChildren([ingredientList, ingredientNew, ingredient.addChildren([ingredientDetails, ingredientEdit, limitEdit])]),
   catalogue,

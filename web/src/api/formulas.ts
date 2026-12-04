@@ -52,6 +52,13 @@ export async function getComposition(number: string, version: string): Promise<C
   return CompositionSchema.parse(await request(compositionPath(number, version)));
 }
 
+const InciListSchema = z.object({ inci: z.array(z.string().min(1)) });
+
+/** The INCI names of an approved version by total share, without shares (FR-31, BR-19; US-08 research R4). */
+export async function getInciList(number: string, version: string): Promise<string[]> {
+  return InciListSchema.parse(await request(`/api/formulas/${encodeURIComponent(number)}/versions/${version}/inci`)).inci;
+}
+
 export const addPhase = (number: string, version: string) => change(number, version, "/phases", "POST");
 
 export const describePhase = (number: string, version: string, letter: PhaseLetter, description: string) =>

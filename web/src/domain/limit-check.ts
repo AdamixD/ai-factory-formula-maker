@@ -1,5 +1,6 @@
-import { type Phase, toThousandths, totalOf } from "./composition";
+import { type Phase, toThousandths } from "./composition";
 import type { ProductType } from "./formula";
+import { inciKey, inciTotals } from "./inci";
 import { type AppliedLimit, type CheckedIngredient, type EffectiveLimit, effectiveLimit, type Limit, type LimitKind } from "./ingredient";
 
 // The limit check of a formula version and its compliance flag (FR-10, FR-25, FR-29; BR-04…BR-08,
@@ -28,8 +29,7 @@ export interface IngredientCheck {
   warning: Warning | null;
 }
 
-/** The key of an INCI name: one ingredient however its name is cased or spaced (FR-28). */
-export const inciKey = (inci: string) => inci.trim().toLowerCase();
+export { inciKey };
 const keyOf = inciKey;
 
 /** 3 for a legal excess, 2 for an internal one, 1 for a warning, 0 otherwise (the order of the table). */
@@ -62,15 +62,7 @@ function judge(limits: readonly Pick<Limit, "kind" | "productType" | "form">[], 
  * total and INCI name.
  */
 export function checkLimits(phases: readonly Phase[], ingredients: readonly CheckedIngredient[], productType: ProductType): IngredientCheck[] {
-  const total = totalOf({ phases: [...phases] });
-  const sums = new Map<string, { inci: string; total: number }>();
-  for (const line of phases.flatMap((p) => p.lines)) {
-    const share = line.qs ? (total.qs?.share ?? 0) : line.share === null ? 0 : toThousandths(line.share);
-    const key = keyOf(line.rawMaterial.inci);
-    const sum = sums.get(key) ?? { inci: line.rawMaterial.inci, total: 0 };
-    sums.set(key, { ...sum, total: sum.total + share });
-  }
-  const rows = [...sums.entries()].map(([key, sum]) => {
+  const rows = [...inciTotals(phases).entries()].map(([key, sum]) => {
     const ingredient = ingredients.find((i) => keyOf(i.inci) === key);
     return { inci: ingredient?.inci ?? sum.inci, total: sum.total, ...judge(ingredient?.limits ?? [], productType, sum.total) };
   });

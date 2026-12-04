@@ -1,105 +1,29 @@
-import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { CircleAlertIcon, FileTextIcon, TriangleAlertIcon } from "lucide-react";
+import { useMemo } from "react";
 import { useFormat } from "@/components/blocks/i18n";
+import { Link } from "@/components/blocks/navigation";
 import { LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { type Batch as BatchOf, BATCH_UNITS, type BatchUnit, batchOf, batchOfParam, batchParam, DEFAULT_BATCH, parseBatchSize } from "@/domain/batch";
+import { type Batch as BatchOf, type BatchUnit, batchOf, batchOfParam, DEFAULT_BATCH } from "@/domain/batch";
 import { type Composition, fromThousandths, type Phase, shareOf, type Total as TotalOf, totalOf } from "@/domain/composition";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { DefinitionRow } from "@/lib/definition";
-import { FieldMessage } from "./FieldMessage";
-import { phaseName, shareText } from "./labels";
+import { SizeField } from "./BatchSize";
+import { type Format, massText, phaseName, shareText } from "./labels";
 import type { CompositionLoad } from "./useComposition";
 
 // "Partia" of a formula's page (US-07; FR-17; specs/018-batch-scaling research R5): the chosen
 // version scaled to a batch size kept in the address, with masses rounded per BR-17. Nothing is
 // saved and nothing is blocked. The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
-
-type Format = ReturnType<typeof useFormat>;
-
-/** A mass in decigrams: "3 611,5 g" up to 10 kg, "180,575 kg" above (spec Clarifications). */
-function massText(format: Format, mass: number, unit: BatchUnit): string {
-  return unit === "g"
-    ? `${format.number(mass / 10, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`
-    : `${format.number(mass / 10_000, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg`;
-}
+// "Karta receptury" opens the sheet of an approved version for the batch size (US-08; FR-19,
+// BR-20; specs/037-formula-sheet-marketing-view research R6).
 
 /** A difference with its sign: "−1,0 g", "+0,1 g", "0,0 g". */
 function differenceText(format: Format, difference: number, unit: BatchUnit): string {
   const text = massText(format, Math.abs(difference), unit);
   return difference < 0 ? `−${text}` : difference > 0 ? `+${text}` : text;
-}
-
-/** The pilot and the production batch (SRC-04@v1 §Ustalenia). */
-const QUICK = [batchParam("5", "kg"), batchParam("250", "kg")];
-
-function SizeField({ value, onChange }: { value: string; onChange: (param: string) => void }) {
-  const id = useId();
-  const current = batchOfParam(value) ?? DEFAULT_BATCH;
-  // The field keeps its own text while it is invalid; the table keeps the last valid size. A valid
-  // draft that no longer matches the address (Back, a quick choice) gives way to the address.
-  const [draft, setDraft] = useState<{ text: string; unit: BatchUnit }>({ text: current.text, unit: current.unit });
-  const parsedDraft = parseBatchSize(draft.text, draft.unit);
-  const shown = parsedDraft.ok && batchParam(draft.text, draft.unit) !== value ? { text: current.text, unit: current.unit } : draft;
-  const parsed = parseBatchSize(shown.text, shown.unit);
-  const error = parsed.ok ? undefined : parsed.message;
-
-  function change(text: string, unit: BatchUnit) {
-    setDraft({ text, unit });
-    const next = parseBatchSize(text, unit);
-    if (next.ok && batchParam(text, unit) !== value) onChange(batchParam(text, unit));
-  }
-
-  return (
-      <Field data-invalid={error ? true : undefined}>
-        <FieldLabel htmlFor={`${id}-size`}>Wielkość partii</FieldLabel>
-        <FieldDescription id={`${id}-hint`}>Od 1 g do 1 000 kg; w kg do 3 miejsc po przecinku.</FieldDescription>
-        <FieldMessage id={`${id}-error`} error={error} />
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            id={`${id}-size`}
-            inputMode="decimal"
-            className="w-32"
-            value={shown.text}
-            onChange={(event) => change(event.target.value, shown.unit)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
-          />
-          <Select items={BATCH_UNITS.map((u) => ({ value: u, label: u }))} value={shown.unit} onValueChange={(unit) => change(shown.text, unit as BatchUnit)}>
-            <SelectTrigger className="w-20" aria-label="Jednostka wielkości partii">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {BATCH_UNITS.map((u) => (
-                <SelectItem key={u} value={u}>
-                  {u}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <ToggleGroup
-            variant="outline"
-            aria-label="Typowa wielkość partii"
-            value={QUICK.includes(value) ? [value] : []}
-            onValueChange={(pressed: string[]) => {
-              const next = batchOfParam(pressed[0] ?? "");
-              if (next) change(next.text, next.unit);
-            }}
-          >
-            {QUICK.map((param) => (
-              <ToggleGroupItem key={param} value={param}>
-                {param.replace("kg", " kg")}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      </Field>
-  );
 }
 
 function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: BatchOf; total: TotalOf; format: Format }) {
@@ -171,8 +95,40 @@ function Summary({ batch }: { batch: BatchOf }) {
   );
 }
 
-/** `name`: the chosen version's name, such as "v3 A" (US-06). */
-export function Batch({ load, name, param, onParamChange }: { load: CompositionLoad; name: string; param: string; onParamChange: (param: string) => void }) {
+/** The sheet of the chosen version: its formula and the address form of its key ("v2"), or null when it is not approved. */
+export type SheetTarget = { number: string; version: string } | null;
+
+function SheetAction({ sheet, param }: { sheet: SheetTarget; param: string }) {
+  if (!sheet) return <p className="text-muted-foreground">Kartę receptury można przygotować tylko dla zatwierdzonej wersji.</p>;
+  return (
+    <div>
+      <Link
+        to="/formulas/$number/sheet"
+        params={{ number: sheet.number }}
+        search={{ version: sheet.version, batch: param }}
+        className={buttonVariants({ variant: "outline" })}
+      >
+        <FileTextIcon />
+        Karta receptury
+      </Link>
+    </div>
+  );
+}
+
+/** `name`: the chosen version's name, such as "v3 A" (US-06); `sheet`: its formula sheet (US-08). */
+export function Batch({
+  load,
+  name,
+  param,
+  onParamChange,
+  sheet,
+}: {
+  load: CompositionLoad;
+  name: string;
+  param: string;
+  onParamChange: (param: string) => void;
+  sheet: SheetTarget;
+}) {
   const format = useFormat();
   const size = (batchOfParam(param) ?? DEFAULT_BATCH).size;
   const composition = load.status === "ready" ? load.composition : null;
@@ -182,6 +138,7 @@ export function Batch({ load, name, param, onParamChange }: { load: CompositionL
   return (
     <div className="grid gap-4">
       <SizeField value={param} onChange={onParamChange} />
+      <SheetAction sheet={sheet} param={param} />
       {load.status === "failed" ? (
         // one error with its retry per page: "Skład" above offers it (UX-STATE-04)
         <p className="text-muted-foreground">Partii nie można przeliczyć, bo nie udało się wczytać składu.</p>

@@ -9,6 +9,7 @@ import {
   describePhase,
   getComposition,
   getFormula,
+  getInciList,
   listFormulas,
   moveLine,
   removeLine,
@@ -265,5 +266,31 @@ describe("formulas mock – limits and product type", () => {
     expect((await listFormulas()).filter((row) => row.current?.notCompliant).map((row) => row.number)).toEqual(["BL-05"]);
     await signIn("u-tomasz-wrobel");
     await expect(limitImpact("phenoxyethanol", "internal", "leave-on", { type: "number", value: 0.7 })).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+// The INCI list of an approved version (US-08; FR-31, BR-19; specs/037-formula-sheet-marketing-view research R4).
+describe("INCI list mock", () => {
+  it("refuses the list without a session", async () => {
+    await expect(getInciList("KN-07", "2")).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("gives marketing and a technologist the names of an approved version, without shares", async () => {
+    for (const person of ["u-julia-bak", "u-tomasz-wrobel"]) {
+      await signIn(person);
+      const inci = await getInciList("KN-07", "2");
+      expect(inci.slice(0, 3)).toEqual(["Aqua", "Caprylic/Capric Triglyceride", "Glycerin"]);
+      expect(inci).toHaveLength(14);
+    }
+    const answer = await fetch("/api/formulas/KN-07/versions/1/inci").then((r) => r.json());
+    expect(Object.keys(answer)).toEqual(["inci"]);
+  });
+
+  it("finds an approved version by its number and refuses a variant at work or an unknown version", async () => {
+    await signIn("u-julia-bak");
+    expect(await getInciList("KN-07", "2B")).toHaveLength(14);
+    await expect(getInciList("KN-07", "3A")).rejects.toMatchObject({ status: 404 });
+    await expect(getInciList("KN-07", "9")).rejects.toMatchObject({ status: 404 });
+    await expect(getInciList("TN-03", "1A")).rejects.toMatchObject({ status: 404 });
   });
 });

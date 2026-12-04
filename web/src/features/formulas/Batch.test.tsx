@@ -119,3 +119,30 @@ describe("no cost (CR-002)", () => {
     expect(section()).not.toHaveTextContent(/zł|Koszt|Cen[ay]/);
   });
 });
+
+// "Karta receptury" in "Partia" (US-08; FR-19, BR-20; specs/037-formula-sheet-marketing-view spec FR-001).
+describe("the formula sheet action (US-08)", () => {
+  it("links an approved version to its sheet at the batch size of the address", async () => {
+    renderApp("/formulas/KN-07?version=v2&batch=250kg", { as: "u-ewa-lis" });
+    await table("KN-07 v2");
+    const link = within(section()).getByRole("link", { name: "Karta receptury" });
+    expect(link).toHaveAttribute("href", "/formulas/KN-07/sheet?version=v2&batch=250kg");
+    expect(within(section()).queryByText(/tylko dla zatwierdzonej wersji/)).not.toBeInTheDocument();
+  });
+
+  it("offers the sheet of a superseded version", async () => {
+    renderApp("/formulas/KN-07?version=v1", { as: "u-piotr-nowicki" });
+    await table("KN-07 v1");
+    expect(within(section()).getByRole("link", { name: "Karta receptury" })).toHaveAttribute("href", "/formulas/KN-07/sheet?version=v1");
+  });
+
+  it("says instead that a draft or submitted variant has no sheet", async () => {
+    for (const version of ["v3A", "v3B"]) {
+      const view = renderApp(`/formulas/KN-07?version=${version}`, { as: "u-anna-kowal" });
+      await table(`KN-07 v3 ${version.slice(-1)}`);
+      expect(within(section()).getByText("Kartę receptury można przygotować tylko dla zatwierdzonej wersji.")).toBeInTheDocument();
+      expect(within(section()).queryByRole("link", { name: "Karta receptury" })).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
+});
