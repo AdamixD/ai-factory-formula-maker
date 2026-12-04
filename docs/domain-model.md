@@ -2,7 +2,7 @@
 
 The business concepts of formula-maker and how they relate, independent of storage.
 Terms and definitions: `docs/GLOSSARY.md`. Derived from product grilling
-(2026-12-03), SRC-01@v1, SRC-02@v1, SRC-03@v1, SRC-04@v1 and SRC-06@v1.
+(2026-12-03), SRC-01@v1, SRC-01@v2, SRC-02@v1, SRC-03@v1, SRC-04@v1 and SRC-06@v1.
 
 ```mermaid
 erDiagram
@@ -35,7 +35,7 @@ erDiagram
 | Concept | Definition | System of record | Stored by this product | Lifecycle |
 |---|---|---|---|---|
 | formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | formula-maker | yes | – |
-| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval. | formula-maker | yes | [formula version](#formula-version) |
+| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until it is approved it may exist as several variants, labelled v3 A, v3 B. | formula-maker | yes | [formula version](#formula-version) |
 | phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | formula-maker | yes | – |
 | formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
@@ -53,11 +53,11 @@ erDiagram
 
 | From | Phrase (from → to) | To | Phrase (to → from) | To per from | From per to | Origin |
 |---|---|---|---|---|---|---|
-| formula | has | formula version | belongs to | 1..n | 1 | FR-06, FR-16 |
+| formula | has | formula version | belongs to | 1..n | 1 | FR-06, FR-32 |
 | formula version | is divided into | phase | belongs to | 1..n | 1 | FR-07 |
 | phase | contains | formula line | belongs to | 0..n | 1 | FR-08 |
 | raw material | is used in | formula line | uses | 0..n | 1 | FR-08 |
-| raw material | consists of | ingredient | is part of | 1..n | 0..n | FR-02 |
+| raw material | consists of | ingredient | is part of | 1..n | 0..n | FR-30 |
 | ingredient | has | limit | applies to | 0..n | 1 | FR-28 |
 | formula version | records | applied limit | is recorded with | 0..n | 1 | FR-13 |
 | ingredient | is subject of | applied limit | concerns | 0..n | 1 | FR-13 |
@@ -91,21 +91,22 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient. | FR-14, FR-15; SRC-02@v1 §5.2 |
 | BR-08 | An ingredient of a version with a missing limit or a text condition for the product type needs a warning acknowledgement by the approver; its numeric limit, if any, is still checked; an ingredient whose limits are only not restricted needs none. | FR-29 (CR-001) |
 | BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. | FR-13; SRC-02@v1 §6.1; product grilling 2026-12-03 |
-| BR-10 | A formula has at most one version that is not approved or superseded. | FR-16 |
-| BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-16, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
+| BR-10 | The open variants (drafts and submitted versions) of a formula all belong to its next version number, each with its own letter; a formula has open variants of one version number at a time. | FR-32 (CR-003); SRC-01@v2 §4.4 |
+| BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-32, FR-27, NFR-03; SRC-01@v2 §4.4; SRC-02@v1 §6.2 |
 | BR-12 | A formula number is unique and never changes. | FR-06 |
 | BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
 | BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |
-| BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-02; product grilling 2026-12-03 |
+| BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-30; product grilling 2026-12-03 |
 | BR-16 | An approval records the effective limits it applied as applied limits; an approved current version gets the compliance flag when, for an ingredient, the version's total exceeds the current numeric effective limit and that limit is lower than the applied limit or the applied limit was not a number (missing, a text condition or not restricted). | FR-13, FR-25 |
 | BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
-| BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials and prices. | FR-28, FR-02, FR-20 |
-| BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares, masses or cost. | FR-21; SRC-01@v1 §6 |
+| BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials. | FR-28, FR-30 (CR-002), FR-20 |
+| BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares or masses. | FR-31 (CR-002); SRC-01@v2 §6 |
 | BR-20 | A formula sheet is produced only for an approved version. | FR-19; SRC-02@v1 §8.1 |
 | BR-21 | An ingredient has at most one legal and one internal limit per product type. | FR-28; SRC-02@v1 §5.1 |
-| BR-22 | The composition of a raw material used in any formula line never changes; a changed composition is a new raw material. | FR-02, NFR-03; feature grilling US-02 2026-12-03 |
+| BR-22 | The composition of a raw material used in any formula line never changes; a changed composition is a new raw material. | FR-30, NFR-03; feature grilling US-02 2026-12-03 |
 | BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
 | BR-24 | A raw material appears at most once in a phase of a formula version (it may appear in several phases); the lines of a phase keep the order their author gives them. | FR-08; SRC-02@v1 §3.2; feature grilling US-03 2026-12-03 |
+| BR-25 | When a reviewer approves one variant of a version, every other variant of that version becomes not selected: read-only, kept in history and never approved later. | FR-32 (CR-003); SRC-01@v2 §4.4 |
 
 ## Lifecycles
 
@@ -113,13 +114,16 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 
 ```mermaid
 stateDiagram-v2
-  [*] --> draft : formula created, copied or changed
+  state "not selected" as not_selected
+  [*] --> draft : formula created, copied or a variant started
   draft --> submitted : author submits (total within tolerance)
   submitted --> draft : author withdraws
   submitted --> draft : reviewer returns with a comment
   submitted --> approved : reviewer approves
   draft --> [*] : author discards
   approved --> superseded : a newer version is approved
+  draft --> not_selected : another variant of the version is approved
+  submitted --> not_selected : another variant of the version is approved
 ```
 
 ### deviation

@@ -9,7 +9,6 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | approval | The decision of a reviewer that a submitted formula version may go to a pilot batch; it makes the version read-only. | zatwierdzenie (SRC-02@v1), zatwierdza (SRC-01@v1) |
 | author | The technologist responsible for a draft formula version; changes when another technologist takes the draft over. | autor (SRC-01@v1), autorem (SRC-02@v1) |
 | batch | A production quantity of a product of a given mass; a pilot batch is typically 5 kg, a production batch 250–500 kg. | szarża (SRC-02@v1), partia (SRC-01@v1), szarża pilotażowa, szarża produkcyjna (SRC-04@v1) |
-| batch cost | The cost of the raw materials of a batch, from the catalogue prices in PLN/kg. | koszt partii (SRC-01@v1), koszt (SRC-06@v1) |
 | batch scaling | Computing each formula line's mass for a batch size from its share, rounded to 0.1 g up to 10 kg and to 1 g above. | skalowanie partii (SRC-01@v1), skalowanie do szarży (SRC-02@v1) |
 | compliance flag | The mark on an approved formula version that exceeds a limit changed after its approval. | – |
 | composition | The ingredients a raw material consists of, each with its composition share. | mieszanina (SRC-02@v1), skład alergenów (SRC-04@v1) |
@@ -22,7 +21,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | formula line | One raw material in one phase of a formula version, with its share. | składnik (SRC-01@v1) |
 | formula number | The identifier a technologist gives a formula, such as KN-07; unique and never changed. | numer receptury (SRC-02@v1) |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | karta receptury (SRC-01@v1), karta receptury (SRC-02@v1) |
-| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval. | wersja (SRC-01@v1), wersja (SRC-02@v1) |
+| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until it is approved it may exist as several variants. | wersja (SRC-01@v1), wersja (SRC-02@v1), wersje liniowe (SRC-01@v2) |
 | fragrance allergen | A substance in a fragrance composition that must be declared on the label above a threshold (0.001 % leave-on, 0.01 % rinse-off). | alergeny zapachowe (SRC-04@v1) |
 | head of R&D | The person who decides on deviations from internal limits and may also review. | Kierownik R&D (SRC-02@v1) |
 | INCI ingredient | Use *ingredient*. | – |
@@ -34,8 +33,8 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | marketing viewer | A user who sees only approved versions as an INCI list without shares. | viewer, marketing (SRC-01@v1) |
 | missing limit | The state of an ingredient that has neither a legal nor an internal limit for a product type; nobody has assessed it yet. | – |
 | not restricted | A limit recording that the ingredient has no maximum concentration for a product type; it raises no warning. | – |
+| not selected | The final state of a variant that was not approved because another variant of the same version was; read-only and kept in history. | pozostałe warianty zostają w historii (SRC-01@v2) |
 | phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | faza (SRC-01@v1), faza (SRC-02@v1) |
-| price | A raw material's price in PLN/kg with the date it was last updated. | cena (SRC-01@v1), cena PLN/kg (SRC-03@v1) |
 | product type | Whether the product of a formula version is leave-on or rinse-off; it selects the limits. | – |
 | q.s. | A water line whose share the system sets to make the formula total 100 %. | q.s. (SRC-02@v1) |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | surowiec (SRC-01@v1), surowiec (SRC-02@v1) |
@@ -50,4 +49,6 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | to verify | The state of an ingredient that waits for regulatory: a product type with a missing limit, or a limit without a verification date. | – |
 | total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |
 | user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | użytkownicy (SRC-01@v1) |
+| variant | One of several parallel drafts of the next version of a formula, labelled with a letter after the version number (v3 A, v3 B); the variant a reviewer approves becomes that version. | wariant, warianty równoległe (SRC-01@v2) |
+| variant comparison | Two versions or variants of a formula shown side by side by phase, with raw materials present in only one, different shares and different phases marked. | porównuje warianty obok siebie (SRC-01@v2) |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |
