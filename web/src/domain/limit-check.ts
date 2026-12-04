@@ -29,7 +29,6 @@ export interface IngredientCheck {
   warning: Warning | null;
 }
 
-
 /** 3 for a legal excess, 2 for an internal one, 1 for a warning, 0 otherwise (the order of the table). */
 export function severityOf(check: Pick<IngredientCheck, "exceeded" | "warning">): number {
   if (check.exceeded) return check.exceeded.kind === "legal" ? 3 : 2;

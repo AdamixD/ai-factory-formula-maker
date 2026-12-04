@@ -64,7 +64,8 @@ Decisions of the design (US-08, #37). Product decisions are in the spec's Clarif
   lacks `formulas.viewWork`: the chosen version (by default the one in force, `chosenVersion`), the
   list as one paragraph joined with ", ", "Wersja nieobowiązująca" (a `StatusBadge`) for a
   superseded version, and "Kopiuj" (`navigator.clipboard.writeText`) with a toast "Skopiowano skład
-  INCI" or, on failure, "Nie udało się skopiować składu INCI". Loading and failure use the
+  INCI" or, on failure, a destructive `Alert` under the line that stays until another version is
+  chosen ("Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie."). Loading and failure use the
   catalogue states.
 - **Rationale**: Clarifications 5–6; the same chosen-version rule as the rest of the page.
 
@@ -88,13 +89,11 @@ Decisions of the design (US-08, #37). Product decisions are in the spec's Clarif
 ## R8 – Tests and screenshots
 
 - **Decision**: unit tests for `domain/sheet.ts` and `domain/inci.ts`; mock tests for the INCI
-  endpoint (roles, states); feature tests for the sheet page, "Partia" and "Skład INCI";
-  `e2e/formula-sheet.spec.ts` with `checkState` region captures of the new states (the sheet of
-  KN-07 v2 at 250 kg, KN-07 v1 superseded, KR-15 with its deviation, the note in "Partia", the
-  sheet refused for a draft, marketing's "Skład INCI" of v2 and of v1), the print checked with
-  `page.emulateMedia({ media: "print" })` (toolbar and note hidden). The existing captures that
-  change: the "Partia" region captures of `formula-batch.spec.ts` (the action or the note) and the
-  marketing page `KN-07 details, marketing` (the new section); the exact list comes from a full
-  run in the container before the CI wave.
+  endpoint (roles, states); feature tests for the sheet page (content, batch change, failure and
+  retry, refusals, `#root` hidden in print only while the page is open), "Partia" and "Skład
+  INCI"; `e2e/formula-sheet.spec.ts` with `checkState` region captures of every new state (see
+  tasks T012) and the print checked with `page.emulateMedia({ media: "print" })` (`#root` hidden,
+  the print copy shown, no note). The existing captures that change come from a full run in the
+  container ("Partia" regions) and one CI run (page baselines).
 - **Rationale**: the screenshot rules of this product (region captures locally, page baselines
   from one CI run).

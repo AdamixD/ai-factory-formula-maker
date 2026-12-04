@@ -10,7 +10,7 @@ import { checkState, expect, test } from "./state";
 // The pointer leaves controls and the toasts leave before a capture.
 
 const sheet = (page: Page, name = "KN-07 Krem nawilżający 50 ml") => page.getByRole("article", { name });
-const settings = (page: Page) => page.getByRole("region", { name: "Ustawienia karty", exact: true });
+const settings = (page: Page) => page.locator("#sheet-settings");
 const empty = (page: Page) => page.locator('main [data-slot="empty"]');
 const batch = (page: Page) => page.getByRole("region", { name: "Partia", exact: true });
 const inci = (page: Page) => page.getByRole("region", { name: "Skład INCI", exact: true });
@@ -46,6 +46,7 @@ test("US1: Anna Kowal opens and prints the sheet of KN-07 v2 at 250 kg", async (
   await field.fill("0");
   await expect(settings(page).getByText("Partia musi mieć co najmniej 1 g")).toBeVisible();
   await expect(sheet(page).getByRole("row").filter({ hasText: "Aqua" })).toContainText("1085,3 g");
+  await field.blur(); // no caret or focus ring in the capture
   await checkState(page, "sheet settings with an invalid batch size", { region: settings(page) });
 });
 
@@ -90,6 +91,14 @@ test("US3: Julia Bąk copies the INCI list of KN-07", async ({ page, context }) 
   await expect(page.getByText("Skopiowano skład INCI")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Aqua, Caprylic\/Capric Triglyceride, .*, Citric Acid$/);
   await noToasts(page);
+
+  // A failed copy stays as a message under the line (AC US3/3).
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+  });
+  await inci(page).getByRole("button", { name: "Kopiuj" }).click();
+  await expect(inci(page).getByRole("alert")).toContainText("Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie.");
+  await checkState(page, "INCI list after a failed copy", { region: inci(page) });
 
   await page.goto("/formulas/KN-07?version=v1");
   await expect(inci(page)).toContainText("Wersja nieobowiązująca", { timeout: 15_000 });

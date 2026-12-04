@@ -1,8 +1,9 @@
-import { CopyIcon } from "lucide-react";
+import { CircleAlertIcon, CopyIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getInciList } from "@/api/formulas";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
@@ -54,17 +55,18 @@ export function InciList({ number, version, superseded }: { number: string; vers
         </div>
       ) : null}
       <p>{line}</p>
-      <div className="flex flex-wrap items-center gap-4">
+      <div>
         <Button variant="outline" onClick={copy}>
           <CopyIcon />
           Kopiuj
         </Button>
-        {copyFailed ? (
-          <p role="alert" className="text-destructive">
-            Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie.
-          </p>
-        ) : null}
       </div>
+      {copyFailed ? (
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription>Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie.</AlertDescription>
+        </Alert>
+      ) : null}
     </div>
   );
 }

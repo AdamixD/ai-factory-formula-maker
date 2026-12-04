@@ -98,7 +98,7 @@ export function FormulaPage() {
               description={`Składniki wersji${chosen ? ` ${chosenName}` : ""} od największego udziału, jak na opakowaniu; bez udziałów.`}
             >
               {formula && chosenKey ? (
-                <InciList number={number} version={chosenKey} superseded={chosen?.state === "superseded"} />
+                <InciList key={`${number}/${chosenKey}`} number={number} version={chosenKey} superseded={chosen?.state === "superseded"} />
               ) : (
                 <LoadingState rows={2} label="Wczytywanie składu INCI" />
               )}

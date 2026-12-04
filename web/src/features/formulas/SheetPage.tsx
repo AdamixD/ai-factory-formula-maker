@@ -216,7 +216,7 @@ export function SheetPage() {
   );
   return (
     <PageContainer width="narrow">
-      <section aria-label="Ustawienia karty" className="grid gap-6">
+      <div id="sheet-settings" className="grid gap-6">
         <PageHeader
           title="Karta receptury"
           description={formula ? `${formula.number} ${formula.name}` : number}
@@ -241,7 +241,7 @@ export function SheetPage() {
             </Alert>
           </>
         ) : null}
-      </section>
+      </div>
       {load.status === "failed" ? (
         <ErrorState description="Nie udało się wczytać karty receptury." onRetry={() => setAttempt((n) => n + 1)} />
       ) : load.status === "loading" ? (

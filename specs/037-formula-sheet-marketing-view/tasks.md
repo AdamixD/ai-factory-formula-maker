@@ -58,13 +58,13 @@ description: "Tasks of 037 formula sheet preview and marketing view"
 **Independent Test**: spec.md US-3 (Julia Bąk on KN-07).
 
 - [X] T010 [US3] Mock `GET /api/formulas/:number/versions/:version/inci` in `src/mocks/handlers/formulas.ts` (data-model.md Mock endpoint) and `getInciList` in `src/api/formulas.ts`; tests in `src/mocks/handlers/formulas.test.ts` (marketing and technologist get the list of v2; 404 for v3 A and an unknown version; 401 without a session; no share in the answer)
-- [X] T011 [US3] `src/features/formulas/InciList.tsx` and the first section "Skład INCI" of `FormulaPage.tsx` for users without `formulas.viewWork` (spec FR-010…FR-012; research.md R5): the line, "Wersja nieobowiązująca" for a superseded version, "Kopiuj" with its toasts, loading and failure; feature tests in `src/features/formulas/InciList.test.tsx` (no section for the other roles included)
+- [X] T011 [US3] `src/features/formulas/InciList.tsx` and the first section "Skład INCI" of `FormulaPage.tsx` for users without `formulas.viewWork` (spec FR-010…FR-012; research.md R5): the line, "Wersja nieobowiązująca" for a superseded version, "Kopiuj" with its success toast and, on failure, an inline `Alert` reset per version, loading and failure; feature tests in `src/features/formulas/InciList.test.tsx` (no section for the other roles included)
 
 ---
 
 ## Phase 6: Polish and cross-cutting
 
-- [X] T012 `e2e/formula-sheet.spec.ts` (research.md R8): US-1…US-3 with `checkState` region captures of the new states (sheet of KN-07 v2 at 250 kg, KN-07 v1 superseded, KR-15 deviation, the "Partia" note on v3 A, the sheet refused for v3 A, marketing's "Skład INCI" of v2 and v1 after the toast left) and the print media check; region baselines rendered twice in the container (the first load of `e2e/formula-batch.spec.ts` waits 15 s, as other specs do, so it passes in the emulated container)
+- [X] T012 `e2e/formula-sheet.spec.ts` (research.md R8): US-1…US-3 with `checkState` region captures of the new states (sheet of KN-07 v2 at 250 kg, the page's settings with "Drukuj" and the note and with an invalid batch size, KR-15 deviation, KN-07 v1 superseded, the sheet refused for v3 A, the sheet of an unknown formula, "Partia" with the sheet action, marketing's "Skład INCI" of v2, after a failed copy and of v1, the sheet not for marketing) and the print media check (`#root` hidden, the print copy shown); region baselines rendered twice in the container (the first load of `e2e/formula-batch.spec.ts` waits 15 s, as other specs do, so it passes in the emulated container)
 - [X] T013 Run the whole end-to-end suite in the container, list the existing captures that change and send the list to the product owner before the CI wave; then one CI wave of `react.yml` for the page baselines (`npm run e2e:accept`) and review every diff
 - [X] T014 Run quickstart.md; `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in `web/`; `docs/` checks from AGENTS.md
 

@@ -92,6 +92,21 @@ describe("the sheet of an approved version (US-1)", () => {
     expect(await sheet()).toHaveTextContent("Zatwierdzenie: Anna Kowal, 10 lip 2026");
   });
 
+  it("hides the application in print only while the sheet page is open", async () => {
+    const u = userEvent.setup();
+    const root = document.createElement("div");
+    root.id = "root";
+    document.body.append(root);
+    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });
+    await sheet();
+    expect(root).toHaveClass("print:hidden");
+    await u.click(screen.getByRole("link", { name: "Wróć do receptury" }));
+    await screen.findByRole("region", { name: "Partia" });
+    expect(root).not.toHaveClass("print:hidden");
+    expect(document.body.querySelector(":scope > article[aria-hidden]")).toBeNull();
+    root.remove();
+  });
+
   it("lists the accepted deviation of KR-15 v1", async () => {
     renderApp("/formulas/KR-15/sheet", { as: "u-anna-kowal" });
     const article = await screen.findByRole("article", { name: "KR-15 Krem na noc" });
