@@ -25,7 +25,7 @@ Reviewers: subagent, claude-opus-5-5
 | R1-15 | P2 | ui | web/src/features/formulas/VersionsTable.tsx:146 | ui-patterns heuristic 4 | The shown version's row uses the selected tint, which reads as ticked next to the tick boxes. | fixed in `b2d6896` |
 | R1-16 | P2 | ui | web/src/features/formulas/VersionsTable.tsx:152 | UX-ACT-05 | With two rows ticked the other boxes are disabled without saying why or how to change the choice. | fixed in `b2d6896` |
 | R1-17 | P2 | ui | web/src/features/formulas/VersionsTable.tsx:96 | ui-patterns heuristic 4 | "Porównaj" loses its border when it becomes an enabled link. | fixed in `b2d6896` |
-| R1-18 | P2 | ui | web/src/features/formulas/cells.tsx:29 | E4 | "v3: 2 warianty" wraps its badges onto up to three lines, so list rows vary in height. | fixed in `4e1ea86` |
+| R1-18 | P2 | ui | web/src/features/formulas/cells.tsx:29 | E4 | "v3: 2 warianty" wraps its badges onto up to three lines, so list rows vary in height. | fixed in `a3653ef` |
 | R1-19 | P3 | data | docs/domain-model.md:94 | – | BR-10 carries presentation detail and a fact of the sample data. | fixed in `b2d6896` |
 | R1-20 | P3 | data | web/src/domain/approval.ts:51 | – | "expired" and "lapsed" are mixed for one idea; the term is not in the glossary. | carried: R2-6 |
 | R1-21 | P3 | standards | web/src/domain/approval.ts:49 | – | `created.from` keeps a name, `not-selected.selected` a key. | fixed in `b2d6896` |
