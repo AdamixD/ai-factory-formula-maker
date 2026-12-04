@@ -5,6 +5,24 @@ import { batchOfParam, batchParam, DEFAULT_BATCH } from "@/domain/batch";
 
 const DEFAULT_PARAM = batchParam(DEFAULT_BATCH.text, DEFAULT_BATCH.unit);
 
+/**
+ * A version in the address: "v3A", or "v2" for a version without a letter (research R1). The "v"
+ * keeps the router from writing a number-like key as a quoted string (`%222%22`); a bare key such
+ * as "3A" or 2 is read too and kept as "v3A". `paramKey` gives the version key back.
+ */
+const VersionParam = z.coerce
+  .string()
+  .transform((value) => `v${value.replace(/^v/, "")}`)
+  .pipe(z.string().regex(/^v\d{1,3}[A-Z]?$/))
+  .catch("")
+  .default("");
+
+/** The address form of a version key: "3A" → "v3A". */
+export const versionParam = (key: string) => `v${key}`;
+
+/** The version key of an address value: "v3A" → "3A"; empty stays empty. */
+export const paramKey = (param: string) => param.replace(/^v/, "");
+
 /** The URL state of the formula list: search, the three filters, sorted by number (src/app/routes.tsx validates it). */
 export const formulasSearch = tableSearch({ filters: ["current", "work", "productType"], sort: "number" });
 
@@ -17,7 +35,7 @@ export const formulasSearch = tableSearch({ filters: ["current", "work", "produc
  */
 export const formulaSearch: UrlSearch<{ version: string; batch: string }> = {
   schema: z.object({
-    version: z.coerce.string().regex(/^\d{1,3}[A-Z]?$/).catch("").default(""),
+    version: VersionParam,
     batch: z
       .string()
       .refine((value) => batchOfParam(value) !== null)
@@ -30,8 +48,8 @@ export const formulaSearch: UrlSearch<{ version: string; batch: string }> = {
 /** The URL state of "Porównanie": the keys of the left and right versions (FR-33; specs/029-parallel-variants research R8). */
 export const comparisonSearch: UrlSearch<{ left: string; right: string }> = {
   schema: z.object({
-    left: z.coerce.string().regex(/^\d{1,3}[A-Z]?$/).catch("").default(""),
-    right: z.coerce.string().regex(/^\d{1,3}[A-Z]?$/).catch("").default(""),
+    left: VersionParam,
+    right: VersionParam,
   }) as z.ZodType<{ left: string; right: string }>,
   defaults: { left: "", right: "" },
 };

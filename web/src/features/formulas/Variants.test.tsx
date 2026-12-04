@@ -82,7 +82,7 @@ describe("ticking two versions (US-3)", () => {
     await u.click(within(table).getByRole("checkbox", { name: "Porównaj v3 A" }));
     expect(within(table).getByRole("checkbox", { name: "Porównaj v2" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Zaznaczone: v3 A i v3 B.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Porównaj" })).toHaveAttribute("href", "/formulas/KN-07/compare?left=3A&right=3B");
+    expect(screen.getByRole("link", { name: "Porównaj" })).toHaveAttribute("href", "/formulas/KN-07/compare?left=v3A&right=v3B");
   });
 
   it("has no tick boxes for marketing", async () => {

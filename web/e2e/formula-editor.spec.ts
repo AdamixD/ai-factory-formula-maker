@@ -27,7 +27,7 @@ async function lineMenu(page: Page, line: string, item: string) {
 test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", async ({ page }) => {
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
-  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17); // 3 phases, 14 lines
+  await expect(composition(page, "KN-07 v3 A").locator("tbody tr")).toHaveCount(17); // 3 phases, 14 lines
   await expect(total(page)).toContainText("99,980 %");
   await expect(total(page)).toContainText("Brakuje 0,020 %");
   await checkState(page, "KN-07 v3 as the sheet");
@@ -73,7 +73,7 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
   await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
   await expect(total(page)).toContainText("W tolerancji");
   await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Przesuń w górę");
-  await expect(composition(page, "KN-07 v3").locator("tbody tr").filter({ hasText: "S-0" }).nth(10)).toContainText("S-012");
+  await expect(composition(page, "KN-07 v3 A").locator("tbody tr").filter({ hasText: "S-0" }).nth(10)).toContainText("S-012");
   await checkState(page, "total within the tolerance");
 });
 
@@ -85,7 +85,7 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await page.getByRole("dialog").getByRole("checkbox", { name: /q\.s\./ }).click();
   await checkState(page, "q.s. ticked in the line dialog", { region: page.getByRole("dialog").locator("form") });
   await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
-  await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("72,250");
+  await expect(composition(page, "KN-07 v3 A").locator("tr").filter({ hasText: "S-001" })).toContainText("72,250");
   await expect(total(page)).toContainText("100,000 %");
   await closeToasts(page);
   await checkState(page, "water q.s.", { region: section(page) });
@@ -94,7 +94,7 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await page.getByRole("dialog").getByLabel("Udział % w/w").fill("81");
   await page.getByRole("dialog").getByRole("button", { name: "Zapisz linię" }).click();
   await expect(total(page)).toContainText("Pozostałe składniki przekraczają 100 % o 0,750 %");
-  await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-001" })).toContainText("–");
+  await expect(composition(page, "KN-07 v3 A").locator("tr").filter({ hasText: "S-001" })).toContainText("–");
   await closeToasts(page);
   await checkState(page, "q.s. overflow", { region: section(page) });
 
@@ -118,10 +118,10 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {
   await signedInAs(page, "u-kamil-duda");
   await page.goto("/formulas/TN-03");
-  await expect(composition(page, "TN-03 v1")).toContainText("Faza nie ma jeszcze surowców.");
+  await expect(composition(page, "TN-03 v1 A")).toContainText("Faza nie ma jeszcze surowców.");
   await page.getByRole("button", { name: "Akcje: faza B" }).click();
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
-  await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
+  await expect(composition(page, "TN-03 v1 A").getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
   await expect(page.getByText("Usunięto fazę B")).toBeVisible();
   await checkState(page, "TN-03 without phase B");
 
@@ -133,11 +133,11 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await page.mouse.click(5, 5); // outside the dialog: a changed description stays open
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Zapisz opis" }).click();
-  await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
+  await expect(composition(page, "TN-03 v1 A").getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
   for (const letter of ["D", "E"]) {
     await page.getByRole("button", { name: `Dodaj fazę ${letter}` }).click();
     await page.getByRole("dialog", { name: `Opis fazy ${letter}` }).getByRole("button", { name: "Anuluj" }).click();
-    await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
+    await expect(composition(page, "TN-03 v1 A").getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
   }
   await expect(page.getByRole("button", { name: /Dodaj fazę/ })).toHaveCount(0);
   await closeToasts(page);
@@ -153,14 +153,14 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
 
 test("US5: another person's draft is read-only and another version can be chosen", async ({ page }) => {
   await signedInAs(page, PEOPLE.regulatory);
-  await page.goto("/formulas/KN-07");
-  await expect(composition(page, "KN-07 v3")).toBeVisible();
+  await page.goto("/formulas/KN-07?version=3A");
+  await expect(composition(page, "KN-07 v3 A")).toBeVisible();
   await expect(page.getByRole("button", { name: /Akcje:/ })).toHaveCount(0);
   await expect(page.getByText("Wersję roboczą zmienia tylko jej autor (Tomasz Wróbel).")).toBeVisible();
   await checkState(page, "read-only draft");
   await page.getByRole("combobox", { name: "Wersja" }).click();
   await page.getByRole("option", { name: /v2 · Zatwierdzona/ }).click();
-  await expect(page).toHaveURL(/version=2/);
+  await expect(page).toHaveURL(/version=v2$/);
   await expect(composition(page, "KN-07 v2").locator("tr").filter({ hasText: "S-011" })).toContainText("0,800");
   await checkState(page, "approved version v2");
 });
@@ -178,7 +178,7 @@ test("US5: an inactive raw material is marked and its draft warned about", async
   await page.getByRole("link", { name: "Receptury" }).first().click();
   await page.getByRole("link", { name: "KN-07" }).click();
   await expect(page.getByText("Skład zawiera surowiec nieaktywny")).toBeVisible();
-  await expect(composition(page, "KN-07 v3").locator("tr").filter({ hasText: "S-012" })).toContainText("Nieaktywny");
+  await expect(composition(page, "KN-07 v3 A").locator("tr").filter({ hasText: "S-012" })).toContainText("Nieaktywny");
   await closeToasts(page);
   await checkState(page, "inactive raw material warning", { region: section(page) });
   await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Usuń");
@@ -208,7 +208,7 @@ test("the raw material list of the line dialog while loading", async ({ page }) 
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
-  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17);
+  await expect(composition(page, "KN-07 v3 A").locator("tbody tr")).toHaveCount(17);
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   await expect(page.getByRole("dialog").getByRole("status", { name: "Wczytywanie surowców" })).toBeAttached();
   // the dialog's form alone: its state is the subject, and the dialog's rounded corners would show the page behind
@@ -220,7 +220,7 @@ test("the raw material list of the line dialog when it fails", async ({ page }) 
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
-  await expect(composition(page, "KN-07 v3").locator("tbody tr")).toHaveCount(17);
+  await expect(composition(page, "KN-07 v3 A").locator("tbody tr")).toHaveCount(17);
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
   await expect(page.getByRole("dialog").getByText("Nie udało się wczytać katalogu surowców.")).toBeVisible();
   await expect(page.getByRole("dialog").getByText("Lista surowców jest niedostępna.")).toBeVisible();

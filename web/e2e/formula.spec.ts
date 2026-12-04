@@ -10,9 +10,10 @@ test("KN-07 with its versions, opened from the list", async ({ page }) => {
   await expect(page).toHaveTitle("Szczegóły receptury · formula-maker");
   await expect(page.getByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeVisible();
   const versions = page.getByRole("table", { name: "Wersje receptury KN-07" }).locator("tbody tr");
-  await expect(versions).toHaveCount(3);
-  await expect(versions.nth(0)).toContainText("Szkic");
-  await expect(versions.nth(2)).toContainText("Zastąpiona");
+  await expect(versions).toHaveCount(4); // v3 B, v3 A, v2, v1 (US-06)
+  await expect(versions.nth(0)).toContainText("Przesłana");
+  await expect(versions.nth(1)).toContainText("Szkic");
+  await expect(versions.nth(3)).toContainText("Zastąpiona");
   await checkState(page, "KN-07 details");
 });
 

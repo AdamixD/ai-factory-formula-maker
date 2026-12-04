@@ -22,11 +22,11 @@ test("search by number and filters by the work in progress and the compliance fl
   await page.locator('[aria-haspopup="menu"]').filter({ hasText: "W toku" }).click(); // the filter, not the column header
   await page.getByRole("menuitemcheckbox", { name: /Przesłana/ }).click();
   await page.keyboard.press("Escape");
-  await expect(numbers(page)).toHaveText(["ŻM-04"]);
+  await expect(numbers(page)).toHaveText(["KN-07", "ŻM-04"]); // KN-07 by its submitted v3 B (US-06)
   await checkState(page, "submitted versions");
 
   await page.reload();
-  await expect(numbers(page)).toHaveText(["ŻM-04"]);
+  await expect(numbers(page)).toHaveText(["KN-07", "ŻM-04"]);
 });
 
 test("only formulas no longer compliant with a limit", async ({ page }) => {

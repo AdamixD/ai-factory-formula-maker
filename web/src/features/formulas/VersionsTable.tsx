@@ -10,10 +10,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { type Formula, type FormulaVersion, findVersion, variantNote, versionKey, versionName } from "@/domain/formula";
+import { pendingDeviations } from "@/domain/approval";
 import type { User } from "@/domain/user";
 import { mayStartVariant, nextVariant, variantSources } from "@/domain/variant";
 import { cn } from "cn";
-import { NOT_COMPLIANT, VERSION_STATE } from "./labels";
+import { DEVIATION_STATE, NOT_COMPLIANT, VERSION_STATE } from "./labels";
+import { versionParam } from "./search";
 import { VariantDialog, type VariantRequest } from "./VariantDialog";
 
 // "Wersje" of the formula page (US-01, US-04, US-05; US-06 Clarifications 1, 2, 4, 7): every
@@ -90,7 +92,7 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
             <Link
               to="/formulas/$number/compare"
               params={{ number: formula.number }}
-              search={{ left: pair[0]!, right: pair[1]! }}
+              search={{ left: versionParam(pair[0]!), right: versionParam(pair[1]!) }}
               className={buttonVariants({ variant: "outline" })}
             >
               <GitCompareArrowsIcon data-icon="inline-start" aria-hidden />
@@ -171,6 +173,8 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
                 <TableCell className="whitespace-normal">
                   <span className="flex flex-wrap gap-2">
                     <StatusBadge {...VERSION_STATE[version.state]} />
+                    {/* A variant waiting for a deviation decision, so the head of R&D finds it among the variants. */}
+                    {withWork && pendingDeviations(version).length > 0 ? <StatusBadge {...DEVIATION_STATE.pending} /> : null}
                     {version.deviationAccepted ? <StatusBadge label="Z odstępstwem" tone="warning" /> : null}
                     {version.notCompliant && version.state === "approved" ? <StatusBadge label={NOT_COMPLIANT} tone="destructive" /> : null}
                   </span>

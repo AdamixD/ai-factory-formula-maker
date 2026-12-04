@@ -13,7 +13,7 @@ import { type ComparedSide, compareCompositions, type ComparisonRow } from "@/do
 import { type Composition, fromThousandths } from "@/domain/composition";
 import { findVersion, type Formula, versionName } from "@/domain/formula";
 import { phaseName, shareText } from "./labels";
-import { comparisonSearch } from "./search";
+import { comparisonSearch, paramKey, versionParam } from "./search";
 
 // "Porównanie" (US-06; FR-33; spec Clarification 4 and defaults, specs/029-parallel-variants
 // research R8): two versions or variants of a formula side by side in one table, rows by the left
@@ -89,7 +89,8 @@ export function ComparisonPage() {
   const format = useFormat();
   const [search, setSearch] = useUrlState(comparisonSearch);
   const [attempt, setAttempt] = useState(0);
-  const { left: leftKey, right: rightKey } = search;
+  const leftKey = paramKey(search.left);
+  const rightKey = paramKey(search.right);
   // The answer belongs to the address and attempt it was asked for; another key is still loading.
   const key = `${number}/${leftKey}/${rightKey}/${attempt}`;
   const [result, setResult] = useState<{ key: string; load: Load } | null>(null);
@@ -146,7 +147,7 @@ export function ComparisonPage() {
         actions={
           <>
             {comparison ? (
-              <Button type="button" variant="outline" onClick={() => setSearch({ left: rightKey, right: leftKey })}>
+              <Button type="button" variant="outline" onClick={() => setSearch({ left: versionParam(rightKey), right: versionParam(leftKey) })}>
                 <ArrowLeftRightIcon data-icon="inline-start" aria-hidden />
                 Zamień strony
               </Button>

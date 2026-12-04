@@ -22,7 +22,7 @@ import { LimitTable } from "./LimitTable";
 import { PhaseDialog } from "./PhaseDialog";
 import { ProductType } from "./ProductType";
 import type { PickableRawMaterial } from "./RawMaterialPicker";
-import { formulaSearch } from "./search";
+import { formulaSearch, paramKey, versionParam } from "./search";
 import { Total } from "./Total";
 import type { CompositionState } from "./useComposition";
 import type { DeviationActions } from "./useApproval";
@@ -52,7 +52,7 @@ export interface CompositionProps {
 export function Composition({ formula, user, state, onFormulaChange, deviationActions }: CompositionProps) {
   const id = useId();
   const [search, setSearch] = useUrlState(formulaSearch);
-  const chosen = chosenVersion(formula, search.version, user?.id ?? null);
+  const chosen = chosenVersion(formula, paramKey(search.version), user?.id ?? null);
   const chosenKey = chosen ? versionKey(chosen) : null;
   const { load, retry, apply } = state;
   const editable = mayEdit(user, chosen);
@@ -187,7 +187,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
           value={chosenKey}
           onValueChange={(value) => {
             setRefusal(null);
-            setSearch({ version: String(value) });
+            setSearch({ version: versionParam(String(value)) });
           }}
         >
           <SelectTrigger id={`${id}-version`} className="w-full" aria-describedby={`${id}-version-hint`}>

@@ -10,7 +10,7 @@ import { Approval } from "./Approval";
 import { Batch } from "./Batch";
 import { Composition } from "./Composition";
 import { History } from "./History";
-import { formulaSearch } from "./search";
+import { formulaSearch, paramKey, versionParam } from "./search";
 import { useApproval } from "./useApproval";
 import { useComposition } from "./useComposition";
 import { chosenVersion } from "./versions";
@@ -50,7 +50,7 @@ export function FormulaPage() {
   // The composition of the chosen version, shared by "Skład" and "Partia" (US-07, FR-17).
   const [search, setSearch] = useUrlState(formulaSearch);
   const formula = load.status === "ready" ? load.formula : null;
-  const chosen = formula ? chosenVersion(formula, search.version, user?.id ?? null) : undefined;
+  const chosen = formula ? chosenVersion(formula, paramKey(search.version), user?.id ?? null) : undefined;
   const chosenKey = chosen ? versionKey(chosen) : null;
   const chosenName = chosen ? versionName(chosen) : "";
   const composition = useComposition(number, withWork ? chosenKey : null);
@@ -125,10 +125,10 @@ export function FormulaPage() {
                 user={user}
                 withWork={withWork}
                 chosen={chosenKey}
-                onChoose={(key) => setSearch({ version: key })}
+                onChoose={(key) => setSearch({ version: versionParam(key) })}
                 onCreated={(changed, key) => {
                   setLoad({ status: "ready", formula: changed });
-                  setSearch({ version: key });
+                  setSearch({ version: versionParam(key) });
                 }}
               />
             ) : (
