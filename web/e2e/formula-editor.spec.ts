@@ -145,7 +145,9 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
 
   await page.getByRole("button", { name: "Akcje: faza A" }).click();
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Faza A ma surowce. Usunąć można tylko pustą fazę." })).toBeVisible();
+  const refused = page.getByRole("alert").filter({ hasText: "Faza A ma surowce. Usunąć można tylko pustą fazę." });
+  await expect(refused).toBeVisible();
+  await refused.scrollIntoViewIfNeeded(); // "Zatwierdzanie" (US-05) above "Skład" pushed the refusal out of the viewport
   await checkState(page, "phase with lines refused");
 });
 
