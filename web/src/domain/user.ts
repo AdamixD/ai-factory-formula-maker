@@ -31,6 +31,10 @@ export const RIGHTS = [
   "rawMaterials.edit",
   "ingredients.view",
   "ingredients.edit",
+  /** Approve or return a submitted version one has not edited (FR-13, BR-09). */
+  "formulas.review",
+  /** Accept or reject a deviation from an internal limit (FR-15, BR-07). */
+  "deviations.decide",
 ] as const;
 export type Right = (typeof RIGHTS)[number];
 
@@ -38,8 +42,8 @@ const RESEARCH: readonly Right[] = ["formulas.view", "formulas.viewWork", "rawMa
 
 const RIGHTS_OF: Record<Role, readonly Right[]> = {
   technologist: [...RESEARCH, "formulas.edit"],
-  "senior-technologist": [...RESEARCH, "formulas.edit", "rawMaterials.edit"],
-  "head-of-rd": RESEARCH,
+  "senior-technologist": [...RESEARCH, "formulas.edit", "rawMaterials.edit", "formulas.review"],
+  "head-of-rd": [...RESEARCH, "formulas.review", "deviations.decide"],
   regulatory: [...RESEARCH, "ingredients.edit"],
   marketing: ["formulas.view"],
 };

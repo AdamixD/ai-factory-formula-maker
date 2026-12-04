@@ -10,12 +10,21 @@ import { ref } from "./users";
 // Niacinamide 4.950 %, SZ-02 citric acid in phases A and C and Parfum. Every version has its
 // formula's product type (specs/017-limit-check, spec Assumptions); the compliance flag is never
 // stored: the mock computes it on every read from the applied limits (./applied-limits.ts).
+//
+// RECONSTRUCTED for the prototype (US-05, specs/020-version-approval research R7), not in the
+// source materials: every approved and superseded version has one approval event at its approval
+// date and no warning acknowledgements (none were recorded before the tool); KR-15 v1 has the
+// deviation for Phenoxyethanol 0.950 % requested by Tomasz Wróbel and accepted by dr Piotr
+// Nowicki before its approval; ŻM-04 v2 was submitted by Kamil Duda on 28.11; ML-09 v2 was
+// submitted by Magdalena Sowa on 25.11 and returned by Anna Kowal on 26.11 with a comment.
 
 type Draft = Pick<FormulaVersion, "version" | "createdAt" | "changedAt"> & { author: string };
 
+type SeedRecord = Partial<Pick<FormulaVersion, "deviations" | "history">>;
+
 type SeedVersion = Omit<FormulaVersion, "productType">;
 
-const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft"): SeedVersion => ({
+const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft", record: SeedRecord = {}): SeedVersion => ({
   ...v,
   state,
   author: ref(author),
@@ -23,11 +32,16 @@ const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft"):
   approvedAt: null,
   deviationAccepted: false,
   notCompliant: false,
+  editors: [ref(author)],
+  deviations: record.deviations ?? [],
+  history: record.history ?? [],
+  acknowledgements: [],
 });
 
 const approved = (
   { author, ...v }: Draft,
   approval: { by: string; at: string; superseded?: boolean; deviationAccepted?: boolean },
+  record: SeedRecord = {},
 ): SeedVersion => ({
   ...v,
   state: approval.superseded ? "superseded" : "approved",
@@ -36,7 +50,14 @@ const approved = (
   approvedAt: approval.at,
   deviationAccepted: approval.deviationAccepted ?? false,
   notCompliant: false,
+  editors: [ref(author)],
+  deviations: record.deviations ?? [],
+  history: [...(record.history ?? []), { type: "approved", by: ref(approval.by), at: approval.at, acknowledged: [] }],
+  acknowledgements: [],
 });
+
+const KR15_JUSTIFICATION = "Konserwacja przy pH 6,0 wymaga 0,95 %; to poniżej limitu prawnego 1,0 %.";
+const ML09_RETURN = "Za wysoka lepkość w próbie laboratoryjnej – proszę zmniejszyć udział zagęstnika w fazie B.";
 
 type SeedFormula = { number: string; name: string; productType: ProductType; versions: SeedVersion[] };
 
@@ -69,6 +90,22 @@ export function seedFormulas(): Formula[] {
         approved(
           { version: 1, author: "u-tomasz-wrobel", createdAt: "2026-08-19", changedAt: "2026-09-15" },
           { by: "u-magdalena-sowa", at: "2026-09-24", deviationAccepted: true },
+          {
+            deviations: [
+              {
+                inci: "Phenoxyethanol",
+                total: 950,
+                justification: KR15_JUSTIFICATION,
+                requestedBy: ref("u-tomasz-wrobel"),
+                requestedAt: "2026-09-16",
+                decision: { accepted: true, by: ref("u-piotr-nowicki"), at: "2026-09-18", comment: null },
+              },
+            ],
+            history: [
+              { type: "deviation-requested", by: ref("u-tomasz-wrobel"), at: "2026-09-16", inci: "Phenoxyethanol", total: 950, justification: KR15_JUSTIFICATION },
+              { type: "deviation-accepted", by: ref("u-piotr-nowicki"), at: "2026-09-18", inci: "Phenoxyethanol" },
+            ],
+          },
         ),
       ],
     },
@@ -91,7 +128,9 @@ export function seedFormulas(): Formula[] {
       name: "Żel myjący do twarzy",
       productType: "rinse-off",
       versions: [
-        draft({ version: 2, author: "u-kamil-duda", createdAt: "2026-11-17", changedAt: "2026-11-28" }, "submitted"),
+        draft({ version: 2, author: "u-kamil-duda", createdAt: "2026-11-17", changedAt: "2026-11-28" }, "submitted", {
+          history: [{ type: "submitted", by: ref("u-kamil-duda"), at: "2026-11-28" }],
+        }),
         approved({ version: 1, author: "u-kamil-duda", createdAt: "2026-01-20", changedAt: "2026-02-04" }, { by: "u-anna-kowal", at: "2026-02-11" }),
       ],
     },
@@ -100,7 +139,12 @@ export function seedFormulas(): Formula[] {
       name: "Mleczko do demakijażu",
       productType: "rinse-off",
       versions: [
-        draft({ version: 2, author: "u-magdalena-sowa", createdAt: "2026-11-24", changedAt: "2026-11-26" }),
+        draft({ version: 2, author: "u-magdalena-sowa", createdAt: "2026-11-24", changedAt: "2026-11-26" }, "draft", {
+          history: [
+            { type: "submitted", by: ref("u-magdalena-sowa"), at: "2026-11-25" },
+            { type: "returned", by: ref("u-anna-kowal"), at: "2026-11-26", comment: ML09_RETURN },
+          ],
+        }),
         approved({ version: 1, author: "u-magdalena-sowa", createdAt: "2026-03-16", changedAt: "2026-03-30" }, { by: "u-anna-kowal", at: "2026-04-08" }),
       ],
     },

@@ -1,5 +1,5 @@
 import { type Composition, CompositionSchema, type LineInput, type MoveDirection, type PhaseLetter } from "@/domain/composition";
-import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema, type ProductType } from "@/domain/formula";
+import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema, type ProductType, type VersionState } from "@/domain/formula";
 import { ApiError, request } from "./client";
 
 /** The formulas the signed-in person may see (FR-05, FR-21). */
@@ -57,3 +57,27 @@ export const removeLine = (number: string, version: number, id: string) => chang
 
 export const moveLine = (number: string, version: number, id: string, direction: MoveDirection) =>
   change(number, version, `/lines/${id}/move`, "POST", { direction });
+
+// The approval of a version (US-05; FR-12…FR-15; specs/020-version-approval research.md R6): each
+// action sends the state the page showed and answers the formula.
+
+const versionPath = (number: string, version: number) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
+
+async function act(number: string, version: number, path: string, body: Record<string, unknown>): Promise<Formula> {
+  return FormulaSchema.parse(await request(`${versionPath(number, version)}${path}`, { method: "POST", body: JSON.stringify(body) }));
+}
+
+export const submitVersion = (number: string, version: number, state: VersionState) => act(number, version, "/submit", { state });
+
+export const withdrawVersion = (number: string, version: number, state: VersionState) => act(number, version, "/withdraw", { state });
+
+export const approveVersion = (number: string, version: number, state: VersionState, acknowledged: readonly string[]) =>
+  act(number, version, "/approve", { state, acknowledged });
+
+export const returnVersion = (number: string, version: number, state: VersionState, comment: string) => act(number, version, "/return", { state, comment });
+
+export const requestDeviation = (number: string, version: number, state: VersionState, inci: string, justification: string) =>
+  act(number, version, "/deviations", { state, inci, justification });
+
+export const decideDeviation = (number: string, version: number, state: VersionState, inci: string, accept: boolean, comment?: string) =>
+  act(number, version, `/deviations/${encodeURIComponent(inci)}/decision`, { state, accept, ...(comment ? { comment } : {}) });

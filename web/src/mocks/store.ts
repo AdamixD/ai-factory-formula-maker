@@ -185,3 +185,16 @@ export const isNotCompliant = (number: string, version: FormulaVersion) => issue
 export function withFlags(formula: Formula): Formula {
   return { ...formula, versions: formula.versions.map((v) => ({ ...v, notCompliant: isNotCompliant(formula.number, v) })) };
 }
+
+/** The effective limit of each ingredient of a stored version now, recorded when it is approved (BR-16). */
+export function appliedLimitsNow(number: string, version: FormulaVersion): AppliedLimit[] {
+  const phases = store.compositions.get(keyOf(number, version.version)) ?? [];
+  return ingredientsOfLines(store, phases).map((ingredient) => ({ inci: ingredient.inci, limit: effectiveLimit(ingredient.limits, version.productType) }));
+}
+
+/** Replaces the versions of a formula through `change` and answers the formula with its flags. */
+export function changeVersions(number: string, change: (versions: FormulaVersion[]) => FormulaVersion[]): Formula | undefined {
+  store.formulas = store.formulas.map((f) => (f.number === number ? { ...f, versions: change(f.versions) } : f));
+  const formula = store.formulas.find((f) => f.number === number);
+  return formula ? withFlags(formula) : undefined;
+}

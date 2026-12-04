@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AcknowledgementSchema, ApprovalEventSchema, DeviationSchema, pendingDeviations } from "./approval";
 import { PersonRefSchema } from "./user";
 
 // Formulas and their versions as the prototype shows them (FR-05, FR-21, FR-25, FR-27;
@@ -42,6 +43,14 @@ export const FormulaVersionSchema = z
     deviationAccepted: z.boolean(),
     /** Compliance flag: exceeds a limit changed after approval; computed by the API on every read (FR-25, BR-16). */
     notCompliant: z.boolean(),
+    /** Everyone who changed the composition or the product type, the author first (US-05 spec FR-011, BR-09). */
+    editors: z.array(PersonRefSchema),
+    /** The latest deviation request per ingredient and its decision (FR-15; US-05 research R2). */
+    deviations: z.array(DeviationSchema),
+    /** Submissions, withdrawals, returns, deviation requests and decisions, approval; oldest first (NFR-02). */
+    history: z.array(ApprovalEventSchema),
+    /** The approver's warning acknowledgements (FR-29). */
+    acknowledgements: z.array(AcknowledgementSchema),
   })
   .refine((v) => (v.state === "approved" || v.state === "superseded") === (v.approver !== null && v.approvedAt !== null), {
     message: "An approved or superseded version has an approver and an approval date; others have neither",
@@ -76,6 +85,8 @@ export const FormulaSummarySchema = z.object({
   author: z.string().nullable(),
   /** Last change of the open version, otherwise the approval date of the version in force. */
   changedAt: z.iso.date().nullable(),
+  /** The open version has a deviation request waiting for the head of R&D; false for marketing (US-05 spec FR-013). */
+  deviationPending: z.boolean(),
 });
 export const FormulaSummaryListSchema = z.array(FormulaSummarySchema);
 export type FormulaSummary = z.infer<typeof FormulaSummarySchema>;
@@ -95,10 +106,15 @@ export function summaryOf(formula: Formula, options: { withWork: boolean }): For
     inProgress,
     author: options.withWork ? ((open ?? approved)?.author.name ?? null) : null,
     changedAt: open?.changedAt ?? current?.approvedAt ?? null,
+    deviationPending: open ? pendingDeviations(open).length > 0 : false,
   };
 }
 
 /** The versions a viewer may see: marketing sees only versions that were approved (FR-21). */
 export function visibleVersions(formula: Formula, options: { withWork: boolean }): FormulaVersion[] {
-  return options.withWork ? formula.versions : formula.versions.filter((v) => v.state === "approved" || v.state === "superseded");
+  if (options.withWork) return formula.versions;
+  // Marketing sees no work in progress: no editors, deviations or acknowledgements, only the approval (US-05 research R4).
+  return formula.versions
+    .filter((v) => v.state === "approved" || v.state === "superseded")
+    .map((v) => ({ ...v, editors: [], deviations: [], acknowledgements: [], history: v.history.filter((e) => e.type === "approved").map((e) => ({ ...e, acknowledged: [] })) }));
 }

@@ -18,6 +18,7 @@ describe("summaryOf (FR-05)", () => {
       inProgress: { version: 3, state: "draft" },
       author: "Tomasz Wróbel",
       changedAt: "2026-10-14",
+      deviationPending: false,
     });
   });
 
