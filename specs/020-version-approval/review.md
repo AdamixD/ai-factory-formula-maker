@@ -42,19 +42,40 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P0 | spec | web/src/features/formulas/columns.tsx:29 | Clarifications 2026-12-04 Q1, Q6; FR-013 | The badge and filter became a value "Odstępstwo do decyzji" of "W toku" (research.md R8) without amending the spec: "W toku: Przesłana" no longer finds a submitted version with a pending request. | open |
-| R2-2 | P0 | ui | web/src/features/formulas/useApproval.tsx:104 | UX-FEED-02; FR-014 | A refused withdrawal or deviation acceptance shows its reason only in a toast; the open confirm dialog says "spróbuj ponownie", which cannot succeed. | open |
-| R2-3 | P1 | data | docs/domain-model.md:136 | BR-07; FR-010 | The lifecycle makes a lapse final, but the code computes it from the current total, so a total that falls back revives the deviation. | open |
-| R2-4 | P1 | standards | web/src/features/formulas/ApproveDialog.tsx:88 | UX-ACT-03 | No test reaches the refusal inside the approve dialog or the failure of a confirm dialog. | open |
-| R2-5 | P2 | data | specs/020-version-approval/data-model.md:22 | – | The feature data model still says a deviation's total is taken when requested, and `deviation-accepted` has no total. | open |
-| R2-6 | P2 | ui | web/src/features/formulas/columns.tsx:29 | heuristic 4; UX-FILTER-02 | A version with a pending request is missing from "W toku: Szkic" / "Przesłana" although its cell shows that state. | open |
-| R2-7 | P2 | ui | web/e2e/formula-editor.spec.ts:151 | heuristic 1 | The refusal of removing a phase appears above the table, out of the viewport of the user who acted; the new section capture hides it. | open |
-| R2-8 | P2 | ui | web/e2e/formula-approval.spec.ts:103 | UX-FORM-03; core ADR-0037 | The "return without a comment" capture shows only the error summary, not the field error, the dialog or its buttons. | open |
-| R2-9 | P2 | ui | web/src/features/formulas/CommentDialog.tsx:76 | FR-014 | No end-to-end state captures a refusal inside the return, approval or deviation dialogs. | open |
-| R2-10 | P2 | ui | web/src/mocks/data/formulas.ts | ui-patterns heuristic 2 | Under the fixed e2e clock new events are dated before the sample history (R1-16). | open |
-| R2-11 | P3 | standards | web/src/lib/approval-terms.ts:8 | – | `percentOfThousandths` is a second percent formatter next to `percentText`. | open |
-| R2-12 | P3 | standards | web/src/mocks/handlers/approval.test.ts:200 | – | Test groups named after the review round or holding unrelated tests; a dynamic import where a static one exists. | open |
-| R2-13 | P3 | ui | web/src/features/formulas/cells.tsx:27 | heuristic 4 | `flex-wrap` splits "v2" from its badge on the ŻM-04 row. | open |
-| R2-14 | P3 | ui | web/src/lib/approval-terms.ts:8 | web interface guidelines (non-breaking spaces) | A normal space before "%" lets the lapse hint wrap "0,900" / "%". | open |
+| R2-1 | P0 | spec | web/src/features/formulas/columns.tsx:29 | Clarifications 2026-12-04 Q1, Q6; FR-013 | The badge and filter became a value "Odstępstwo do decyzji" of "W toku" (research.md R8) without amending the spec: "W toku: Przesłana" no longer finds a submitted version with a pending request. | fixed in `bdfb3ee` |
+| R2-2 | P0 | ui | web/src/features/formulas/useApproval.tsx:104 | UX-FEED-02; FR-014 | A refused withdrawal or deviation acceptance shows its reason only in a toast; the open confirm dialog says "spróbuj ponownie", which cannot succeed. | fixed in `bdfb3ee` |
+| R2-3 | P1 | data | docs/domain-model.md:136 | BR-07; FR-010 | The lifecycle makes a lapse final, but the code computes it from the current total, so a total that falls back revives the deviation. | fixed in `bdfb3ee` |
+| R2-4 | P1 | standards | web/src/features/formulas/ApproveDialog.tsx:88 | UX-ACT-03 | No test reaches the refusal inside the approve dialog or the failure of a confirm dialog. | fixed in `bdfb3ee` |
+| R2-5 | P2 | data | specs/020-version-approval/data-model.md:22 | – | The feature data model still says a deviation's total is taken when requested, and `deviation-accepted` has no total. | fixed in `bdfb3ee` |
+| R2-6 | P2 | ui | web/src/features/formulas/columns.tsx:29 | heuristic 4; UX-FILTER-02 | A version with a pending request is missing from "W toku: Szkic" / "Przesłana" although its cell shows that state. | carried: R3-3 |
+| R2-7 | P2 | ui | web/e2e/formula-editor.spec.ts:151 | heuristic 1 | The refusal of removing a phase appears above the table, out of the viewport of the user who acted; the new section capture hides it. | carried: R3-4 |
+| R2-8 | P2 | ui | web/e2e/formula-approval.spec.ts:103 | UX-FORM-03; core ADR-0037 | The "return without a comment" capture shows only the error summary, not the field error, the dialog or its buttons. | carried: R3-5 |
+| R2-9 | P2 | ui | web/src/features/formulas/CommentDialog.tsx:76 | FR-014 | No end-to-end state captures a refusal inside the return, approval or deviation dialogs. | carried: R3-6 |
+| R2-10 | P2 | ui | web/src/mocks/data/formulas.ts | ui-patterns heuristic 2 | Under the fixed e2e clock new events are dated before the sample history (R1-16). | carried: R3-7 |
+| R2-11 | P3 | standards | web/src/lib/approval-terms.ts:8 | – | `percentOfThousandths` is a second percent formatter next to `percentText`. | carried: R3-8 |
+| R2-12 | P3 | standards | web/src/mocks/handlers/approval.test.ts:200 | – | Test groups named after the review round or holding unrelated tests; a dynamic import where a static one exists. | fixed in `bdfb3ee` |
+| R2-13 | P3 | ui | web/src/features/formulas/cells.tsx:27 | heuristic 4 | `flex-wrap` splits "v2" from its badge on the ŻM-04 row. | carried: R3-9 |
+| R2-14 | P3 | ui | web/src/lib/approval-terms.ts:8 | web interface guidelines (non-breaking spaces) | A normal space before "%" lets the lapse hint wrap "0,900" / "%". | carried: R3-10 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-04 – `bdfb3ee`
+
+Axes: spec, standards, ui, data
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | ui | web/src/features/formulas/useApproval.tsx:191 | ui-patterns heuristic 9; UX-ACT-03 | A refused confirm dialog shows the reason in its description and the block's generic "Spróbuj ponownie lub anuluj" alert, which screen readers announce instead of the reason. | open |
+| R3-2 | P2 | spec | specs/020-version-approval/research.md:25 | II | Research R2 still computes a lapse from the current total and rejects a stored flag, which the code now stores. | open |
+| R3-3 | P2 | ui | web/src/features/formulas/columns.tsx:29 | heuristic 4; UX-FILTER-02 | A version with a pending request is missing from "W toku: Szkic" / "Przesłana" (accepted by the product owner, spec Review round 1). | open |
+| R3-4 | P2 | ui | web/e2e/formula-editor.spec.ts:151 | heuristic 1 | The refusal of removing a phase appears out of the viewport of the user who acted. | open |
+| R3-5 | P2 | ui | web/e2e/formula-approval.spec.ts:103 | UX-FORM-03; core ADR-0037 | The "return without a comment" capture shows only the error summary. | open |
+| R3-6 | P2 | ui | web/src/features/formulas/CommentDialog.tsx:76 | FR-014 | No end-to-end state captures a refusal inside the dialogs, confirm dialogs included. | open |
+| R3-7 | P2 | ui | web/src/mocks/data/formulas.ts | ui-patterns heuristic 2 | Under the fixed e2e clock new events are dated before the sample history. | open |
+| R3-8 | P3 | standards | web/src/lib/approval-terms.ts:8 | – | A second percent formatter next to `percentText`. | open |
+| R3-9 | P3 | ui | web/src/features/formulas/cells.tsx:27 | heuristic 4 | `flex-wrap` splits "v2" from its badge on the ŻM-04 row. | open |
+| R3-10 | P3 | ui | web/src/lib/approval-terms.ts:8 | web interface guidelines | A normal space before "%" lets the lapse hint wrap. | open |
+
+Verdict: pass with remarks
