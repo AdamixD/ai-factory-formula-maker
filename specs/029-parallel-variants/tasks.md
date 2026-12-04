@@ -77,7 +77,7 @@ description: "Tasks of 029 parallel variants"
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T016 End-to-end `e2e/formula-variants.spec.ts` with `checkState` regions on the versions table, the variant dialog, the closing warning, the not-selected notice and the comparison; existing specs adjusted to the keys, letters and dates; region baselines rendered locally in the container twice with the same images (`npm run e2e:update`), changed page baselines from one CI run (`npm run e2e:accept`)
+- [X] T016 End-to-end `e2e/formula-variants.spec.ts` with `checkState` regions on the versions table, the variant dialog, the closing warning, the not-selected notice and the comparison; existing specs adjusted to the keys, letters and dates; region baselines rendered locally in the container twice with the same images (`npm run e2e:update`), changed page baselines from one CI run (`npm run e2e:accept`)
 - [X] T017 `docs/domain-model.md` BR-10: how an approved variant shows its letter (Clarification 1); mark FR-32, FR-33 `implemented` in `docs/requirements/requirements.md` (`af-requirements`)
 - [ ] T018 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e` in `web/` and the quickstart walkthrough; mark the tasks done
 
