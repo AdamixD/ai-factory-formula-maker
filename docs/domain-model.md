@@ -35,7 +35,7 @@ erDiagram
 | Concept | Definition | System of record | Stored by this product | Lifecycle |
 |---|---|---|---|---|
 | formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | formula-maker | yes | – |
-| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until it is approved it may exist as several variants, labelled v3 A, v3 B. | formula-maker | yes | [formula version](#formula-version) |
+| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | formula-maker | yes | [formula version](#formula-version) |
 | phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | formula-maker | yes | – |
 | formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
@@ -91,8 +91,8 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient. | FR-14, FR-15; SRC-02@v1 §5.2 |
 | BR-08 | An ingredient of a version with a missing limit or a text condition for the product type needs a warning acknowledgement by the approver; its numeric limit, if any, is still checked; an ingredient whose limits are only not restricted needs none. | FR-29 (CR-001) |
 | BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. | FR-13; SRC-02@v1 §6.1; product grilling 2026-12-03 |
-| BR-10 | The open variants (drafts and submitted versions) of a formula all belong to its next version number, each with its own letter; a formula has open variants of one version number at a time. | FR-32 (CR-003); SRC-01@v2 §4.4 |
-| BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-32, FR-27, NFR-03; SRC-01@v2 §4.4; SRC-02@v1 §6.2 |
+| BR-10 | Each variant is a formula version of its own, identified by its formula, version number and letter; the open variants (drafts and submitted versions) of a formula all belong to its next version number, and a formula has open variants of one version number at a time. How an approved variant shows its letter is settled in US-06. | FR-32 (CR-003); SRC-01@v2 §4.4 |
+| BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-32, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
 | BR-12 | A formula number is unique and never changes. | FR-06 |
 | BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
 | BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |

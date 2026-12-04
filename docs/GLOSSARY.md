@@ -22,7 +22,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | formula line | One raw material in one phase of a formula version, with its share. | składnik (SRC-01@v1) |
 | formula number | The identifier a technologist gives a formula, such as KN-07; unique and never changed. | numer receptury (SRC-02@v1) |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | karta receptury (SRC-01@v1), karta receptury (SRC-02@v1) |
-| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until it is approved it may exist as several variants. | wersja (SRC-01@v1), wersja (SRC-02@v1), wersje liniowe (SRC-01@v2) |
+| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | wersja (SRC-01@v1), wersja (SRC-02@v1) |
 | fragrance allergen | A substance in a fragrance composition that must be declared on the label above a threshold (0.001 % leave-on, 0.01 % rinse-off). | alergeny zapachowe (SRC-04@v1) |
 | head of R&D | The person who decides on deviations from internal limits and may also review. | Kierownik R&D (SRC-02@v1) |
 | INCI ingredient | Use *ingredient*. | – |
@@ -51,6 +51,6 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | to verify | The state of an ingredient that waits for regulatory: a product type with a missing limit, or a limit without a verification date. | – |
 | total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |
 | user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | użytkownicy (SRC-01@v1) |
-| variant | One of several parallel drafts of the next version of a formula, labelled with a letter after the version number (v3 A, v3 B); the variant a reviewer approves becomes that version. | wariant, warianty równoległe (SRC-01@v2) |
+| variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it is a draft or submitted until a reviewer approves it, and then becomes that version, or another variant is approved and it becomes not selected. | wariant, warianty równoległe (SRC-01@v2) |
 | variant comparison | Two versions or variants of a formula shown side by side by phase, with raw materials present in only one, different shares and different phases marked. | porównuje warianty obok siebie (SRC-01@v2) |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |
