@@ -221,7 +221,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
               <TriangleAlertIcon />
               <AlertTitle>Skład zawiera surowiec nieaktywny</AlertTitle>
               <AlertDescription>
-                {inactive.map((r) => `${r.code} ${r.tradeName}`).join(", ")} – zamień na aktywny surowiec. Nieaktywny surowiec nie blokuje przekazania do zatwierdzenia;
+                {inactive.map((r) => `${r.code} ${r.tradeName}`).join(", ")} – zamień na aktywny surowiec. Nieaktywny surowiec nie blokuje przesłania do zatwierdzenia;
                 decyduje recenzent.
               </AlertDescription>
             </Alert>

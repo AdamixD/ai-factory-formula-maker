@@ -18,7 +18,7 @@ async function switchTo(page: Page, from: string, to: string) {
 }
 
 test("US1 and US3: KN-07 v3 refused at 99,980 %, a deviation requested and accepted", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000); // six states and a change of person; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   await expect(approval(page)).toContainText("Suma składu to 99,980 %; przesłać można tylko 100,00 % ±0,01 %.");
