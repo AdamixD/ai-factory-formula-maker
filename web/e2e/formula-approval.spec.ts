@@ -30,10 +30,11 @@ async function switchTo(page: Page, from: string, to: string) {
 }
 
 test("US1 and US3: KN-07 v3 refused at 99,980 %, a deviation requested and accepted", async ({ page }) => {
-  test.setTimeout(120_000); // six states and a change of person; the pinned container runs it under emulation
+  test.setTimeout(180_000); // six states and a change of person; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
-  await expect(approval(page)).toContainText("Suma składu to 99,980 %; przesłać można tylko 100,00 % ±0,01 %.");
+  // The first load of a formula page can take longer in the pinned container (emulation).
+  await expect(approval(page)).toContainText("Suma składu to 99,980 %; przesłać można tylko 100,00 % ±0,01 %.", { timeout: 15_000 });
   await checkState(page, "KN-07 v3 draft with what blocks approval", { region: approval(page) });
 
   await approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" }).click();
@@ -67,7 +68,7 @@ test("US2: ŻM-04 v2 approved with its warnings acknowledged", async ({ page }) 
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.senior);
   await page.goto("/formulas/ŻM-04");
-  await expect(approval(page).getByRole("button", { name: "Zatwierdź" })).toBeVisible();
+  await expect(approval(page).getByRole("button", { name: "Zatwierdź" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "ŻM-04 v2 submitted for a reviewer", { region: approval(page) });
 
   await approval(page).getByRole("button", { name: "Zatwierdź" }).click();
@@ -88,7 +89,7 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.senior);
   await page.goto("/formulas/ŻM-04");
-  await approval(page).getByRole("button", { name: "Zwróć" }).click();
+  await approval(page).getByRole("button", { name: "Zwróć" }).click({ timeout: 15_000 });
   const dialog = page.getByRole("dialog", { name: "Zwrócić v2 do poprawy?" });
   await dialog.getByRole("button", { name: "Zwróć do poprawy" }).click();
   await expect(dialog.getByText("Wpisz komentarz").first()).toBeVisible();
@@ -97,7 +98,7 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
 
   await signedInAs(page, "u-magdalena-sowa");
   await page.goto("/formulas/ML-09");
-  await expect(approval(page)).toContainText("Zwrócona do poprawy 26 lis 2026 – Anna Kowal");
+  await expect(approval(page)).toContainText("Zwrócona do poprawy 26 lis 2026 – Anna Kowal", { timeout: 15_000 });
   await checkState(page, "ML-09 v2 returned with a comment", { region: approval(page) });
   await expect(history(page).getByRole("row")).toHaveCount(3);
   await checkState(page, "ML-09 v2 history", { region: history(page) });
@@ -107,6 +108,7 @@ test("US1 and US2: KN-07 v3 submitted, withdrawn, submitted again and refused by
   test.setTimeout(180_000); // five states and a change of person; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
+  await expect(approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" })).toBeVisible({ timeout: 15_000 });
   await changeLine(page, "S-001 Woda demineralizowana", "A", { qs: true });
   await approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" }).click();
   await expect(approval(page)).toContainText("czeka na decyzję recenzenta");
@@ -141,6 +143,7 @@ test("US3: the list shows a deviation to decide; one rejected, a new one accepte
   };
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
+  await expect(limits(page)).toBeVisible({ timeout: 15_000 });
   await request("Konserwacja przy pH 6,0 wymaga 0,90 %.");
 
   await switchTo(page, "Tomasz Wróbel", "dr Piotr Nowicki – Kierownik R&D");
