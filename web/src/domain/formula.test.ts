@@ -72,6 +72,9 @@ describe("FormulaSchema", () => {
     expect(FormulaSchema.safeParse({ ...kn07, versions: [open, { ...open, version: 4 }] }).success).toBe(false);
     expect(FormulaSchema.safeParse({ ...kn07, versions: [open, { ...open }] }).success).toBe(false);
     expect(FormulaSchema.safeParse({ ...kn07, versions: [{ ...open, letter: null }] }).success).toBe(false);
+    // Open variants take the number after the latest approved version (BR-10): v4 A next to v2 is refused.
+    expect(FormulaSchema.safeParse({ ...kn07, versions: kn07.versions.map((v) => (v.state === "draft" || v.state === "submitted" ? { ...v, version: 4 } : v)) }).success).toBe(false);
+    expect(FormulaSchema.safeParse(kn07).success).toBe(true);
     expect(FormulaSchema.safeParse({ ...kn07, versions: [{ ...open, state: "approved" }] }).success).toBe(false);
   });
 });

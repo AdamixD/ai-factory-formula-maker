@@ -15,9 +15,9 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | composition | The ingredients a raw material consists of, each with its composition share. | mieszanina (SRC-02@v1), skład alergenów (SRC-04@v1) |
 | composition share | The mass fraction of one ingredient in a raw material, in %. | – |
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | odstępstwo (SRC-02@v1) |
-| expired deviation request | A deviation request that was still waiting for a decision when its variant became not selected; it is never decided. Not the same as a lapsed deviation, which was accepted and lapsed when the ingredient's total rose. | – |
 | draft | A formula version its author can still edit. | – |
 | effective limit | The lower of an ingredient's legal and internal limit for a product type; the one the check applies. | – |
+| expired deviation request | A deviation request that was still waiting for a decision when its variant became not selected; it is never decided. Not the same as a lapsed deviation, which was accepted and lapsed when the ingredient's total rose. | – |
 | formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | receptura (SRC-01@v1), receptura (SRC-02@v1), recipe (SRC-04@v1) |
 | formula composition | The phases of one formula version with their formula lines and shares, shown as "Skład"; not to be confused with the composition of a raw material. | – |
 | formula line | One raw material in one phase of a formula version, with its share. | składnik (SRC-01@v1) |

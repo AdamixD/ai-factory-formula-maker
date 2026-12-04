@@ -207,6 +207,9 @@ describe("approving one variant (US-2)", () => {
     const history = await screen.findByRole("table", { name: "Historia wersji v3 A" });
     expect(history).toHaveTextContent("Prośba o odstępstwo wygasłaAnna KowalPhenoxyethanol – wariant niewybrany");
     expect(history).toHaveTextContent("Wariant niewybranyAnna Kowalzatwierdzono v3 (wariant B)");
+    const limits = await screen.findByRole("table", { name: "Limity składników" });
+    await waitFor(() => expect(within(limits).getAllByRole("row").find((r) => r.textContent?.includes("Phenoxyethanol"))).toHaveTextContent("Prośba wygasłaTomasz Wróbel"));
+    expect(within(limits).queryByRole("button", { name: /odstępstw/ })).not.toBeInTheDocument();
   });
 });
 

@@ -125,7 +125,8 @@ export function ComparisonPage() {
   if (ready && !ready.formula) return <NotFound />;
 
   const back = (
-    <Link to="/formulas/$number" params={{ number }} className={cn(buttonVariants({ variant: "outline" }))}>
+    <Link to="/formulas/$number" params={{ number }} // cn merges the conflicting border classes of the variant (twMerge), as Button does.
+      className={cn(buttonVariants({ variant: "outline" }))}>
       Wróć do receptury
     </Link>
   );

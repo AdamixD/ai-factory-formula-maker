@@ -115,5 +115,7 @@ test("US3: the flag disappears when regulatory raises the limit back", async ({ 
   await bl05.getByRole("link", { name: "BL-05" }).click();
   await expect(row(page, "Xanthan Gum")).toContainText("W limicie");
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // The toast of the saved limit leaves first, so the capture shows the page, not the notice (#29 review R2-1).
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
   await checkState(page, "BL-05 compliant again");
 });

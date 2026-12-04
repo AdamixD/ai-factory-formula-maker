@@ -9,7 +9,7 @@ import { EVENT_LABEL, selectedName, sourceName } from "./labels";
 // The approval history of the chosen version, oldest first (US-05; spec FR-012; NFR-02): every
 // submission, withdrawal, return with its comment, deviation request and decision, and the
 // approval with the warnings it acknowledged; a variant's start, its closure as not selected and the
-// lapse of its pending deviation requests then (US-06, specs/029-parallel-variants research R3).
+// expiry of its pending deviation requests then (US-06, specs/029-parallel-variants research R3).
 
 function Details({ event, formula }: { event: ApprovalEvent; formula: Formula }) {
   const format = useFormat();

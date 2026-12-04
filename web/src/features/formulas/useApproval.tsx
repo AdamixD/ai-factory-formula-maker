@@ -153,7 +153,8 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
   };
 
   const deviation: DeviationActions = {
-    request: may.author
+    // Only an open variant takes a request; a variant not selected is read-only (BR-25).
+    request: may.author && (state === "draft" || state === "submitted")
       ? (check) => {
           setRefusal(null);
           setComment({

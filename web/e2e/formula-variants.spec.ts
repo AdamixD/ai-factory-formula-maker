@@ -8,6 +8,7 @@ import { checkState, expect, test } from "./state";
 
 const versions = (page: Page) => page.getByRole("region", { name: "Wersje", exact: true });
 const approval = (page: Page) => page.getByRole("region", { name: "Zatwierdzanie", exact: true });
+const limits = (page: Page) => page.getByRole("table", { name: "Limity składników" });
 const noToasts = (page: Page) => expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
 
 /** Opens a line's menu in "Skład" and chooses an item. */
@@ -134,10 +135,20 @@ test("US1: TN-03 starts a variant from a chosen open variant, and stops at Z", a
 });
 
 test("US2: approving v3 B closes v3 A as not selected", async ({ page }) => {
-  test.setTimeout(120_000);
-  await signedInAs(page, PEOPLE.senior);
+  test.setTimeout(180_000);
+  // Tomasz Wróbel asks for a deviation on v3 A first, so its request expires with the variant (AC US2/3).
+  await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
+  await limits(page).getByRole("button", { name: "Poproś o odstępstwo: Phenoxyethanol" }).click({ timeout: 15_000 });
+  const request = page.getByRole("dialog", { name: "Odstępstwo: Phenoxyethanol", exact: true });
+  await request.getByLabel("Uzasadnienie").fill("Konserwacja przy pH 6,0 wymaga 0,90 %.");
+  await request.getByRole("button", { name: "Poproś o odstępstwo" }).click();
+  await expect(request).toHaveCount(0);
+  await page.getByRole("button", { name: /Tomasz Wróbel/ }).click();
+  await page.getByRole("menuitem", { name: "Anna Kowal – Senior technolog" }).click();
+  await expect(page.getByRole("button", { name: /Anna Kowal/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 B" })).toBeVisible({ timeout: 15_000 });
+  await noToasts(page); // the request's and the person's notices leave before the dialog opens
   await approval(page).getByRole("button", { name: "Zatwierdź" }).click();
   const dialog = page.getByRole("dialog", { name: "Zatwierdzić wersję v3 B?" });
   await expect(dialog).toContainText("Zatwierdzenie zamknie jako niewybrane: v3 A (szkic).");
@@ -154,6 +165,11 @@ test("US2: approving v3 B closes v3 A as not selected", async ({ page }) => {
   await expect(approval(page)).toContainText("Zatwierdzono v3 (wariant B): Anna Kowal, 15 gru 2026.");
   await page.mouse.move(0, 0);
   await checkState(page, "v3 A not selected", { region: approval(page) });
+
+  await expect(limits(page).getByRole("row").filter({ hasText: "Phenoxyethanol" })).toContainText("Prośba wygasła");
+  await expect(page.getByRole("table", { name: "Historia wersji v3 A" })).toContainText("Phenoxyethanol – wariant niewybrany");
+  await noToasts(page);
+  await checkState(page, "expired deviation request of v3 A", { region: limits(page) });
 });
 
 test("US4: the formula list summarises the variants of KN-07", async ({ page }) => {

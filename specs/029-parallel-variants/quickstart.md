@@ -4,7 +4,7 @@ Prerequisites: `web/` installed (`npm ci`). Run `npm run dev` in `web/` and sign
 switch.
 
 1. **Variants in the list** – as Anna Kowal open the formula list: KN-07 shows "v3: 2 warianty",
-   "Przesłana", "Tomasz Wróbel, Kamil Duda"; the filter "W toku: Szkic" lists KN-07 too.
+   "Przesłana", "Kamil Duda, Tomasz Wróbel"; the filter "W toku: Szkic" lists KN-07 too.
 2. **Start a variant** – as Tomasz Wróbel open KN-07 (it opens with v3 A), choose "Nowy wariant"
    in "Wersje" and confirm: v3 C from v2, history "Utworzony z v2". As Kamil Duda open TN-03 and
    start a variant from v1 A: v1 B.

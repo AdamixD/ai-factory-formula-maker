@@ -47,7 +47,7 @@ export const ApprovalEventSchema = z.discriminatedUnion("type", [
   event("deviation-rejected", { inci: z.string(), comment: z.string().min(1) }),
   event("approved", { acknowledged: z.array(z.string()) }),
   // US-06 (specs/029-parallel-variants research R3): a variant's start, its closure when another
-  // variant of its version is approved, and the lapse of its pending deviation requests then.
+  // variant of its version is approved, and the expiry of its pending deviation requests then.
   /** `from`: the key of the version the variant was started from (FR-32; research R3). */
   event("created", { from: z.string().min(1) }),
   event("not-selected", { selected: z.string().min(1) }),

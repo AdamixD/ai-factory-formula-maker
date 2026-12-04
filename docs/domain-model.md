@@ -20,6 +20,7 @@ erDiagram
   FORMULA_VERSION ||--o{ WARNING_ACKNOWLEDGEMENT : has
   INGREDIENT ||--o{ WARNING_ACKNOWLEDGEMENT : "is subject of"
   FORMULA_VERSION |o--o{ FORMULA : "is the source of"
+  FORMULA_VERSION |o--o{ FORMULA_VERSION : "is the source of a variant"
   FORMULA_VERSION ||--o{ BATCH : "is scaled to"
   BATCH ||--o{ FORMULA_SHEET : "is printed as"
   USER ||--o{ FORMULA_VERSION : authors
@@ -67,7 +68,7 @@ erDiagram
 | formula version | has | warning acknowledgement | is given for | 0..n | 1 | FR-29 |
 | ingredient | is subject of | warning acknowledgement | concerns | 0..n | 1 | FR-29 |
 | formula version | is the source of | formula | is copied from | 0..n | 0..1 | FR-22 |
-| formula version | is the source of | variant | is started from | 0..n | 1 | FR-32 |
+| formula version | is the source of | formula version | is started from (a variant) | 0..n | 0..1 | FR-32 |
 | formula version | is scaled to | batch | scales | 0..n | 1 | FR-17 |
 | batch | is printed as | formula sheet | presents | 0..n | 1 | FR-19 |
 | user | authors | formula version | is authored by | 0..n | 1 | FR-06, FR-23 |
