@@ -26,6 +26,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | ui | web/src/features/formulas/Batch.tsx:153 | – | With a q.s. line without a share, "Suma mas" and "Różnica" carry no mark that they are incomplete; only the alert says it. | open |
+| R2-1 | P3 | ui | web/src/features/formulas/Batch.tsx:153 | – | With a q.s. line without a share, "Suma mas" and "Różnica" carry no mark that they are incomplete; only the alert says it. | deferred: #30 |
 
 Verdict: pass with remarks
