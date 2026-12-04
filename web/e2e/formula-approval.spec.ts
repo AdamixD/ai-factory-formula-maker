@@ -80,6 +80,7 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
   const dialog = page.getByRole("dialog", { name: "Zwrócić v2 do poprawy?" });
   await dialog.getByRole("button", { name: "Zwróć do poprawy" }).click();
   await expect(dialog.getByText("Wpisz komentarz").first()).toBeVisible();
+  await expect(dialog.getByRole("alert")).toBeFocused(); // the summary takes the focus a frame later
   await checkState(page, "return without a comment", { region: dialog });
 
   await signedInAs(page, "u-magdalena-sowa");
