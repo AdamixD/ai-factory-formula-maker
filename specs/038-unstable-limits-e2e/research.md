@@ -66,3 +66,11 @@
 | 1 500 ms | 3 of 3 failed: BL-05 still flagged in the list | 5 of 5 passed |
 
 The scratch spec was deleted after the runs.
+
+### Repeated runs (T004, 2026-12-04)
+
+The fixed case, unchanged application, in the pinned container
+`mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc…` (linux/amd64, as in CI), without
+retries (`retries: 0`, so a single failure counts):
+`npx playwright test e2e/formula-limits.spec.ts -g "raises the limit back" --repeat-each=30` –
+**60 passed, 0 failed** (30 light, 30 dark, 8,9 min). The whole file on the host: 10 passed.

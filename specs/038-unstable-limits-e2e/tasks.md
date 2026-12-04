@@ -29,18 +29,18 @@ save of the limit before it moves on (spec FR-001–FR-003).
 
 **Independent Test**: quickstart steps 1–3.
 
-- [ ] T001 [US1] Red: copy the case into the scratch spec `web/e2e/zz-scratch-38.spec.ts` (not committed) with a `beforeEach` init script delaying `fetch` for `PUT …/limits/…`; run it in project `dark` with `--repeat-each=3` at 60, 180 and 1 500 ms and record that the current wait fails (60 ms: the notice stays, `toHaveCount` "1"; 180 and 1 500 ms: BL-05 still flagged in the list) in `specs/038-unstable-limits-e2e/research.md` R3
-- [ ] T002 [US1] Fix the wait after "Zapisz limit" in `web/e2e/formula-limits.spec.ts` (research R2): wait for the visible notice `[data-slot="toast"]` with "Zapisano limit: wewnętrzny Leave-on", then the level-1 heading "Xanthan Gum" with `exact: true`, then `closeToasts`; a comment names #38; nothing else in the case changes
-- [ ] T003 [US1] Green: apply the same wait to the scratch spec `web/e2e/zz-scratch-38.spec.ts`, rerun 60, 180 and 1 500 ms × 3 and record the passes in `specs/038-unstable-limits-e2e/research.md` R3; delete the scratch spec
-- [ ] T004 [US1] Run the fixed case 30 times per project (`-g "raises the limit back" --repeat-each=30`, both projects) in the pinned Playwright container of `web/scripts/baselines.mjs` and record the result (passed, flaky, failed) in `specs/038-unstable-limits-e2e/research.md` R3
+- [x] T001 [US1] Red: copy the case into the scratch spec `web/e2e/zz-scratch-38.spec.ts` (not committed) with a `beforeEach` init script delaying `fetch` for `PUT …/limits/…`; run it in project `dark` with `--repeat-each=3` at 60, 180 and 1 500 ms and record that the current wait fails (60 ms: the notice stays, `toHaveCount` "1"; 180 and 1 500 ms: BL-05 still flagged in the list) in `specs/038-unstable-limits-e2e/research.md` R3
+- [x] T002 [US1] Fix the wait after "Zapisz limit" in `web/e2e/formula-limits.spec.ts` (research R2): wait for the visible notice `[data-slot="toast"]` with "Zapisano limit: wewnętrzny Leave-on", then the level-1 heading "Xanthan Gum" with `exact: true`, then `closeToasts`; a comment names #38; nothing else in the case changes
+- [x] T003 [US1] Green: apply the same wait to the scratch spec `web/e2e/zz-scratch-38.spec.ts`, rerun 60, 180 and 1 500 ms × 3 and record the passes in `specs/038-unstable-limits-e2e/research.md` R3; delete the scratch spec
+- [x] T004 [US1] Run the fixed case 30 times per project (`-g "raises the limit back" --repeat-each=30`, both projects) in the pinned Playwright container of `web/scripts/baselines.mjs` and record the result (passed, flaky, failed) in `specs/038-unstable-limits-e2e/research.md` R3
 
 **Checkpoint**: the case passes with any save latency and 60 times in a row in the container.
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-- [ ] T005 [P] Add the waiting rule to the row "End-to-end" in `docs/tech.md`: after an action, wait for its own result (a notice with its text, a new page's exact heading), never for something already on the screen; a notice still shown at `checkState` stays (its timers pause), so a test waits for it to leave first
-- [ ] T006 Run `npm run lint`, `npm run typecheck` and `npx playwright test e2e/formula-limits.spec.ts` in `web/`; all green
-- [ ] T007 [P] Open the follow-up issue for "Maximum update depth exceeded" printed by `web/src/app/bootstrap.test.tsx` in CI (research R1), type Bug, with the run and the stack; link it from `specs/038-unstable-limits-e2e/research.md` R1
+- [x] T005 [P] Add the waiting rule to the row "End-to-end" in `docs/tech.md`: after an action, wait for its own result (a notice with its text, a new page's exact heading), never for something already on the screen; a notice still shown at `checkState` stays (its timers pause), so a test waits for it to leave first
+- [x] T006 Run `npm run lint`, `npm run typecheck` and `npx playwright test e2e/formula-limits.spec.ts` in `web/`; all green
+- [x] T007 [P] Open the follow-up issue for "Maximum update depth exceeded" printed by `web/src/app/bootstrap.test.tsx` in CI (research R1), type Bug, with the run and the stack; link it from `specs/038-unstable-limits-e2e/research.md` R1
 
 ## Dependencies & Execution Order
 
