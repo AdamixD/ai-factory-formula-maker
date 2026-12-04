@@ -32,10 +32,10 @@ discarded (otherwise it is itself discarded, below).
 
 | Field | Meaning |
 |---|---|
-| `reservedNumbers: Map<string, { by: PersonRef; at: date }>` | numbers of discarded formulas; never used again (BR-12; research R2) |
+| `reservedNumbers: Map<string, { by: PersonRef; at: date; formula: Formula }>` | numbers of discarded formulas with who and when and the formula's record (versions and history, without compositions); never used again (BR-12, BR-26; research R2) |
 
 A discarded version's composition is removed from `compositions`; a discarded formula is removed
-from `formulas` with all its compositions.
+from `formulas` with all its compositions and kept as the record of its reserved number.
 
 ## Rules (`web/src/domain/draft.ts`, new)
 
@@ -54,7 +54,7 @@ from `formulas` with all its compositions.
 
 | Method and path | Body | Answer | Refusals (409 / 422 with a Polish message) |
 |---|---|---|---|
-| `POST /api/formulas/:number/versions/:version/take-over` | `{ state, author }` | the formula | not a draft, another author than expected, one's own, no right |
-| `POST /api/formulas/:number/versions/:version/discard` | `{ state }` | `{ formula: Formula \| null }` | not a draft, not the author, no right |
+| `POST /api/formulas/:number/versions/:version/take-over` | `{ state, author }` | the formula | not a draft any more ("Wariant nie jest już szkicem."), another author than shown ("Wariant ma już innego autora."), one's own, no right |
+| `POST /api/formulas/:number/versions/:version/discard` | `{ state, author }` | `{ formula: Formula \| null }` | not a draft any more, another author than shown, not the author, no right |
 | `POST /api/formulas/:number/versions/:version/copy` | `{ number, name }` | 201 the new formula | discarded source, number in use or reserved (field `number`), invalid fields |
 | `POST /api/formulas` (US-03) | unchanged | unchanged | also a reserved number (field `number`) |

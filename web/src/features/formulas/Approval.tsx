@@ -138,8 +138,9 @@ export function Approval({ approval, user }: { approval: ApprovalState; user: Us
         <div className="flex flex-wrap gap-2">
           {may.author && version.state === "draft" && !failed ? <Button onClick={approval.submit}>Prześlij do zatwierdzenia</Button> : null}
           {/* The author discards their own draft variant (US-09, FR-24). */}
+          {/* Destructive: it deletes the composition and may discard the formula (UX-ACT-02). */}
           {may.discard ? (
-            <Button variant="outline" onClick={approval.discard}>
+            <Button variant="destructive" onClick={approval.discard}>
               Odrzuć wariant
             </Button>
           ) : null}

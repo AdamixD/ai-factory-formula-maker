@@ -50,7 +50,7 @@ events, 3 mock endpoints and a reserved-number check on create; no new screen
 |---|---|
 | I. Spec-Driven | ✓ branch `feat/34-copy-take-over-discard`, spec with Sources, plan, tasks to follow |
 | II. Specs are history, docs living state | ✓ domain model: BR-12 extended, BR-26 added, lifecycle `draft → discarded` and take-over; glossary: "discarded variant", "take over"; the roadmap marks US-06 done and US-09 in progress |
-| III. Stable identifiers | ✓ cites FR-22, FR-23, FR-24, FR-06, FR-20, FR-31, FR-32, FR-34, NFR-01…NFR-03, BR-09…BR-12, BR-14, BR-25, BR-26 |
+| III. Stable identifiers | ✓ cites FR-22, FR-23, FR-24 → FR-35 (CR-004), FR-06, FR-20, FR-31, FR-32, FR-34, NFR-01…NFR-03, BR-09…BR-12, BR-14, BR-25, BR-26 |
 | IV. Sources are evidence | ✓ no change to `docs/sources/` or to sample data and dates |
 | V. Stages and gates | ✓ US-09 is the in-progress Now item of P1 |
 | VI. One API Canon | ✓ stage exception: mocks only, no `contracts/` |

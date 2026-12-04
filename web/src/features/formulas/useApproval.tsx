@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { refusalOf } from "@/api/client";
-import { approveVersion, decideDeviation, discardVersion, requestDeviation, returnVersion, submitVersion, takeOverVersion, withdrawVersion } from "@/api/formulas";
+import { approveVersion, decideDeviation, discardVersion, getFormula, requestDeviation, returnVersion, submitVersion, takeOverVersion, withdrawVersion } from "@/api/formulas";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { type ApprovalBlock, approvalBlocks, mayAuthor, mayDecideDeviation, mayReview, submissionRefusal } from "@/domain/approval";
@@ -201,17 +201,38 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
       : undefined,
   };
 
-  /** The discard of the confirm dialog: the formula goes back to the page, or the page leaves for the list. */
-  async function discardConfirmed() {
+  /**
+   * A refused take-over or discard: someone changed the variant meanwhile, so the page reloads the
+   * formula under the dialog, which tells the reason (spec Edge Cases).
+   */
+  async function refusedOnStalePage(error: unknown): Promise<never> {
+    const message = refusalOf(error)?.message ?? FAILED;
+    setConfirmRefusal(message);
+    const current = await getFormula(number).catch(() => null);
+    if (current) onFormulaChange(current);
+    throw new Error(message, { cause: error });
+  }
+
+  /** Takes over the variant whose author the page shows (FR-23). */
+  async function takeOverConfirmed(shown: FormulaVersion) {
     setConfirmRefusal(null);
     try {
-      const changed = await discardVersion(number, n, state);
+      onFormulaChange(await takeOverVersion(number, n, state, shown.author.id));
+      toast.add({ title: `Przejęto wariant ${name}`, type: "success" });
+    } catch (error) {
+      await refusedOnStalePage(error);
+    }
+  }
+
+  /** The discard of the confirm dialog: the formula goes back to the page, or the page leaves for the list (FR-24). */
+  async function discardConfirmed(shown: FormulaVersion) {
+    setConfirmRefusal(null);
+    try {
+      const changed = await discardVersion(number, n, state, shown.author.id);
       toast.add({ title: changed ? `Odrzucono wariant ${name}` : `Odrzucono recepturę ${number}`, type: "success" });
       onDiscarded(changed);
     } catch (error) {
-      const message = refusalOf(error)?.message ?? FAILED;
-      setConfirmRefusal(message);
-      throw new Error(message, { cause: error });
+      await refusedOnStalePage(error);
     }
   }
 
@@ -263,10 +284,11 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
           switch (confirm?.kind) {
             case "accept":
               return confirmed(() => decideDeviation(number, n, state, confirm.inci, true), `Przyjęto odstępstwo: ${confirm.inci}`);
+            // Both are offered only for a version the page shows (may.takeOver, may.discard).
             case "take-over":
-              return confirmed(() => takeOverVersion(number, n, state, version?.author.id ?? ""), `Przejęto wariant ${name}`);
+              return version ? takeOverConfirmed(version) : undefined;
             case "discard":
-              return discardConfirmed();
+              return version ? discardConfirmed(version) : undefined;
             default:
               return confirmed(() => withdrawVersion(number, n, state), `Wycofano ${name} do szkicu`);
           }

@@ -42,8 +42,12 @@ interface State {
   highestCode: number;
   /** The highest line number ever given. */
   highestLine: number;
-  /** The numbers of discarded formulas with who discarded them and when; never used again (BR-12; specs/034-copy-take-over-discard research R2). */
-  reservedNumbers: Map<string, Reservation>;
+  /**
+   * Discarded formulas by number: who discarded them and when, and their record (versions and
+   * history, without compositions); the number is never used again (BR-12, BR-26;
+   * specs/034-copy-take-over-discard research R2).
+   */
+  reservedNumbers: Map<string, Reservation & { formula: Formula }>;
 }
 
 function seed(): State {
@@ -81,7 +85,7 @@ function seed(): State {
     ...state,
     highestCode: Math.max(...rawMaterials.map((r) => codeNumber(r.code))),
     highestLine,
-    reservedNumbers: new Map<string, Reservation>(),
+    reservedNumbers: new Map<string, Reservation & { formula: Formula }>(),
   };
 }
 

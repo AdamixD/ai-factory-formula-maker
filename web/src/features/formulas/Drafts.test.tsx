@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { discardVersion, getComposition, startVariant, takeOverVersion } from "@/api/formulas";
+import { setRawMaterialActive } from "@/api/raw-materials";
 import { signIn, signOut } from "@/api/session";
 import { today } from "@/domain/change";
 import { renderApp } from "@/test/render";
@@ -66,7 +67,42 @@ describe("taking over a draft variant (US-1)", () => {
     await takeOverVersion("KN-07", "3A", "draft", "u-tomasz-wrobel");
     await signIn("u-kamil-duda");
     await u.click(within(confirm).getByRole("button", { name: "Przejmij wariant" }));
-    expect(await within(confirm).findByText("Nie można: Wariant ma już innego autora – odśwież stronę.")).toBeInTheDocument();
+    expect(await within(confirm).findByText("Nie można: Wariant ma już innego autora.")).toBeInTheDocument();
+  });
+});
+
+describe("a stale page (spec Edge Cases)", () => {
+  it("tells why a discard is refused after a take-over and shows the variant's new author", async () => {
+    const u = userEvent.setup();
+    renderApp("/formulas/KN-07?version=v3A", { as: "u-tomasz-wrobel" });
+    await u.click(await within(await section()).findByRole("button", { name: "Odrzuć wariant" }));
+    const confirm = await alertDialog("Odrzucić v3 A?");
+    await signIn("u-kamil-duda");
+    await takeOverVersion("KN-07", "3A", "draft", "u-tomasz-wrobel");
+    await signIn("u-tomasz-wrobel");
+    await u.click(within(confirm).getByRole("button", { name: "Odrzuć wariant" }));
+    expect(await within(confirm).findByText("Nie można: Wariant ma już innego autora.")).toBeInTheDocument();
+    // The page under the dialog has reloaded the formula.
+    await u.click(within(confirm).getByRole("button", { name: "Anuluj" }));
+    expect(await within(await section()).findByText("v3 A · autor: Kamil Duda")).toBeInTheDocument();
+    expect(within(await section()).queryByRole("button", { name: "Odrzuć wariant" })).not.toBeInTheDocument();
+  });
+});
+
+describe("copying with an inactive raw material (AC US3/5)", () => {
+  it("keeps the line and warns in Skład of the copy", async () => {
+    await signIn("u-anna-kowal");
+    await setRawMaterialActive("S-012", false);
+    await signOut();
+    const u = userEvent.setup();
+    renderApp("/formulas/KN-07?version=v3B", { as: "u-tomasz-wrobel" });
+    await within(await section()).findByText(/^v3 B · Kamil Duda/);
+    await u.click(within(await screen.findByRole("region", { name: "Wersje" })).getByRole("button", { name: "Kopiuj recepturę" }));
+    const copy = await dialog("Kopiuj recepturę");
+    await u.type(within(copy).getByLabelText("Numer nowej receptury"), "KN-25");
+    await u.click(within(copy).getByRole("button", { name: "Kopiuj recepturę" }));
+    expect(await screen.findByRole("table", { name: "Skład receptury KN-25 v1 A" })).toBeInTheDocument();
+    expect(await screen.findByText("Skład zawiera surowiec nieaktywny")).toBeInTheDocument();
   });
 });
 
@@ -89,13 +125,29 @@ describe("discarding a draft variant (US-2)", () => {
     expect(row).toHaveTextContent(`Odrzuconyodrzucenie: Tomasz Wróbel, ${todayText}`);
     expect(within(row).queryByRole("checkbox")).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: "Pokaż v3 C" })).not.toBeInTheDocument();
-    expect(within(await versions()).queryByRole("option", { name: /v3 C/ })).not.toBeInTheDocument();
+    // The version choice of "Skład" lists every version but the discarded one (FR-009).
+    await u.click(screen.getByLabelText("Wersja"));
+    expect(await screen.findByRole("option", { name: /^v3 A/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /^v3 C/ })).not.toBeInTheDocument();
+  });
+
+  it("never shows, chooses or compares a discarded variant named in an address (FR-009)", async () => {
+    await signIn("u-tomasz-wrobel");
+    await startVariant("KN-07", "2");
+    await discardVersion("KN-07", "3C", "draft", "u-tomasz-wrobel");
+    await signOut();
+    const page = renderApp("/formulas/KN-07?version=v3C", { as: "u-tomasz-wrobel" });
+    expect(await screen.findByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Historia wersji v3 C" })).not.toBeInTheDocument();
+    page.unmount();
+    renderApp("/formulas/KN-07/compare?left=v3C&right=v2", { as: "u-tomasz-wrobel" });
+    expect(await screen.findByText("Nie ma czego porównać")).toBeInTheDocument();
   });
 
   it("marks a discarded source in another variant's history", async () => {
     await signIn("u-kamil-duda");
     await startVariant("TN-03", "1A");
-    await discardVersion("TN-03", "1A", "draft");
+    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
     await signOut();
     renderApp("/formulas/TN-03?version=v1B", { as: "u-kamil-duda" });
     const history = await screen.findByRole("table", { name: "Historia wersji v1 B" });
@@ -150,7 +202,7 @@ describe("copying a formula (US-3)", () => {
 
   it("shows a number in use or reserved at its field and keeps the dialog open", async () => {
     await signIn("u-kamil-duda");
-    await discardVersion("TN-03", "1A", "draft");
+    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
     await signOut();
     const u = userEvent.setup();
     renderApp("/formulas/KN-07", { as: "u-anna-kowal" });

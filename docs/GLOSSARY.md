@@ -44,6 +44,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | surowiec (SRC-01@v1), surowiec (SRC-02@v1) |
 | regulatory | The role that keeps the ingredient dictionary and its limits, sees full compositions and exports formula sheets. | dział regulacyjny (SRC-01@v1), regulatory (SRC-04@v1) |
 | report-service | The company's shared product that generates reports such as the formula sheet. | wspólny serwis raportów (SRC-01@v1) |
+| reserved formula number | The number of a discarded formula, kept with who discarded it and when; no new formula or copy may take it. | – |
 | reviewer | A user with the right to approve or return a submitted formula version: a senior technologist or the head of R&D. | recenzent (SRC-01@v1) |
 | rinse-off | A product that is washed off; one of the two product types. | rinse-off (SRC-02@v1) |
 | senior technologist | A technologist who may also review and maintain raw materials. | senior technolog (SRC-01@v1) |
@@ -54,6 +55,6 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | to verify | The state of an ingredient that waits for regulatory: a product type with a missing limit, or a limit without a verification date. | – |
 | total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |
 | user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | użytkownicy (SRC-01@v1) |
-| variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it is a draft or submitted until a reviewer approves it, and then becomes that version, or another variant is approved and it becomes not selected. | wariant, warianty równoległe (SRC-01@v2) |
+| variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it is a draft or submitted until a reviewer approves it, and then becomes that version, or another variant is approved and it becomes not selected; its author may discard it while it is a draft. | wariant, warianty równoległe (SRC-01@v2) |
 | variant comparison | Two versions or variants of a formula shown side by side by phase, with raw materials present in only one, different shares and different phases marked. | porównuje warianty obok siebie (SRC-01@v2) |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |

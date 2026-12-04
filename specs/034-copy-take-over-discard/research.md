@@ -21,8 +21,8 @@ Decisions of the design (US-09, #34). Product decisions are in the spec's Clarif
 - **Decision**: when the discarded variant was the last version of a formula that is not
   discarded, and the formula has no approved or superseded version (only drafts can be
   discarded, and a not-selected variant exists only beside an approved one), the mock removes the
-  formula with all its versions and compositions and records `reservedNumbers: Map<number,
-  {by, at}>` in the store. `POST /api/formulas` and the copy refuse a number in use or reserved;
+  formula with all its compositions from `formulas` and records `reservedNumbers: Map<number,
+  {by, at, formula}>` in the store, the formula kept as the record of the discard (BR-26, NFR-02). `POST /api/formulas` and the copy refuse a number in use or reserved;
   the reserved refusal names the date and the person (FR-006, FR-007). The answer of the discard
   is `{ formula: null }`, and the screen opens the formula list with a message.
 - **Rationale**: the product owner chose a reserved number without a list of discarded formulas

@@ -100,9 +100,9 @@ export const takeOverVersion = (number: string, version: string, state: VersionS
 
 const DiscardAnswerSchema = z.object({ formula: FormulaSchema.nullable() });
 
-/** Discards one's own draft variant (FR-24); answers the formula, or null when the formula was discarded with it. */
-export async function discardVersion(number: string, version: string, state: VersionState): Promise<Formula | null> {
-  const answer = DiscardAnswerSchema.parse(await request(`${versionPath(number, version)}/discard`, { method: "POST", body: JSON.stringify({ state }) }));
+/** Discards one's own draft variant whose author the page showed (FR-24); answers the formula, or null when the formula was discarded with it. */
+export async function discardVersion(number: string, version: string, state: VersionState, author: string): Promise<Formula | null> {
+  const answer = DiscardAnswerSchema.parse(await request(`${versionPath(number, version)}/discard`, { method: "POST", body: JSON.stringify({ state, author }) }));
   return answer.formula;
 }
 

@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "US-09 (#34) Copy a formula, take over and discard a draft (FR-22, FR-23, FR-24; related FR-06, FR-20, FR-31, FR-32, NFR-01, NFR-02, NFR-03; BR-09, BR-10, BR-11, BR-12, BR-14, BR-25), on mocks, with the decisions of the feature grilling of 2026-12-04 recorded under Clarifications. Since US-06 every draft is a variant with a letter."
+**Input**: User description: "US-09 (#34) Copy a formula, take over and discard a draft (FR-22, FR-23, FR-24 → FR-35 by CR-004; related FR-06, FR-20, FR-31, FR-32, NFR-01, NFR-02, NFR-03; BR-09, BR-10, BR-11, BR-12, BR-14, BR-25), on mocks, with the decisions of the feature grilling of 2026-12-04 recorded under Clarifications. Since US-06 every draft is a variant with a letter."
 
 ## Clarifications
 
@@ -20,6 +20,12 @@
 - Q: What does someone see who uses a reserved number? → A: A new formula or a copy with KN-09 is refused with a message at the number field: "Numer KN-09 należał do receptury odrzuconej <date> przez <who>. Podaj inny numer." The discarded formula shows nowhere else.
 - Q: Sample data? → A: No change. KN-07 v3 A (Tomasz Wróbel) shows the take-over (for example by Kamil Duda), TN-03 v1 A (Kamil Duda, its only version) the discard of a whole formula; end-to-end captures document the new states; no existing page screenshot changes.
 - Q: Is this the shared understanding of US-09? → A: Yes; the product owner: "Tak – to wspólne rozumienie US-09. Zapisy trwałe (BR-12, nowa reguła, słownik) w tym samym PR są OK. Pisz spec, plan i zadania i buduj."
+
+### Review round 1 (product owner and maintainer, 2026-12-04)
+
+- Q: The new buttons change 34 existing screenshots (17 states, light and dark) while the sample data stay unchanged; is that accepted? → A: Yes (product owner, 1a): data unchanged; the existing-screen baselines change only by the new buttons, taken in one CI wave. Clarification 7 meant the sample data.
+- Q: Names are never declined (research R4): "Przejęty" with "poprzedni autor: Tomasz Wróbel", "odrzucenie: Tomasz Wróbel, 15 gru 2026", "… odrzuconej 15 gru 2026 (odrzucenie: Kamil Duda)"; are these the wordings? → A: Yes (product owner, 2a): "Those wordings, without name inflection, are correct Polish."
+- Q: FR-24 says "delete"; the product keeps a record and a reserved number. Change request? → A: Yes (maintainer via the PO-proxy session, 3a): "Przyjmuję CR-004 i FR-35" – FR-24 is deprecated (→ FR-35) and FR-35 accepted.
 
 ### Defaults confirmed with the summary
 
@@ -53,7 +59,7 @@ A technologist takes over a draft variant whose author is away; from then on the
 
 The author of a draft variant discards it; its composition is deleted, a trace stays in "Wersje", its letter is never used again, and when it was the formula's only version the formula disappears while its number stays reserved.
 
-**Why this priority**: FR-24; abandoned variants must not clutter the list or wait for a decision, and the record of what existed stays readable.
+**Why this priority**: FR-35 (CR-004, replacing FR-24); abandoned variants must not clutter the list or wait for a decision, and the record of what existed stays readable.
 
 **Independent Test**: As Tomasz Wróbel start KN-07 v3 C, then "Odrzuć wariant" → confirm: the page shows v3 A, "Wersje" has a row "v3 C" with "Odrzucony" and "odrzucenie: Tomasz Wróbel, 15 gru 2026"; "Nowy wariant" then creates v3 D. As Kamil Duda discard TN-03 v1 A: the formula list opens without TN-03; a new formula TN-03 is refused with "Numer TN-03 należał do receptury odrzuconej 15 gru 2026 (odrzucenie: Kamil Duda). Podaj inny numer."
 
@@ -109,16 +115,16 @@ A technologist copies the version or variant they are viewing into a new formula
 
 - **FR-001**: The system MUST let a technologist or a senior technologist take over a variant in state draft whose author is someone else: the taker becomes the author and is added to the editors, the previous author stays among the editors, and the variant's history records "taken over from <previous author>" with who and when; the variant's composition, product type and deviation requests do not change (FR-23; Clarification 1).
 - **FR-002**: The system MUST refuse a take-over of a submitted, approved, superseded, not-selected or discarded version, of one's own variant, and by a user without the right to edit formulas.
-- **FR-003**: The system MUST let the author of a variant in state draft discard it: its composition and deviation requests are deleted, it becomes a discarded record with its number, letter, author, who discarded it and when, shown in "Wersje" with the state "Odrzucony" and without composition; the other versions and variants do not change (FR-24; Clarifications 2, 5).
+- **FR-003**: The system MUST let the author of a variant in state draft discard it: its composition and deviation requests are deleted, it becomes a discarded record with its number, letter, author, who discarded it and when, shown in "Wersje" with the state "Odrzucony" and without composition; the other versions and variants do not change (FR-35; Clarifications 2, 5).
 - **FR-004**: The system MUST refuse a discard by anyone but the author, of a version not in state draft, and by a user without the right to edit formulas.
 - **FR-005**: A discarded variant's letter MUST never be used again in its version number; a history entry "Utworzony z v3 C" of another variant MUST show "(odrzucony)" when v3 C is discarded (BR-10).
-- **FR-006**: When the discarded variant was the formula's only version that was not discarded, and the formula has no approved or superseded version, the system MUST remove the formula from the list and from every screen and keep its number reserved, with who discarded it and when (FR-24; Clarification 3).
+- **FR-006**: When the discarded variant was the formula's only version that was not discarded, and the formula has no approved or superseded version, the system MUST remove the formula from the list and from every screen and keep its number reserved, with who discarded it and when (FR-35; Clarification 3).
 - **FR-007**: The system MUST refuse a new formula and a copy whose number is in use or reserved by a discarded formula; the reserved case names the date and the person: "Numer KN-09 należał do receptury odrzuconej <date> (odrzucenie: <who>). Podaj inny numer." (names are never declined, research R4) (BR-12; Clarification 6).
 - **FR-008**: The system MUST let a technologist or a senior technologist copy any version or variant they can open (not a discarded one) into a new formula with a new number and name: a draft v1 A with the copier as author and only editor, today's dates, the source's product type, phases and lines in their order, no deviation requests, no acknowledgements, and a history entry "Skopiowana z <formula> <version>" (FR-22; Clarification 4).
 - **FR-009**: Discarded variants MUST NOT count as open variants: not on the formula list, not in the choice of the version a page opens with, not as sources of "Nowy wariant", not in the comparison, and not for marketing.
 - **FR-010**: "Przejmij wariant", "Odrzuć wariant" and "Kopiuj recepturę" MUST each ask for confirmation in a dialog; a refusal shows in the dialog, which stays open; success closes it with a message (defaults).
 - **FR-011**: Regulatory, the head of R&D and marketing MUST see none of these actions (FR-20; FR-31).
-- **FR-012**: The sample data MUST NOT change; no existing page screenshot changes (Clarification 7).
+- **FR-012**: The sample data MUST NOT change (Clarification 7); existing screenshots change only by the new buttons (review round 1, decision 1).
 
 ### Key Entities *(include if feature involves data)*
 
@@ -151,7 +157,9 @@ A technologist copies the version or variant they are viewing into a new formula
 | US-09 | docs/roadmap.md, epic E1 (#5) | copy a formula, take over and discard a draft |
 | FR-22 | requirements register, accepted | copy a formula into a new one with a record of its source |
 | FR-23 | requirements register, accepted | take over a draft |
-| FR-24 | requirements register, accepted | discard a draft, and the formula when it was its only version |
+| FR-24 | requirements register, deprecated (→ FR-35, CR-004) | discard a draft, and the formula when it was its only version |
+| FR-35 | requirements register, accepted (CR-004) | discard a draft variant, keeping its record, and the formula with a reserved number |
+| CR-004 | docs/requirements/changes.md | FR-24 → FR-35, decided in review round 1 |
 | FR-34 | requirements register, accepted, Could (E7) | out of scope: a variant from a not-selected variant |
 | FR-06, FR-20, FR-31, FR-32 | requirements register, accepted | creating formulas, rights, the marketing view, variants |
 | NFR-01, NFR-02, NFR-03 | requirements register, accepted | Polish interface, audit trail, permanent approved versions |

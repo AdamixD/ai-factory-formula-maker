@@ -47,7 +47,7 @@ describe("create a formula", () => {
 
   it("refuses the number of a discarded formula at the field (US-09, BR-12)", async () => {
     await signIn("u-kamil-duda");
-    await discardVersion("TN-03", "1A", "draft");
+    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
     const u = userEvent.setup();
     renderApp("/formulas/new", { as: "u-anna-kowal" });
     await u.type(await screen.findByLabelText("Numer receptury"), "TN-03");
