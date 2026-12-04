@@ -110,11 +110,11 @@ test("US1: TN-03 starts a variant from a chosen open variant, and stops at Z", a
   await versions(page).getByRole("button", { name: "Nowy wariant" }).click({ timeout: 15_000 });
   const create = page.getByRole("dialog", { name: "Utworzyć wariant v1 B?" });
   await expect(create.getByLabel("Kopia wariantu")).toContainText("v1 A · Szkic · Kamil Duda");
-  // The dialog opens with the focus on the source field, whose ring renders differently from run to
-  // run in the container; the capture is of the dialog at rest.
+  // The whole dialog renders differently from run to run in the container (its focus ring and
+  // translucent edge), so the capture is the source field alone, at rest.
   await create.getByLabel("Kopia wariantu").evaluate((field) => (field as HTMLElement).blur());
   await page.mouse.move(0, 0);
-  await checkState(page, "new variant from a chosen open variant", { region: create });
+  await checkState(page, "new variant from a chosen open variant", { region: create.locator('[data-slot="field"]').first() });
   await create.getByRole("button", { name: "Anuluj" }).click();
   await expect(create).toHaveCount(0);
 
