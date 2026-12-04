@@ -2,27 +2,27 @@
 
 Decisions of the design (US-08, #37). Product decisions are in the spec's Clarifications.
 
-## R1 – The sheet is a page of its own, outside the application's shell
+## R1 – The sheet is a page in the shell; the print holds only a copy of the sheet
 
 - **Decision**: a route `/formulas/$number/sheet` with the search `version` and `batch` of the
-  formula page (`formulaSearch`). `Frame` in `src/app/routes.tsx` renders it in a document frame:
-  the session check of `ProductFrame`, then the page alone, without `ProductShell` (no sidebar,
-  no breadcrumbs). The page sets the document title itself ("Karta receptury KN-07 v2 · 250 kg ·
-  …"), which the browser also offers as the file name when the print is saved as PDF. Its toolbar
-  (back to the formula, "Wielkość partii", "Drukuj") and the note "Podgląd…" carry `print:hidden`;
-  the sheet itself is an `article` that looks like an A4 page on screen and fills the page in print.
-  The frame wraps the page in the catalogue's `ThemeProvider` (the shell holds it elsewhere), so
-  the page follows the light or dark mode on screen; the print is always light: the page removes
+  formula page (`formulaSearch`), in the product's shell like every page (skip link, `main`,
+  breadcrumbs, the document title "Karta receptury · formula-maker", not-found and "Brak dostępu"
+  inside the application). On screen the sheet is a `Card` below the page's settings ("Ustawienia
+  karty": back to the formula, "Drukuj", "Wielkość partii", the note "Podgląd…"). For the print,
+  the page renders a second copy of the sheet in a portal on `<body>` (`aria-hidden`, `hidden
+  print:grid`) and, while it is open, gives the application's root `#root` the class
+  `print:hidden`; so the print holds only that copy. The print is always light: the page removes
   the class `dark` from `<html>` on `beforeprint` and restores it on `afterprint` (a dark page
   would print light text on white paper).
-- **Rationale**: the print must hold only the sheet (FR-008), and the catalogue's `AppShell` is
-  core-managed with no print rule; hiding it from the product would need CSS in a managed file or
-  selectors on its internals. A document frame needs neither and keeps every catalogue file as it
-  is. The page is a print preview, so a page without the menu is the expected form.
-- **Alternatives**: the sheet inside the shell with a product stylesheet hiding the sidebar on
-  print (rejected: CSS outside the catalogue reaching into a managed block); a dialog over the
-  formula page (rejected: the dialog's page behind it prints too, and the sheet's address could
-  not be reloaded or shared).
+- **Rationale**: the print must hold only the sheet (FR-008), the catalogue's `AppShell` is
+  core-managed with no print rule, and every page must keep the shell's navigation (UX-NAV-02,
+  UX-NAV-03, UX-STATE-05; review round 1, R1-1). The class on `#root` and the portal touch no
+  catalogue file.
+- **Alternatives**: a page without the shell (the first design; rejected in review round 1: no
+  skip link, `main` or breadcrumbs, and its not-found and "Brak dostępu" fell outside the
+  application); a product stylesheet hiding the sidebar on print (rejected: CSS reaching into a
+  core-managed block); a dialog over the formula page (rejected: the page behind prints too, and
+  the sheet's address could not be reloaded or shared).
 
 ## R2 – The sheet is computed in the browser from the formula and the composition
 
@@ -74,13 +74,13 @@ Decisions of the design (US-08, #37). Product decisions are in the spec's Clarif
   version a link-styled button "Karta receptury" (`Link` with `buttonVariants`, variant outline)
   to `/formulas/$number/sheet?version=…&batch=…`; otherwise the muted note "Kartę receptury można
   przygotować tylko dla zatwierdzonej wersji". The size field and its quick choices move from
-  `Batch.tsx` to `BatchSize.tsx` (`SizeField`, `massText`), shared by "Partia" and the sheet page.
+  `Batch.tsx` to `BatchSize.tsx` (`SizeField`; `massText` in `labels.ts`), shared by "Partia" and the sheet page.
 - **Rationale**: a sheet is for a batch size (Clarification 2); a real link keeps the address.
 
 ## R7 – Names and dates
 
 - **Decision**: "Zatwierdzenie: Anna Kowal, 10 lip 2026" and "Zaakceptowane odstępstwo:
-  Phenoxyethanol 0,95 % (dr Piotr Nowicki, 18 wrz 2026)"; dates with `format.date(…, "medium")`,
+  Phenoxyethanol 0,950 % (dr Piotr Nowicki, 18 wrz 2026)"; dates with `format.date(…, "medium")`,
   shares with `shareText`, masses with `massText`.
 - **Rationale**: names are never declined and nobody is addressed with gendered verbs (US-09
   research R4).

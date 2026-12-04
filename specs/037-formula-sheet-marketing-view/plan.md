@@ -9,8 +9,8 @@
 The last Must/Should story of prototype v1 (US-08, #37): "Karta receptury" in "Partia" opens a
 print preview of the formula sheet of an approved (in force or superseded) version for a batch
 size, with "Drukuj" through the browser; marketing gets "Skład INCI", the INCI names of the chosen
-approved version in descending order without shares, with "Kopiuj". The sheet is a page in a
-document frame without the application's shell (research R1), computed in the browser from the
+approved version in descending order without shares, with "Kopiuj". The sheet is a page in the
+shell whose print holds only a copy of the sheet (research R1), computed in the browser from the
 formula and the composition (R2); the INCI list comes from a new mock endpoint so marketing never
 receives shares (R4).
 
@@ -39,7 +39,7 @@ container (amd64 with Rosetta, two identical runs), changed page baselines from 
 import each other; no contract before P3 (the report-service payload is E3); sample data and dates
 do not change; the e2e clock stays 2026-12-15 (`e2e/session.ts`)
 
-**Scale/Scope**: 1 new page (sheet) in a new document frame, 1 new section (marketing), 1 action
+**Scale/Scope**: 1 new page (sheet), 1 new section (marketing), 1 action
 and 1 note in "Partia", 1 mock endpoint, 2 domain modules
 
 ## Constitution Check
@@ -52,7 +52,7 @@ and 1 note in "Partia", 1 mock endpoint, 2 domain modules
 | IV. Sources are evidence | ✓ no change to `docs/sources/` or to sample data and dates |
 | V. Stages and gates | ✓ US-08 is the in-progress Now item of P1 |
 | VI. One API Canon | ✓ stage exception: mocks only, no `contracts/` |
-| VII. Core-managed layers | ✓ no change to catalogue, tokens, `e2e/state.ts` or scripts (the print rule lives on the product's own elements, research R1) |
+| VII. Core-managed layers | ✓ no change to catalogue, tokens, `e2e/state.ts` or scripts (the print hides `#root` and shows a copy of the sheet, research R1) |
 | VIII. English, attributed | ✓ code and docs in English; UI texts Polish (names never declined, research R7) |
 
 Post-design re-check: unchanged, no violation.
@@ -77,8 +77,8 @@ web/src/
 ├── domain/sheet.ts (+ .test.ts)           # mayHaveSheet, supersededBy, sheetOf (R2, R3)
 ├── api/formulas.ts                        # getInciList
 ├── mocks/handlers/formulas.ts (+ .test.ts) # GET …/versions/:version/inci (R4)
-├── app/routes.tsx (+ routes.test.tsx)     # /formulas/$number/sheet in a document frame (R1)
-├── features/formulas/BatchSize.tsx        # SizeField, massText moved from Batch.tsx (R6)
+├── app/routes.tsx                         # /formulas/$number/sheet (R1)
+├── features/formulas/BatchSize.tsx        # SizeField moved from Batch.tsx; massText to labels.ts (R6)
 ├── features/formulas/Batch.tsx            # "Karta receptury" or the note (R6)
 ├── features/formulas/SheetPage.tsx (+ .test.tsx) # the sheet page (R1, R2, R7)
 ├── features/formulas/InciList.tsx (+ .test.tsx)  # "Skład INCI" for marketing (R5)
@@ -93,9 +93,7 @@ list live in the formulas feature; their rules in `domain/` so the mock and the 
 
 ## Complexity Tracking
 
-| Departure | Why | Simpler alternative rejected because |
-|---|---|---|
-| The sheet page has no application shell (document frame) | the print must hold only the sheet (FR-008) and the catalogue's shell has no print rule | hiding the shell needs CSS reaching into a core-managed block (research R1) |
+No departure from the UX standard or the catalogue: the sheet page sits in the shell, and the print holds only a copy of the sheet (research R1).
 
 ## Stack react (`web/`)
 

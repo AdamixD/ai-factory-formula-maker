@@ -41,7 +41,7 @@ describe("the INCI list of marketing (US-3)", () => {
     await within(region).findByText(KN07_V2);
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
     await u.click(within(region).getByRole("button", { name: "Kopiuj" }));
-    expect(await screen.findByText("Nie udało się skopiować składu INCI")).toBeInTheDocument();
+    expect(await within(region).findByRole("alert")).toHaveTextContent("Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie.");
   });
 
   it("marks a superseded version chosen in Wersje", async () => {

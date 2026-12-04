@@ -137,9 +137,13 @@ with search and filters in the URL, "Nowa receptura" for technologists), `/formu
 formula), `/formulas/$number` ("Szczegóły receptury": "Skład" with the composition of the version
 whose key is in `?version=` (such as `v3A`), edited in dialogs by the author of a draft, and
 "Wersje", which chooses the version, ticks two rows for "Porównaj", starts "Nowy wariant" and copies
-the version shown with "Kopiuj recepturę"; "Zatwierdzanie" also takes over and discards a draft variant),
+the version shown with "Kopiuj recepturę"; "Zatwierdzanie" also takes over and discards a draft variant;
+"Partia" scales the version to a batch size in `?batch=` and opens "Karta receptury" of an approved
+version; marketing sees instead "Skład INCI", the INCI names of an approved version without shares),
 `/formulas/$number/compare` ("Porównanie" of the two versions in `?left=` and `?right=`, not for
-marketing),
+marketing), `/formulas/$number/sheet` ("Karta receptury": the print preview of the formula sheet of
+the approved version in `?version=` for the batch size in `?batch=`, printed by the browser, the print
+holding only a copy of the sheet outside the application; not for marketing),
 `/raw-materials` (raw material catalogue: list with search and filters in the URL,
 `/raw-materials/new`, `/raw-materials/$code` with its usage, `/raw-materials/$code/edit`) and
 `/ingredients` (ingredient dictionary with the effective limits, `/ingredients/new`,

@@ -25,6 +25,7 @@
 ### Defaults (developer, within the grounded input)
 
 - Names are never declined and nobody is addressed with gendered verbs (US-09 research R4): the footer reads "Zatwierdzenie: Anna Kowal, 10 lip 2026", not "Zatwierdził(a)". Dates use the app's medium date format (as in "Historia").
+- Shares on the sheet, the deviation's total included, have three decimals as everywhere in the app (BR-03): "Zaakceptowane odstępstwo: Phenoxyethanol 0,950 % (dr Piotr Nowicki, 18 wrz 2026)"; the grilling's "0,95 %" was an example of the content, not of the format (review round 1).
 - The superseded version's header names the version that replaced it and the date of that approval: KN-07 v1 → "Wersja nieobowiązująca – zastąpiona przez v2 10 lip 2026".
 
 ## User Scenarios & Testing *(mandatory)*
@@ -44,7 +45,7 @@ A technologist, senior technologist, head of R&D or regulatory user opens the fo
 3. **Given** the sheet page, **Then** it shows the note "Podgląd. W wersji docelowej plik PDF przygotuje serwis raportów." and offers "Drukuj", "Wielkość partii" with the quick choices 5 kg and 250 kg, and a way back to the formula.
 4. **When** the user changes the batch size on the sheet page, **Then** the masses and the header follow at once, rounded as in "Partia" (0,1 g up to 10 kg, 1 g above), and the address keeps the size; an invalid size shows the same message as in "Partia" and the sheet keeps the last valid size.
 5. **When** the user chooses "Drukuj", **Then** the browser's print opens, and the printed page holds only the sheet: no navigation, no note "Podgląd…", no buttons or field.
-6. **Given** KR-15 v1, approved with an accepted deviation, **Then** the sheet shows "Zaakceptowane odstępstwo: Phenoxyethanol 0,95 % (dr Piotr Nowicki, 18 wrz 2026)".
+6. **Given** KR-15 v1, approved with an accepted deviation, **Then** the sheet shows "Zaakceptowane odstępstwo: Phenoxyethanol 0,950 % (dr Piotr Nowicki, 18 wrz 2026)".
 7. **Given** the sheet, **Then** it shows no trade names, raw material codes, author, editors or history.
 
 ---

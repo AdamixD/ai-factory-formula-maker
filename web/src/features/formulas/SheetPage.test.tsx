@@ -36,9 +36,12 @@ describe("the sheet of an approved version (US-1)", () => {
     expect(article).not.toHaveTextContent("Woda demineralizowana");
     expect(article).not.toHaveTextContent("Wersja nieobowiązująca");
     expect(screen.getByText("Podgląd. W wersji docelowej plik PDF przygotuje serwis raportów.")).toBeInTheDocument();
-    // a document page without the product's shell (research R1)
-    expect(document.querySelector('[data-sidebar="sidebar"]')).toBeNull();
-    await waitFor(() => expect(document.title).toBe("Karta receptury KN-07 v2 · 250,000 kg · formula-maker"));
+    // in the product's shell on screen; the print copy sits outside the application (research R1)
+    expect(document.querySelector('[data-sidebar="sidebar"]')).not.toBeNull();
+    await waitFor(() => expect(document.title).toBe("Karta receptury · formula-maker"));
+    const print = document.body.querySelector(":scope > article[aria-hidden]");
+    expect(print).toHaveTextContent("Zatwierdzenie: Anna Kowal, 10 lip 2026");
+    expect(print).not.toHaveTextContent("Podgląd");
   });
 
   it("opens the version in force at 5 kg without a version or size in the address", async () => {
@@ -62,7 +65,7 @@ describe("the sheet of an approved version (US-1)", () => {
     expect(rowOf(await sheet(), "Aqua")).toHaveTextContent("1085,3 g");
   });
 
-  it("prints with the browser, in the light mode", async () => {
+  it("prints with the browser, only the sheet, in the light mode", async () => {
     const u = userEvent.setup();
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
     renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });

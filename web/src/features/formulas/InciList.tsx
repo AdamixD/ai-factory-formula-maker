@@ -17,6 +17,8 @@ export function InciList({ number, version, superseded }: { number: string; vers
   const [attempt, setAttempt] = useState(0);
   const key = `${number}/${version}/${attempt}`;
   const [result, setResult] = useState<{ key: string; load: Load } | null>(null);
+  // A failed copy stays next to the line: the user has to copy it by hand (UX-FEED-02).
+  const [copyFailed, setCopyFailed] = useState(false);
   const load: Load = result?.key === key ? result.load : { status: "loading" };
 
   useEffect(() => {
@@ -37,9 +39,10 @@ export function InciList({ number, version, superseded }: { number: string; vers
   async function copy() {
     try {
       await navigator.clipboard.writeText(line);
+      setCopyFailed(false);
       toast.add({ title: "Skopiowano skład INCI", type: "success" });
     } catch {
-      toast.add({ title: "Nie udało się skopiować składu INCI", description: "Zaznacz tekst i skopiuj go ręcznie.", type: "error" });
+      setCopyFailed(true);
     }
   }
 
@@ -47,15 +50,20 @@ export function InciList({ number, version, superseded }: { number: string; vers
     <div className="grid gap-4">
       {superseded ? (
         <div>
-          <StatusBadge label="Wersja nieobowiązująca" tone="warning" />
+          <StatusBadge label="Wersja nieobowiązująca" tone="neutral" />
         </div>
       ) : null}
       <p>{line}</p>
-      <div>
+      <div className="flex flex-wrap items-center gap-4">
         <Button variant="outline" onClick={copy}>
           <CopyIcon />
           Kopiuj
         </Button>
+        {copyFailed ? (
+          <p role="alert" className="text-destructive">
+            Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie.
+          </p>
+        ) : null}
       </div>
     </div>
   );

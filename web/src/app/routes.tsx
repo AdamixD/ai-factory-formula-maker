@@ -12,7 +12,6 @@ import {
 import { Fragment, type ReactNode, useContext, useEffect, useState } from "react";
 import { routeSearch, useCurrentPath } from "@/components/blocks/navigation";
 import { ErrorState, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
-import { ThemeProvider } from "@/components/ui/theme-provider";
 import { can, type Right } from "@/domain/user";
 import { ComparisonPage } from "@/features/formulas/ComparisonPage";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
@@ -47,14 +46,9 @@ import { isShowcase, localeFor, SetLocale } from "./showcase";
 // The frame depends on the address (specs/006-walking-skeleton research R3, R4): the start
 // screen has none, the catalogue showcase keeps the template's shell, and every other address –
 // unknown ones included, so the not-found page sits inside the application – needs a signed-in
-// person and gets the product's shell. A document (the formula sheet, US-08) needs a signed-in
-// person too but has no shell, so its print holds only the document
-// (specs/037-formula-sheet-marketing-view research R1).
+// person and gets the product's shell.
 
-/** The address of a document page: the formula sheet. */
-const isDocument = (path: string) => /^\/formulas\/[^/]+\/sheet\/?$/.test(path);
-
-function ProductFrame({ document = false }: { document?: boolean }) {
+function ProductFrame() {
   const session = useSession();
   const path = useCurrentPath();
   if (session.state.status === "loading") return <RoutePending />;
@@ -62,15 +56,6 @@ function ProductFrame({ document = false }: { document?: boolean }) {
     return <ErrorState className="min-h-screen" description="Nie udało się sprawdzić, kto jest zalogowany." onRetry={session.retry} />;
   }
   if (!session.user) return <Navigate to="/sign-in" search={{ redirect: path === "/" ? "" : path }} replace />;
-  if (document) {
-    return (
-      <ThemeProvider>
-        <Fragment key={session.user.id}>
-          <Outlet />
-        </Fragment>
-      </ThemeProvider>
-    );
-  }
   return (
     <ProductShell user={session.user}>
       {/* A switch of person reloads the page's data for the new person. */}
@@ -94,7 +79,7 @@ function Frame() {
       </ReferenceShell>
     );
   }
-  return <ProductFrame document={isDocument(path)} />;
+  return <ProductFrame />;
 }
 
 /** A screen only roles with `right` may view (FR-20); others see "Brak dostępu". */

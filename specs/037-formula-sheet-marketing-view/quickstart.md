@@ -9,7 +9,7 @@ in memory: reload to start again.
    the masses; "Drukuj" opens the print, which holds only the sheet.
 2. **Superseded** – on KN-07 v1 the sheet's header says "Wersja nieobowiązująca – zastąpiona przez
    v2 10 lip 2026".
-3. **Deviation** – the sheet of KR-15 v1 lists "Zaakceptowane odstępstwo: Phenoxyethanol 0,95 %
+3. **Deviation** – the sheet of KR-15 v1 lists "Zaakceptowane odstępstwo: Phenoxyethanol 0,950 %
    (dr Piotr Nowicki, 18 wrz 2026)".
 4. **No sheet** – on KN-07 v3 A "Partia" says "Kartę receptury można przygotować tylko dla
    zatwierdzonej wersji"; the address `/formulas/KN-07/sheet?version=v3A` says the same.
