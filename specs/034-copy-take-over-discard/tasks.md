@@ -75,7 +75,7 @@ description: "Tasks of 034 copy, take-over and discard"
 
 - [X] T015 `e2e/formula-drafts.spec.ts`: stories 1–3 end to end with `checkState` region captures (take-over dialog, history after a take-over, discard dialogs of a variant and of a formula, the discarded row, the reserved number refusal, the copy dialog, the copied formula's history), light and dark; region baselines rendered locally in the CI Playwright image, two identical runs (research.md R8)
 - [X] T016 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in `web/`; push; take the changed page baselines from one CI run of `react.yml` (`npm run e2e:accept`) and review all diffs at once
-- [X] T017 Docs: FR-22, FR-23, FR-24 `implemented` in `docs/requirements/requirements.md` (`af-requirements`); roadmap state stays `in-progress` until the merge; quickstart walked through in the browser preview
+- [X] T017 Docs: FR-22, FR-23 `implemented`; FR-24 deprecated → FR-35 `implemented` (CR-004) in `docs/requirements/requirements.md` (`af-requirements`); roadmap state stays `in-progress` until the merge; quickstart walked through in the browser preview
 
 ---
 

@@ -2,7 +2,7 @@ import type { Formula, FormulaVersion } from "./formula";
 import type { PersonRef } from "./user";
 import { can, type User } from "./user";
 
-// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-24; BR-12, BR-26;
+// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-35; BR-12, BR-26;
 // specs/034-copy-take-over-discard research R1, R2, R4, R5). The mock refuses and the screens offer
 // with the same rules.
 
@@ -13,7 +13,7 @@ type Version = Pick<FormulaVersion, "state" | "author">;
 export const mayTakeOver = (user: Person | null, version: Version | undefined): boolean =>
   Boolean(user && version && version.state === "draft" && version.author.id !== user.id && can(user.role, "formulas.edit"));
 
-/** Only the author discards, and only a draft (FR-24, Clarification 2). */
+/** Only the author discards, and only a draft (FR-35, Clarification 2). */
 export const mayDiscard = (user: Person | null, version: Version | undefined): boolean =>
   Boolean(user && version && version.state === "draft" && version.author.id === user.id && can(user.role, "formulas.edit"));
 
@@ -23,7 +23,7 @@ export const mayCopy = (user: Person | null, version: Pick<FormulaVersion, "stat
 
 /**
  * Whether discarding a version discards its formula: the formula has no approved or superseded
- * version and every other version is already discarded (FR-24, Clarification 3).
+ * version and every other version is already discarded (FR-35, Clarification 3).
  */
 export function discardsFormula(formula: Pick<Formula, "versions">, version: Pick<FormulaVersion, "version" | "letter">): boolean {
   return formula.versions.every(

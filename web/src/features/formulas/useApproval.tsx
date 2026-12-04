@@ -21,7 +21,7 @@ import type { CompositionLoad } from "./useComposition";
 // act, and the actions with their dialogs. The section "Zatwierdzanie" and the limit table of
 // "Skład" use the same actions. A refusal of an action started in the section shows there; one of
 // an action in a dialog shows in the dialog, which stays open (UX-ACT-03). Taking over and
-// discarding a draft variant join them (US-09; FR-23, FR-24; specs/034-copy-take-over-discard R7).
+// discarding a draft variant join them (US-09; FR-23, FR-35; specs/034-copy-take-over-discard R7).
 
 export interface DeviationActions {
   request?: (check: IngredientCheck) => void;
@@ -64,7 +64,7 @@ interface Options {
   onFormulaChange: (formula: Formula) => void;
   /** Reloads the composition: an approval records the applied limits (BR-16). */
   reloadComposition: () => void;
-  /** A variant was discarded: the formula as it is now, or null when the formula was discarded with it (FR-24). */
+  /** A variant was discarded: the formula as it is now, or null when the formula was discarded with it (FR-35). */
   onDiscarded: (formula: Formula | null) => void;
 }
 
@@ -208,8 +208,17 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
   async function refusedOnStalePage(error: unknown): Promise<never> {
     const message = refusalOf(error)?.message ?? FAILED;
     setConfirmRefusal(message);
-    const current = await getFormula(number).catch(() => null);
+    // Best effort: when the reload fails too, the dialog still tells the refusal and the page keeps what it shows.
+    const current = await getFormula(number).then(
+      (formula) => formula,
+      () => undefined,
+    );
     if (current) onFormulaChange(current);
+    if (current === null) {
+      // The formula was discarded meanwhile: the page leaves for the list and says why.
+      toast.add({ title: `Receptura ${number} została odrzucona`, description: message, type: "warning" });
+      onDiscarded(null);
+    }
     throw new Error(message, { cause: error });
   }
 
@@ -224,7 +233,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
     }
   }
 
-  /** The discard of the confirm dialog: the formula goes back to the page, or the page leaves for the list (FR-24). */
+  /** The discard of the confirm dialog: the formula goes back to the page, or the page leaves for the list (FR-35, CR-004). */
   async function discardConfirmed(shown: FormulaVersion) {
     setConfirmRefusal(null);
     try {

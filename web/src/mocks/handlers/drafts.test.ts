@@ -118,6 +118,13 @@ describe("a stale page (spec Edge Cases)", () => {
     await signIn("u-anna-kowal");
     expect(await refusal(takeOverVersion("KN-07", "3B", "draft", "u-kamil-duda"))).toMatchObject({ status: 409, message: "Wariant nie jest już szkicem." });
   });
+
+  it("tells why when the formula was discarded meanwhile with its last variant", async () => {
+    await signIn("u-kamil-duda");
+    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
+    await signIn("u-tomasz-wrobel");
+    expect(await refusal(takeOverVersion("TN-03", "1A", "draft", "u-kamil-duda"))).toMatchObject({ status: 409, message: "Wariant nie jest już szkicem." });
+  });
 });
 
 describe("the record of a discard (BR-26, NFR-02)", () => {

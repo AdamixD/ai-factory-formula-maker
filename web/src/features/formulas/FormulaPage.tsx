@@ -63,7 +63,7 @@ export function FormulaPage() {
     load: composition.load,
     onFormulaChange: (changed) => setLoad({ status: "ready", formula: changed }),
     reloadComposition: composition.retry,
-    // After a discard the page shows the version it opens with; a discarded formula leaves for the list (US-09, FR-24).
+    // After a discard the page shows the version it opens with; a discarded formula leaves for the list (US-09, FR-35).
     onDiscarded: (changed) => {
       if (!changed) {
         navigateTo("/formulas");

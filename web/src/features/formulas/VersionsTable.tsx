@@ -25,7 +25,7 @@ import { VariantDialog, type VariantRequest } from "./VariantDialog";
 // page; two ticked rows open "Porównanie"; "Nowy wariant" starts a variant (specs/029-parallel-variants
 // research R4, R8). Marketing sees only approved versions, with no tick boxes and no new variant.
 // "Kopiuj recepturę" copies the version shown into a new formula, and a discarded variant stays as
-// a row that cannot be shown or ticked (US-09; FR-22, FR-24; specs/034-copy-take-over-discard R6, R7).
+// a row that cannot be shown or ticked (US-09; FR-22, FR-35; specs/034-copy-take-over-discard R6, R7).
 
 const FAILED = "Nie udało się utworzyć wariantu. Spróbuj ponownie.";
 const COPY_FAILED = "Nie udało się skopiować receptury. Spróbuj ponownie.";

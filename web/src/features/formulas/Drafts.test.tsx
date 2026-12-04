@@ -89,6 +89,22 @@ describe("a stale page (spec Edge Cases)", () => {
   });
 });
 
+describe("a formula discarded meanwhile (spec Edge Cases)", () => {
+  it("leaves for the formula list and says why", async () => {
+    const u = userEvent.setup();
+    renderApp("/formulas/TN-03", { as: "u-tomasz-wrobel" });
+    await u.click(await within(await section()).findByRole("button", { name: "Przejmij wariant" }));
+    const confirm = await alertDialog("Przejąć wariant v1 A?");
+    await signIn("u-kamil-duda");
+    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
+    await signIn("u-tomasz-wrobel");
+    await u.click(within(confirm).getByRole("button", { name: "Przejmij wariant" }));
+    expect(await screen.findByText("Receptura TN-03 została odrzucona")).toBeInTheDocument();
+    expect(screen.getByText("Wariant nie jest już szkicem.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Receptury" })).toBeInTheDocument();
+  });
+});
+
 describe("copying with an inactive raw material (AC US3/5)", () => {
   it("keeps the line and warns in Skład of the copy", async () => {
     await signIn("u-anna-kowal");

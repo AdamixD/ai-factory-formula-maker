@@ -15,7 +15,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | composition | The ingredients a raw material consists of, each with its composition share. | mieszanina (SRC-02@v1), skład alergenów (SRC-04@v1) |
 | composition share | The mass fraction of one ingredient in a raw material, in %. | – |
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | odstępstwo (SRC-02@v1) |
-| discarded variant | A draft variant its author discarded: its composition and deviation requests are deleted, it stays on record with who discarded it and when, and its letter is never reused; a formula whose only version was discarded is discarded too and keeps its number reserved. | – |
+| discarded variant | A draft variant its author discarded: its composition and deviation requests are deleted, it stays on record with who discarded it and when, and its letter is never reused; a formula whose only version was discarded is discarded too: its record stays with its number, which stays reserved. | – |
 | draft | A formula version its author can still edit. | – |
 | effective limit | The lower of an ingredient's legal and internal limit for a product type; the one the check applies. | – |
 | expired deviation request | A deviation request that was still waiting for a decision when its variant became not selected; it is never decided. Not the same as a lapsed deviation, which was accepted and lapsed when the ingredient's total rose. | – |
@@ -44,7 +44,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | surowiec (SRC-01@v1), surowiec (SRC-02@v1) |
 | regulatory | The role that keeps the ingredient dictionary and its limits, sees full compositions and exports formula sheets. | dział regulacyjny (SRC-01@v1), regulatory (SRC-04@v1) |
 | report-service | The company's shared product that generates reports such as the formula sheet. | wspólny serwis raportów (SRC-01@v1) |
-| reserved formula number | The number of a discarded formula, kept with who discarded it and when; no new formula or copy may take it. | – |
+| reserved formula number | The number of a discarded formula, kept with who discarded it and when and with the formula's record (its versions and their history); no new formula or copy may take it. | – |
 | reviewer | A user with the right to approve or return a submitted formula version: a senior technologist or the head of R&D. | recenzent (SRC-01@v1) |
 | rinse-off | A product that is washed off; one of the two product types. | rinse-off (SRC-02@v1) |
 | senior technologist | A technologist who may also review and maintain raw materials. | senior technolog (SRC-01@v1) |

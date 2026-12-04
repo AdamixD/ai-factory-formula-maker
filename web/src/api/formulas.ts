@@ -92,7 +92,7 @@ export const requestDeviation = (number: string, version: string, state: Version
 export const decideDeviation = (number: string, version: string, state: VersionState, inci: string, accept: boolean, comment?: string) =>
   act(number, version, `/deviations/${encodeURIComponent(inci)}/decision`, { state, accept, ...(comment ? { comment } : {}) });
 
-// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-24;
+// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-35;
 // specs/034-copy-take-over-discard research R5).
 
 /** Takes over a draft variant whose author the page showed (FR-23); answers the formula. */
@@ -100,7 +100,7 @@ export const takeOverVersion = (number: string, version: string, state: VersionS
 
 const DiscardAnswerSchema = z.object({ formula: FormulaSchema.nullable() });
 
-/** Discards one's own draft variant whose author the page showed (FR-24); answers the formula, or null when the formula was discarded with it. */
+/** Discards one's own draft variant whose author the page showed (FR-35, CR-004); answers the formula, or null when the formula was discarded with it. */
 export async function discardVersion(number: string, version: string, state: VersionState, author: string): Promise<Formula | null> {
   const answer = DiscardAnswerSchema.parse(await request(`${versionPath(number, version)}/discard`, { method: "POST", body: JSON.stringify({ state, author }) }));
   return answer.formula;

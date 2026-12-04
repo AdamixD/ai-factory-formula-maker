@@ -29,6 +29,10 @@ erDiagram
   USER ||--o{ DEVIATION : requests
   USER |o--o{ DEVIATION : decides
   USER ||--o{ WARNING_ACKNOWLEDGEMENT : gives
+  USER |o--o{ FORMULA_VERSION : discards
+  USER }o--o{ FORMULA_VERSION : "takes over"
+  RESERVED_FORMULA_NUMBER ||--o| FORMULA : "keeps the record of"
+  USER ||--o{ RESERVED_FORMULA_NUMBER : reserves
 ```
 
 ## Concepts
@@ -69,7 +73,7 @@ erDiagram
 | ingredient | is subject of | deviation | concerns | 0..n | 1 | FR-15 |
 | formula version | has | warning acknowledgement | is given for | 0..n | 1 | FR-29 |
 | ingredient | is subject of | warning acknowledgement | concerns | 0..n | 1 | FR-29 |
-| formula version | is the source of | formula | is copied from | 0..n | 0..1 | FR-22; the copy records its source's formula number and version name, which outlive a later discard (BR-26) |
+| formula version | is the source of | formula | is copied from | 0..n | 0..1 | FR-22, BR-26 |
 | formula version | is the source of | formula version | is started from (a variant) | 0..n | 0..1 | FR-32 |
 | formula version | is scaled to | batch | scales | 0..n | 1 | FR-17 |
 | batch | is printed as | formula sheet | presents | 0..n | 1 | FR-19 |
@@ -79,6 +83,9 @@ erDiagram
 | user | requests | deviation | is requested by | 0..n | 1 | FR-15 |
 | user | decides | deviation | is decided by | 0..n | 0..1 | FR-15 |
 | user | gives | warning acknowledgement | is given by | 0..n | 1 | FR-29 |
+| user | discards | formula version | is discarded by | 0..n | 0..1 | FR-35, BR-26 |
+| user | takes over | formula version | is taken over by | 0..n | 0..n | FR-23, BR-26 |
+| user | reserves (by discarding the formula) | reserved formula number | is reserved by | 0..n | 1 | FR-35, BR-12 |
 
 Read a row as: each formula has 1..n formula versions; each formula version belongs to 1 formula.
 
@@ -111,7 +118,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
 | BR-24 | A raw material appears at most once in a phase of a formula version (it may appear in several phases); the lines of a phase keep the order their author gives them. | FR-08; SRC-02@v1 §3.2; feature grilling US-03 2026-12-03 |
 | BR-25 | When a reviewer approves one variant of a version, every other variant of that version becomes not selected: read-only, kept in history and never approved later; its deviation requests still waiting for a decision expire and are never decided. | FR-32 (CR-003); SRC-01@v2 §4.4; feature grilling US-06 2026-12-04 |
-| BR-26 | Only a variant in draft is taken over or discarded: another technologist takes it over and becomes its author, its previous author staying among its editors; only its author discards it. A discarded variant loses its composition and deviation requests but stays on record with who discarded it and when, and its letter is never reused; discarding the only version of a formula without an approved version discards the formula: it leaves every screen, its record (versions and history, without compositions) stays with its reserved number, and the number is never given again. | FR-23, FR-35 (CR-004), NFR-02; feature grilling US-09 2026-12-04 |
+| BR-26 | Only a variant in draft is taken over or discarded: another technologist takes it over and becomes its author, its previous author staying among its editors; only its author discards it. A discarded variant loses its composition and deviation requests but stays on record with who discarded it and when, and its letter is never reused; discarding the only version of a formula without an approved version discards the formula: it leaves every screen, its record (versions and history, without compositions) stays with its reserved number, and the number is never given again. A copy records its source's formula number and version name, which outlive a later discard of the source. | FR-22, FR-23, FR-35 (CR-004), NFR-02; feature grilling US-09 2026-12-04 |
 
 ## Lifecycles
 

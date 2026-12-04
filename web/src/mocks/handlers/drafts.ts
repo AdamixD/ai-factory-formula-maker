@@ -9,7 +9,7 @@ import { changeVersions, keyOf, nextLineId, store, withFlags } from "../store";
 import { newFormula, numberRefusal } from "./formulas";
 import { authorise, forbidden, notFound, parse, refused } from "./http";
 
-// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-24; BR-12, BR-26;
+// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-35; BR-12, BR-26;
 // specs/034-copy-take-over-discard data-model.md › Mock endpoints, research R1, R2, R5). As in the
 // approval actions, the body carries what the screen showed, so nobody acts on a stale page.
 
@@ -34,6 +34,8 @@ interface Target {
 function target(params: Record<string, unknown>, shown: z.infer<typeof ShownSchema>): Target | Response {
   const formula = store.formulas.find((f) => f.number === params.number);
   const version = formula ? findVersion(formula, String(params.version)) : undefined;
+  // The formula was discarded meanwhile with its last variant: the page learns why (spec Edge Cases).
+  if (!formula && store.reservedNumbers.has(String(params.number))) return refused(NOT_DRAFT);
   if (!formula || !version) return notFound("formula version");
   if (version.state !== shown.state) return refused(shown.state === "draft" ? NOT_DRAFT : STALE);
   if (version.author.id !== shown.author) return refused(OTHER_AUTHOR);
@@ -80,7 +82,7 @@ export const draftHandlers = [
     return HttpResponse.json(changed);
   }),
 
-  // discard a draft variant, and the formula with its last version (FR-24; Clarifications 2, 3)
+  // discard a draft variant, and the formula with its last version (FR-35; Clarifications 2, 3)
   http.post(`${base}/discard`, async ({ params, request }) => {
     const user = authorise("formulas.edit");
     if (user instanceof Response) return user;
