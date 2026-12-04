@@ -19,7 +19,7 @@
 | US-07 | Batch scaling and batch cost | FR-17 | US-03 | done | #18 | FR-18 withdrawn (CR-002): T-01 removes the batch cost |
 | US-08 | Formula sheet preview and marketing view | FR-19, FR-31 | US-05 | planned | – | – |
 | US-09 | Copy a formula, take over and discard a draft | FR-22, FR-23, FR-24 | US-06 | planned | – | – |
-| T-01 | Remove the batch cost and the raw material prices from the prototype and its sample data | FR-30 | – | ready | – | CR-002 |
+| T-01 | Remove the batch cost and the raw material prices from the prototype and its sample data | FR-30 | – | ready | #24 | CR-002; done before the P2 acceptance |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |

@@ -9,6 +9,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | approval | The decision of a reviewer that a submitted formula version may go to a pilot batch; it makes the version read-only. | zatwierdzenie (SRC-02@v1), zatwierdza (SRC-01@v1) |
 | author | The technologist responsible for a draft formula version; changes when another technologist takes the draft over. | autor (SRC-01@v1), autorem (SRC-02@v1) |
 | batch | A production quantity of a product of a given mass; a pilot batch is typically 5 kg, a production batch 250–500 kg. | szarża (SRC-02@v1), partia (SRC-01@v1), szarża pilotażowa, szarża produkcyjna (SRC-04@v1) |
+| batch cost | Withdrawn (CR-002): costing is done in ERP. Was the cost of the raw materials of a batch, from the catalogue prices in PLN/kg. | koszt partii (SRC-01@v1, removed in SRC-01@v2 §4.6), koszt (SRC-06@v1) |
 | batch scaling | Computing each formula line's mass for a batch size from its share, rounded to 0.1 g up to 10 kg and to 1 g above. | skalowanie partii (SRC-01@v1), skalowanie do szarży (SRC-02@v1) |
 | compliance flag | The mark on an approved formula version that exceeds a limit changed after its approval. | – |
 | composition | The ingredients a raw material consists of, each with its composition share. | mieszanina (SRC-02@v1), skład alergenów (SRC-04@v1) |
@@ -35,6 +36,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | not restricted | A limit recording that the ingredient has no maximum concentration for a product type; it raises no warning. | – |
 | not selected | The final state of a variant that was not approved because another variant of the same version was; read-only and kept in history. | pozostałe warianty zostają w historii (SRC-01@v2) |
 | phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | faza (SRC-01@v1), faza (SRC-02@v1) |
+| price | Withdrawn (CR-002): the product keeps no raw material prices. Was a raw material's price in PLN/kg with the date it was last updated. | cena (SRC-01@v1, removed in SRC-01@v2 §4.6), cena PLN/kg (SRC-03@v1) |
 | product type | Whether the product of a formula version is leave-on or rinse-off; it selects the limits. | – |
 | q.s. | A water line whose share the system sets to make the formula total 100 %. | q.s. (SRC-02@v1) |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | surowiec (SRC-01@v1), surowiec (SRC-02@v1) |
