@@ -22,6 +22,18 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | specs/038-unstable-limits-e2e/tasks.md:33 | – | T002 says "nothing else in the case changes", but the delta also removes the later, now repeated wait for the notice before "BL-05 compliant again"; no task records it. | open |
+| R2-1 | P3 | spec | specs/038-unstable-limits-e2e/tasks.md:33 | – | T002 says "nothing else in the case changes", but the delta also removes the later, now repeated wait for the notice before "BL-05 compliant again"; no task records it. | fixed in `f87a74e` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-05 – `f87a74e`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | specs/038-unstable-limits-e2e/tasks.md:47 | – | T008 is tagged `[US1]`, but it investigates `formula-editor.spec.ts` US4, which the spec leaves to #43; "Dependencies & Execution Order" does not place it. | open |
 
 Verdict: pass with remarks
