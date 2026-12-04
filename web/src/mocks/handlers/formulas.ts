@@ -4,7 +4,7 @@ import { withLapses } from "@/domain/approval";
 import { today } from "@/domain/change";
 import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
-import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, versionKey, versionName, visibleVersions } from "@/domain/formula";
+import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, versionKey, visibleVersions } from "@/domain/formula";
 import { nextVariant, variantSources } from "@/domain/variant";
 import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
@@ -169,7 +169,7 @@ export const formulaHandlers = [
       editors: [author],
       // Deviations stay with their variant (Clarification 3).
       deviations: [],
-      history: [{ type: "created", by: author, at: date, from: versionName(source) }],
+      history: [{ type: "created", by: author, at: date, from: versionKey(source) }],
       acknowledgements: [],
     };
     const phases = store.compositions.get(keyOf(formula.number, versionKey(source))) ?? [];

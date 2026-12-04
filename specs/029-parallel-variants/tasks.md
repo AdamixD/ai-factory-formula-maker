@@ -38,7 +38,7 @@ description: "Tasks of 029 parallel variants"
 
 - [X] T007 [US1] `src/domain/variant.ts`: `nextVariant`, `variantSources`, `mayStartVariant` (research.md R4) with unit tests in `src/domain/variant.test.ts` (next number with and without a version in force, next letter after the highest, refusal at Z, sources)
 - [X] T008 [US1] Mock `POST /api/formulas/:number/variants` in `src/mocks/handlers/formulas.ts` (copy of phases with new line ids, lines, product type; history `created`; refusals: rights, unknown or not-allowed source, Z) and the client `startVariant`; tests in `src/mocks/handlers/formulas.test.ts`
-- [X] T009 [US1] `src/features/formulas/Versions.tsx` (moved out of `FormulaPage.tsx`): names with "wariant B", "Nowy wariant" for technologists and senior technologists with `VariantDialog.tsx` (source fixed or chosen; disabled with the reason at Z); the page shows the new variant; `defaultVersion` of research.md R7 in `versions.ts`; feature tests in `src/features/formulas/FormulaPage.test.tsx` / `Versions.test.tsx`
+- [X] T009 [US1] `src/features/formulas/VersionsTable.tsx` (moved out of `FormulaPage.tsx`): names with "wariant B", "Nowy wariant" for technologists and senior technologists with `VariantDialog.tsx` (source fixed or chosen; disabled with the reason at Z); the page shows the new variant; `defaultVersion` of research.md R7 in `versions.ts`; feature tests in `src/features/formulas/Variants.test.tsx`
 
 ---
 
@@ -60,7 +60,7 @@ description: "Tasks of 029 parallel variants"
 **Independent Test**: spec.md US-3 (KN-07 v3 A and v3 B).
 
 - [X] T012 [US3] `src/domain/comparison.ts`: `compareCompositions` (research.md R8) with unit tests in `src/domain/comparison.test.ts` (same phase, other phase, only left, only right, share difference with sign, q.s., identical)
-- [X] T013 [US3] Tick boxes (at most two) and "Porównaj" in `Versions.tsx`; `ComparisonPage.tsx` at `/formulas/$number/compare` in `src/app/routes.tsx` (right `formulas.viewWork`; search `left`, `right`), "Zamień strony", "Brak różnic", an unknown version; feature tests in `src/features/formulas/ComparisonPage.test.tsx`
+- [X] T013 [US3] Tick boxes (at most two) and "Porównaj" in `VersionsTable.tsx`; `ComparisonPage.tsx` at `/formulas/$number/compare` in `src/app/routes.tsx` (right `formulas.viewWork`; search `left`, `right`), "Zamień strony", "Brak różnic", an unknown version; feature tests in `src/features/formulas/Variants.test.tsx`
 
 ---
 

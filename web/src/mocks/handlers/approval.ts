@@ -116,7 +116,8 @@ export const approvalHandlers = [
     const selected = versionKey(found.version);
     const close = (v: FormulaVersion): FormulaVersion => {
       const expired: ApprovalEvent[] = pendingDeviations(v).map((d) => ({ type: "deviation-expired", by, at, inci: d.inci }));
-      return { ...v, state: "not_selected", history: [...v.history, ...expired, { type: "not-selected", by, at, selected }] };
+      const deviations = v.deviations.map((d) => (d.decision ? d : { ...d, expired: true as const }));
+      return { ...v, state: "not_selected", deviations, history: [...v.history, ...expired, { type: "not-selected", by, at, selected }] };
     };
     return answer(
       found,

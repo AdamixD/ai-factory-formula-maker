@@ -14,7 +14,7 @@ describe("FormulaPage", () => {
     expect(screen.getByText("Typ produktu:")).toBeInTheDocument();
     const rows = within(screen.getByRole("table", { name: "Wersje receptury KN-07" })).getAllByRole("row").slice(1);
     // The first cell ticks a version for the comparison (US-06).
-    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual(["v3 Btyp leave-on", "v3 Atyp leave-on", "v2typ leave-on", "v1typ leave-on"]);
+    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual(["v3 Btyp leave-on", "v3 A · pokazanatyp leave-on", "v2typ leave-on", "v1typ leave-on"]);
     expect(rows[0]).toHaveTextContent("PrzesłanaKamil Duda");
     expect(rows[1]).toHaveTextContent("SzkicTomasz Wróbel");
     expect(rows[2]).toHaveTextContent("ZatwierdzonaTomasz Wróbel");
@@ -33,7 +33,7 @@ describe("FormulaPage", () => {
   it("shows marketing only the versions that were approved", async () => {
     renderApp("/formulas/KN-07", { as: "u-julia-bak" });
     const table = await screen.findByRole("table", { name: "Wersje receptury KN-07" });
-    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual(["v2typ leave-on", "v1typ leave-on"]);
+    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual(["v2 · pokazanatyp leave-on", "v1typ leave-on"]);
   });
 
   it("says a formula is not found when the person may not see it", async () => {

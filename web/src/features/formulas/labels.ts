@@ -1,6 +1,6 @@
 import type { StatusOptions } from "@/components/blocks/data-table";
 import type { ApprovalEventType, DeviationState } from "@/domain/approval";
-import type { VersionState } from "@/domain/formula";
+import { findVersion, type FormulaVersion, parseVersionKey, type VersionState, variantNote, versionName } from "@/domain/formula";
 
 // Texts of the formulas feature, in the department's language (US-01 grilling, NFR-01).
 export const VERSION_STATE: StatusOptions<VersionState> = {
@@ -67,6 +67,8 @@ export const DEVIATION_STATE: StatusOptions<DeviationState> = {
   accepted: { label: "Odstępstwo przyjęte", tone: "success" },
   rejected: { label: "Odstępstwo odrzucone", tone: "destructive" },
   lapsed: { label: "Odstępstwo wygasło", tone: "warning" },
+  // A request still waiting when its variant was not selected (US-06, BR-25): never decided.
+  expired: { label: "Prośba wygasła", tone: "neutral" },
 };
 
 export const EVENT_LABEL: Record<ApprovalEventType, string> = {
@@ -93,7 +95,15 @@ export const VARIANT_STATE: Record<"draft" | "submitted", string> = { draft: "sz
 
 /** "v3 (wariant B)": the approved variant named in a not-selected variant's history and notice (US-06). */
 export function selectedName(key: string): string {
-  const match = /^(\d+)([A-Z]?)$/.exec(key);
-  if (!match) return key;
-  return match[2] ? `v${match[1]} (wariant ${match[2]})` : `v${match[1]}`;
+  const parsed = parseVersionKey(key);
+  if (!parsed) return key;
+  const approved = { ...parsed, state: "approved" as const };
+  const note = variantNote(approved);
+  return `${versionName(approved)}${note ? ` (${note})` : ""}`;
+}
+
+/** "v2", "v1 A": the version a variant was started from (its `created` event; US-06), named as it is now. */
+export function sourceName(key: string, formula: { versions: readonly Pick<FormulaVersion, "version" | "letter" | "state">[] }): string {
+  const source = findVersion(formula, key);
+  return source ? versionName(source) : key;
 }

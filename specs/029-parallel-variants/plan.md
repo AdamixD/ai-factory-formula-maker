@@ -84,7 +84,7 @@ web/src/
 ├── mocks/store.ts                       # keys by version key
 ├── mocks/handlers/formulas.ts (+ .test.ts) # POST /variants; keys
 ├── mocks/handlers/approval.ts (+ .test.ts) # approval closes the other variants
-├── features/formulas/Versions.tsx       # the table with letters, tick boxes, "Porównaj", "Nowy wariant"
+├── features/formulas/VersionsTable.tsx       # the table with letters, tick boxes, "Porównaj", "Nowy wariant"
 ├── features/formulas/VariantDialog.tsx  # source choice and confirmation
 ├── features/formulas/ComparisonPage.tsx # "Porównanie"
 ├── features/formulas/Approval.tsx, ApproveDialog.tsx, useApproval.tsx # not-selected notice, closing warning

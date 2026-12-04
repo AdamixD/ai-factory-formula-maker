@@ -64,7 +64,7 @@ const approved = (
 });
 
 const KR15_JUSTIFICATION = "Konserwacja przy pH 6,0 wymaga 0,95 %; to poniżej limitu prawnego 1,0 %.";
-const KN07_V3B_FROM = "v2";
+const KN07_V3B_FROM = "2";
 const ML09_RETURN = "Za wysoka lepkość w próbie laboratoryjnej – proszę zmniejszyć udział zagęstnika w fazie B.";
 
 type SeedFormula = { number: string; name: string; productType: ProductType; versions: SeedVersion[] };

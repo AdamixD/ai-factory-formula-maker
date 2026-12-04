@@ -135,7 +135,10 @@ web/
 `/sign-in` (start screen and person picker, no shell), `/formulas` (data table in client mode
 with search and filters in the URL, "Nowa receptura" for technologists), `/formulas/new` (create a
 formula), `/formulas/$number` ("Szczegóły receptury": "Skład" with the composition of the version
-in `?version=`, edited in dialogs by the author of a draft, and "Wersje"),
+whose key is in `?version=` (such as `v3A`), edited in dialogs by the author of a draft, and
+"Wersje", which chooses the version, ticks two rows for "Porównaj" and starts "Nowy wariant"),
+`/formulas/$number/compare` ("Porównanie" of the two versions in `?left=` and `?right=`, not for
+marketing),
 `/raw-materials` (raw material catalogue: list with search and filters in the URL,
 `/raw-materials/new`, `/raw-materials/$code` with its usage, `/raw-materials/$code/edit`) and
 `/ingredients` (ingredient dictionary with the effective limits, `/ingredients/new`,

@@ -29,6 +29,8 @@ export const DeviationSchema = z.object({
   decision: DeviationDecisionSchema.nullable(),
   /** An accepted deviation whose ingredient's total rose above `total`; it stays lapsed (spec FR-010). */
   lapsed: z.boolean(),
+  /** A request still waiting when its variant became not selected: never decided (BR-25; glossary "expired deviation request"). */
+  expired: z.literal(true).optional(),
 });
 export type Deviation = z.infer<typeof DeviationSchema>;
 
@@ -46,6 +48,7 @@ export const ApprovalEventSchema = z.discriminatedUnion("type", [
   event("approved", { acknowledged: z.array(z.string()) }),
   // US-06 (specs/029-parallel-variants research R3): a variant's start, its closure when another
   // variant of its version is approved, and the lapse of its pending deviation requests then.
+  /** `from`: the key of the version the variant was started from (FR-32; research R3). */
   event("created", { from: z.string().min(1) }),
   event("not-selected", { selected: z.string().min(1) }),
   event("deviation-expired", { inci: z.string() }),
@@ -81,10 +84,11 @@ export const mayReview = (user: Person | null, version: Version | undefined): bo
 export const mayDecideDeviation = (user: Person | null, version: Version | undefined): boolean =>
   Boolean(user && version && (version.state === "draft" || version.state === "submitted") && can(user.role, "deviations.decide") && !isEditor(user, version));
 
-export type DeviationState = "pending" | "rejected" | "accepted" | "lapsed";
+export type DeviationState = "pending" | "rejected" | "accepted" | "lapsed" | "expired";
 
 /** A deviation's state: an accepted one lapses for good when the ingredient's total rises above it (spec FR-010). */
 export function deviationState(deviation: Deviation, currentTotal: number | undefined): DeviationState {
+  if (deviation.expired) return "expired";
   if (!deviation.decision) return "pending";
   if (!deviation.decision.accepted) return "rejected";
   return deviation.lapsed || (currentTotal !== undefined && currentTotal > deviation.total) ? "lapsed" : "accepted";
@@ -139,4 +143,5 @@ export function returnComment(version: Pick<FormulaVersion, "state" | "history">
   return last?.type === "returned" ? last : null;
 }
 
-export const pendingDeviations = (version: Pick<FormulaVersion, "deviations">): Deviation[] => version.deviations.filter((d) => !d.decision);
+/** The requests waiting for the head of R&D: undecided and not expired with their variant (BR-25). */
+export const pendingDeviations = (version: Pick<FormulaVersion, "deviations">): Deviation[] => version.deviations.filter((d) => !d.decision && !d.expired);

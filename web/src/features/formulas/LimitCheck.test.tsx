@@ -86,7 +86,7 @@ describe("product type of a version (US-2)", () => {
     await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("1,000 % prawnyW limicie"));
     expect(screen.getByText("Typ produktu:").parentElement).toHaveTextContent("rinse-off");
     const versions = screen.getByRole("table", { name: "Wersje receptury KN-07" });
-    expect(within(versions).getAllByRole("row")[2]).toHaveTextContent("v3 Atyp rinse-off"); // after v3 B
+    expect(within(versions).getAllByRole("row")[2]).toHaveTextContent("v3 A · pokazanatyp rinse-off"); // after v3 B
     expect((await listFormulas()).find((f) => f.number === "KN-07")?.productType).toBe("leave-on");
   });
 

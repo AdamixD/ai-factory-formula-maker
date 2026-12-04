@@ -1,4 +1,5 @@
 import { ArrowLeftRightIcon, EqualIcon } from "lucide-react";
+import { cn } from "cn";
 import { useEffect, useMemo, useState } from "react";
 import { getComposition, getFormula } from "@/api/formulas";
 import { StatusBadge } from "@/components/blocks/data-table";
@@ -124,7 +125,7 @@ export function ComparisonPage() {
   if (ready && !ready.formula) return <NotFound />;
 
   const back = (
-    <Link to="/formulas/$number" params={{ number }} className={buttonVariants({ variant: "outline" })}>
+    <Link to="/formulas/$number" params={{ number }} className={cn(buttonVariants({ variant: "outline" }))}>
       Wróć do receptury
     </Link>
   );

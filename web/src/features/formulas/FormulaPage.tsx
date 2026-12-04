@@ -14,7 +14,7 @@ import { formulaSearch, paramKey, versionParam } from "./search";
 import { useApproval } from "./useApproval";
 import { useComposition } from "./useComposition";
 import { chosenVersion } from "./versions";
-import { Versions } from "./VersionsTable";
+import { VersionsTable } from "./VersionsTable";
 
 // "Szczegóły receptury" (US-01, US-03, US-04, US-06): the formula's header, its composition ("Skład",
 // edited by the author of a draft, with the limit check) and its version history with each
@@ -115,12 +115,12 @@ export function FormulaPage() {
             title="Wersje"
             description={
               withWork
-                ? "Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowy wariant. Zaznacz dwie wersje, aby je porównać."
+                ? "Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowy wariant."
                 : "Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja."
             }
           >
             {formula ? (
-              <Versions
+              <VersionsTable
                 formula={formula}
                 user={user}
                 withWork={withWork}
@@ -136,7 +136,7 @@ export function FormulaPage() {
             )}
           </PageSection>
           <PageSection id="history" title="Historia" description={`Przebieg wersji${chosen ? ` ${chosenName}` : ""}, od najstarszego zdarzenia.`}>
-            {chosen ? <History version={chosen} /> : <LoadingState rows={3} label="Wczytywanie historii" />}
+            {chosen && formula ? <History version={chosen} formula={formula} /> : <LoadingState rows={3} label="Wczytywanie historii" />}
           </PageSection>
         </PageSections>
       )}

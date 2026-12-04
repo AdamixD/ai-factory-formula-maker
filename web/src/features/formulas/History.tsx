@@ -2,16 +2,16 @@ import { useFormat } from "@/components/blocks/i18n";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ApprovalEvent } from "@/domain/approval";
 import { fromThousandths } from "@/domain/composition";
-import { type FormulaVersion, variantNote, versionName } from "@/domain/formula";
+import { type Formula, type FormulaVersion, variantNote, versionName } from "@/domain/formula";
 import { percentText } from "@/lib/limit-terms";
-import { EVENT_LABEL, selectedName } from "./labels";
+import { EVENT_LABEL, selectedName, sourceName } from "./labels";
 
 // The approval history of the chosen version, oldest first (US-05; spec FR-012; NFR-02): every
 // submission, withdrawal, return with its comment, deviation request and decision, and the
 // approval with the warnings it acknowledged; a variant's start, its closure as not selected and the
 // lapse of its pending deviation requests then (US-06, specs/029-parallel-variants research R3).
 
-function Details({ event }: { event: ApprovalEvent }) {
+function Details({ event, formula }: { event: ApprovalEvent; formula: Formula }) {
   const format = useFormat();
   switch (event.type) {
     case "returned":
@@ -39,7 +39,7 @@ function Details({ event }: { event: ApprovalEvent }) {
         </span>
       );
     case "created":
-      return <span>z {event.from}</span>;
+      return <span>z {sourceName(event.from, formula)}</span>;
     case "not-selected":
       return <span>zatwierdzono {selectedName(event.selected)}</span>;
     case "deviation-expired":
@@ -51,7 +51,7 @@ function Details({ event }: { event: ApprovalEvent }) {
   }
 }
 
-export function History({ version }: { version: FormulaVersion }) {
+export function History({ version, formula }: { version: FormulaVersion; formula: Formula }) {
   const format = useFormat();
   const note = variantNote(version);
   // "v3 (wariant B)" for an approved variant, "v3 A" otherwise (Clarification 1).
@@ -75,7 +75,7 @@ export function History({ version }: { version: FormulaVersion }) {
             <TableCell>{EVENT_LABEL[event.type]}</TableCell>
             <TableCell>{event.by.name}</TableCell>
             <TableCell className="whitespace-normal">
-              <Details event={event} />
+              <Details event={event} formula={formula} />
             </TableCell>
           </TableRow>
         ))}

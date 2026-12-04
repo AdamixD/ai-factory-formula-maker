@@ -28,8 +28,9 @@ decisions are in [spec.md](spec.md) › Clarifications.
 - **Decision**: `versionName(v)` is "v3" for an approved or superseded version and "v3 A" for any
   other; "Wersje" and "Historia" add "wariant B" to an approved or superseded version with a letter.
   The state `not_selected` (label "Niewybrany", neutral) is final. Three events join the history:
-  `created` (from: the source's name), `not-selected` (by the approver, with the approved version's
-  key), `deviation-expired` (by the approver, with the ingredient).
+  `created` (from: the source's key), `not-selected` (by the approver, with the approved version's
+  key), `deviation-expired` (by the approver, with the ingredient); both keys are named on screen
+  from the key ("v2", "v1 A", "v3 (wariant B)").
 - **Rationale**: Clarifications 1, 2 and 5; the not-selected event lets the variant's page say which
   variant was approved and by whom without another lookup; NFR-02 asks every step in the history.
 - **Alternatives**: a field `selected` on the version (duplicates the history).
@@ -50,9 +51,9 @@ decisions are in [spec.md](spec.md) › Clarifications.
 
 - **Decision**: `closedByApproval(formula, version)` lists the other open variants of the same
   number; the approval dialog shows them ("v3 A (szkic)", "(przesłany)"); the mock makes them
-  `not_selected`, appends `not-selected` and, for each pending deviation request, `deviation-expired`
-  and clears its pending state (the request is kept with `decision: null` but the version is
-  closed, so nobody decides it: `mayDecideDeviation` already requires draft or submitted).
+  `not_selected`, appends `not-selected` and, for each pending deviation request, `deviation-expired`;
+  the request is kept with `decision: null` and marked `expired`, so it no longer counts as
+  pending (glossary: expired deviation request; not the BR-07 lapse).
 - **Rationale**: Clarification 5; BR-25.
 - **Alternatives**: a separate "close" endpoint (two requests for one decision).
 

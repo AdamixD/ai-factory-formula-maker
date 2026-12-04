@@ -65,6 +65,15 @@ export type FormulaVersion = z.infer<typeof FormulaVersionSchema>;
 
 type Identified = Pick<FormulaVersion, "version" | "letter">;
 
+/** A version key: the number and, for a variant, its letter ("3B", "2"; research R1). */
+export const VERSION_KEY = /^(\d{1,3})([A-Z]?)$/;
+
+/** The number and letter of a version key; null for anything else. */
+export function parseVersionKey(key: string): Identified | null {
+  const match = VERSION_KEY.exec(key);
+  return match ? { version: Number(match[1]), letter: match[2] || null } : null;
+}
+
 /** A draft or submitted version: an open variant (FR-32). */
 export function isOpen(v: Pick<FormulaVersion, "state">): v is Pick<FormulaVersion, "state"> & { state: "draft" | "submitted" } {
   return v.state === "draft" || v.state === "submitted";
@@ -100,9 +109,13 @@ export const FormulaSchema = z
   .refine((f) => new Set(f.versions.filter(isOpen).map((v) => v.version)).size <= 1, {
     message: "A formula has open variants of one version number at a time (BR-10)",
   })
-  .refine((f) => f.versions.filter(isOpen).every((o) => f.versions.every((v) => isOpen(v) || v.state === "not_selected" || v.version < o.version)), {
-    message: "Open variants belong to the version number after every approved one (BR-10, BR-25)",
-  })
+  .refine(
+    (f) => {
+      const approved = f.versions.filter((v) => v.state === "approved" || v.state === "superseded").map((v) => v.version);
+      return f.versions.filter(isOpen).every((o) => o.version === Math.max(0, ...approved) + 1);
+    },
+    { message: "Open variants belong to the version number after the latest approved one (BR-10, BR-25)" },
+  )
   .refine((f) => new Set(f.versions.map(versionKey)).size === f.versions.length, {
     message: "Each version of a formula has its own number and letter (BR-10)",
   })

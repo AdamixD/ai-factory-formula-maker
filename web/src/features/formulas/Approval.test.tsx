@@ -78,7 +78,7 @@ describe("approve or return (US-2)", () => {
     expect(confirm).toBeEnabled();
     await u.click(confirm);
     expect(await screen.findByText("Zatwierdzono v2 A")).toBeInTheDocument();
-    expect(await within(bar).findByText(/^v2 \(wariant A\) · zatwierdzenie: Anna Kowal · .* · tylko do odczytu$/)).toBeInTheDocument();
+    expect(await within(bar).findByText(/^v2 · zatwierdzenie: Anna Kowal · .* · tylko do odczytu$/)).toBeInTheDocument();
     expect(within(bar).queryAllByRole("button")).toEqual([]);
     const versions = await screen.findByRole("table", { name: "Wersje receptury ŻM-04" });
     expect(rowOf(versions, "v1")).toHaveTextContent("Zastąpiona");

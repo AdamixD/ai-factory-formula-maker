@@ -69,7 +69,7 @@ A reviewer approves one submitted variant: it becomes the next approved version,
 1. **Given** KN-07 v3 B submitted and v3 A a draft, **When** Anna Kowal chooses "Zatwierdź" on v3 B, **Then** the dialog says "Zatwierdzenie zamknie jako niewybrane: v3 A (szkic)." together with the warnings to acknowledge, as in US-05.
 2. **When** she approves, **Then** v3 B becomes the approved v3 (shown as "v3" in the list, in "Skład" and in the page header of the version; "Wersje" and "Historia" add "wariant B"), v2 becomes "Zastąpiona", v3 A becomes "Niewybrany", read-only, with a history entry "Wariant niewybrany" naming the approved variant, the approver and the date.
 3. **Given** a variant not selected with a pending deviation request, **When** another variant is approved, **Then** its history gets "Prośba o odstępstwo wygasła – wariant niewybrany" for that ingredient and the formula list no longer shows "Odstępstwo do decyzji" for it.
-4. **Given** a variant not selected, **When** its author opens it, **Then** the bar "Zatwierdzanie" says "Wariant niewybrany – zatwierdzono v3 (wariant B): Anna Kowal, 15.12.2026" and no action is offered; nobody can change, submit, approve or request a deviation on it.
+4. **Given** a variant not selected, **When** its author opens it, **Then** the bar "Zatwierdzanie" shows "Wariant niewybrany" with "Zatwierdzono v3 (wariant B): Anna Kowal, 15 gru 2026." and no action is offered; nobody can change, submit, approve or request a deviation on it.
 5. **Given** several submitted variants, **Then** each may be approved or returned independently until one is approved; after that none of the others can be.
 6. **Given** an approved variant with no other variants (only v3 A), **When** approved, **Then** nothing becomes not selected and the dialog shows no such warning.
 
@@ -100,7 +100,7 @@ The formula list and the formula page show several open variants without losing 
 
 **Why this priority**: FR-05; reviewers find work through the list's "W toku" column and filter (US-05).
 
-**Independent Test**: As Anna Kowal open the formula list: KN-07 shows "v3: 2 warianty" with "Przesłana", authors "Tomasz Wróbel, Kamil Duda"; the filter "W toku: Szkic" also lists KN-07; ŻM-04 shows "v2 A" with "Przesłana".
+**Independent Test**: As Anna Kowal open the formula list: KN-07 shows "v3: 2 warianty" with "Przesłana", authors "Kamil Duda, Tomasz Wróbel"; the filter "W toku: Szkic" also lists KN-07; ŻM-04 shows "v2 A" with "Przesłana".
 
 **Acceptance Scenarios**:
 
@@ -133,7 +133,7 @@ The formula list and the formula page show several open variants without losing 
 - **FR-002**: The system MUST let a technologist or a senior technologist start a variant: a draft of the formula's next version number (the number after the latest approved version, or the number of the open variants) with the next free letter, copied from the latest approved version or, when the formula has none, from an open variant the person chooses; the copy has the source's phases, lines and product type, the person as author and editor, and no deviations, acknowledgements or approval events (FR-32; Clarifications 2, 3).
 - **FR-003**: The system MUST allow any number of open variants of one version number at a time and no open variants of two different numbers (BR-10), and refuse a variant beyond Z.
 - **FR-004**: The system MUST keep each variant's composition, product type, editors, deviations, approval events and history to itself; all approval rules of US-05 apply per variant (FR-12…FR-15; BR-07, BR-09).
-- **FR-005**: On the approval of one variant the system MUST make it the approved version, mark the previous approved version superseded, and make every other variant of that version number, draft or submitted, not selected: read-only, never approved later, with a history entry naming the approved variant, the approver and the date; pending deviation requests of those variants get a history entry "wygasła – wariant niewybrany" and stop waiting for a decision (FR-32; BR-25).
+- **FR-005**: On the approval of one variant the system MUST make it the approved version, mark the previous approved version superseded, and make every other variant of that version number, draft or submitted, not selected: read-only, never approved later, with a history entry naming the approved variant, the approver and the date; pending deviation requests of those variants expire: they get a history entry "wygasła – wariant niewybrany", stop waiting for a decision and are never decided (FR-32; BR-25).
 - **FR-006**: The approval dialog MUST list the variants the approval will close as not selected, with their states.
 - **FR-007**: The system MUST show an approved or superseded version by its number alone ("v3") in the formula list, the version in force and the version choice, and add "wariant B" in "Wersje" and "Historia"; open and not-selected variants are shown as "v3 A" (Clarification 1).
 - **FR-008**: The formula list MUST show, for a formula with several open variants, "v3: N warianty" with the badge of the furthest state (Odstępstwo do decyzji > Przesłana > Szkic) and the comma-separated authors; the "W toku" filter MUST match a formula when any open variant matches (FR-05; Clarification 6).

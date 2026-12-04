@@ -42,7 +42,7 @@ export interface VersionsProps {
   onCreated: (formula: Formula, key: string) => void;
 }
 
-export function Versions({ formula, user, withWork, chosen, onChoose, onCreated }: VersionsProps) {
+export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCreated }: VersionsProps) {
   const id = useId();
   const format = useFormat();
   const [ticked, setTicked] = useState<readonly string[]>([]);
@@ -63,7 +63,8 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
   function openVariant() {
     if ("refusal" in next) return;
     const current = sources[0]?.state === "approved";
-    const name = `v${next.version} ${next.letter}`;
+    const created = { version: next.version, letter: next.letter, state: "draft" as const };
+    const name = versionName(created);
     setVariant({
       name,
       choose: !current,
@@ -75,7 +76,7 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
         try {
           const changed = await startVariant(formula.number, from);
           toast.add({ title: `Utworzono wariant ${name}`, type: "success" });
-          onCreated(changed, `${next.version}${next.letter}`);
+          onCreated(changed, versionKey(created));
           return null;
         } catch (error) {
           return refusalOf(error)?.message ?? FAILED;
@@ -93,7 +94,7 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
               to="/formulas/$number/compare"
               params={{ number: formula.number }}
               search={{ left: versionParam(pair[0]!), right: versionParam(pair[1]!) }}
-              className={buttonVariants({ variant: "outline" })}
+              className={cn(buttonVariants({ variant: "outline" }))}
             >
               <GitCompareArrowsIcon data-icon="inline-start" aria-hidden />
               Porównaj
@@ -111,7 +112,9 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
             </Button>
           ) : null}
           <p id={`${id}-compare-hint`} className="text-muted-foreground">
-            {pair.length === 2 ? `Zaznaczone: ${pair.map((key) => versionName(findVersion(formula, key)!)).join(" i ")}.` : FIRST}
+            {pair.length === 2
+              ? `Zaznaczone: ${pair.map((key) => versionName(findVersion(formula, key)!)).join(" i ")}. Aby wybrać inną wersję, odznacz jedną z nich.`
+              : FIRST}
           </p>
           {mayStart && "refusal" in next ? (
             <p id={`${id}-variant-hint`} className="text-muted-foreground">
@@ -143,7 +146,8 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
             const isTicked = shownTicks.includes(key);
             const current = key === chosen;
             return (
-              <TableRow key={key} data-state={current ? "selected" : undefined}>
+              // The ticked rows carry the table's selected tint; the shown version says so in its name cell.
+              <TableRow key={key} data-state={isTicked ? "selected" : undefined}>
                 {withWork ? (
                   <TableCell>
                     <Checkbox
@@ -156,16 +160,15 @@ export function Versions({ formula, user, withWork, chosen, onChoose, onCreated 
                 ) : null}
                 <TableCell>
                   <span className="grid justify-items-start">
-                    <Button
-                      type="button"
-                      variant="link"
-                      className={cn("h-auto p-0 font-medium tabular-nums", current && "text-foreground")}
-                      aria-current={current ? "true" : undefined}
-                      aria-label={current ? `${name} – pokazana na stronie` : `Pokaż ${name}`}
-                      onClick={() => onChoose(key)}
-                    >
-                      {name}
-                    </Button>
+                    {current ? (
+                      <span className="font-medium tabular-nums" aria-current="true">
+                        {name} <span className="font-normal text-muted-foreground">· pokazana</span>
+                      </span>
+                    ) : (
+                      <Button type="button" variant="link" className="h-auto p-0 font-medium tabular-nums" aria-label={`Pokaż ${name}`} onClick={() => onChoose(key)}>
+                        {name}
+                      </Button>
+                    )}
                     {note ? <span className="text-muted-foreground">{note}</span> : null}
                     <span className="text-muted-foreground">typ {version.productType}</span>
                   </span>

@@ -17,8 +17,8 @@ Derived: **key** = number + letter ("3B", "2"); **name** = "v3" when approved or
 
 ### Rules (formula level)
 
-- Open variants (draft, submitted) all have one version number, greater than every approved or
-  superseded number (BR-10).
+- Open variants (draft, submitted) all have one version number: the one after the latest approved
+  or superseded number, or 1 without one (BR-10).
 - Keys are unique within a formula; at most one version is approved.
 - A version number with an approved variant has no open variants (BR-25).
 
@@ -26,9 +26,14 @@ Derived: **key** = number + letter ("3B", "2"); **name** = "v3" when approved or
 
 | Type | Fields | Label |
 |---|---|---|
-| created | by, at, from (source name, e.g. "v2", "v1 A") | "Utworzony z v2" |
+| created | by, at, from (the source's key, e.g. "2", "1A") | "Utworzony z v2" |
 | not-selected | by (approver), at, selected (the approved key) | "Wariant niewybrany" – "zatwierdzono v3 (wariant B)" |
-| deviation-expired | by (approver), at, inci | "Prośba o odstępstwo wygasła – wariant niewybrany" |
+| deviation-expired | by (approver), at, inci | "Prośba o odstępstwo wygasła" – "Phenoxyethanol – wariant niewybrany" |
+
+### Deviation (changed)
+
+`expired`: true for a request that was still waiting when its variant became not selected; it is
+no longer pending and is shown as "Prośba wygasła" (glossary: expired deviation request; BR-25).
 
 ## State transitions (added to US-05)
 

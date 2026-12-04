@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { approveVersion, requestDeviation } from "@/api/formulas";
+import { addLine, approveVersion, changeLine, getComposition, removeLine, requestDeviation, startVariant } from "@/api/formulas";
 import { signIn, signOut } from "@/api/session";
 import { renderApp } from "@/test/render";
 
@@ -10,7 +10,11 @@ import { renderApp } from "@/test/render";
 
 const versions = () => screen.findByRole("table", { name: /^Wersje receptury/ });
 const section = () => screen.findByRole("region", { name: "Zatwierdzanie" });
-const rowOf = (table: HTMLElement, name: string) => within(table).getAllByRole("row").find((row) => within(row).queryByRole("button", { name: new RegExp(`(^| )${name}( –|$)`) }));
+/** The row of a version by its name, as the first text of its name cell ("v3 A", "v3 A · pokazana"). */
+const rowOf = (table: HTMLElement, name: string) =>
+  within(table)
+    .getAllByRole("row")
+    .find((row) => new RegExp(`^${name}( ·|wariant|typ)`).test(row.querySelectorAll("td")[1]?.textContent ?? ""));
 const dialog = async (name: RegExp | string) => (await screen.findAllByRole("dialog", { name })).at(-1) as HTMLElement;
 const KN07_WARNINGS = ["Ethylhexylglycerin", "Parfum", "Citric Acid"];
 
@@ -23,7 +27,7 @@ describe("the version a page opens with (Clarification 7)", () => {
   it("opens the open variant changed last for someone without one", async () => {
     renderApp("/formulas/KN-07", { as: "u-anna-kowal" });
     expect(await screen.findByRole("table", { name: "Skład receptury KN-07 v3 B" })).toBeInTheDocument();
-    expect(rowOf(await versions(), "v3 B")).toHaveAttribute("data-state", "selected");
+    expect(rowOf(await versions(), "v3 B")).toHaveTextContent("v3 B · pokazana");
   });
 
   it("chooses another version from its name in Wersje", async () => {
@@ -71,6 +75,18 @@ describe("starting a variant (US-1)", () => {
   });
 });
 
+describe("the letters A–Z (AC US1/5)", () => {
+  it("disables Nowy wariant with its reason once the version has variants A–Z", async () => {
+    await signIn("u-kamil-duda");
+    for (let i = 0; i < 25; i += 1) await startVariant("TN-03", "1A");
+    await signOut();
+    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    const button = await screen.findByRole("button", { name: "Nowy wariant" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Wersja ma już warianty A–Z.");
+  });
+});
+
 describe("ticking two versions (US-3)", () => {
   it("enables Porównaj for two ticked rows only and links to the comparison", async () => {
     const u = userEvent.setup();
@@ -81,7 +97,7 @@ describe("ticking two versions (US-3)", () => {
     expect(screen.getByRole("button", { name: "Porównaj" })).toBeDisabled();
     await u.click(within(table).getByRole("checkbox", { name: "Porównaj v3 A" }));
     expect(within(table).getByRole("checkbox", { name: "Porównaj v2" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByText("Zaznaczone: v3 A i v3 B.")).toBeInTheDocument();
+    expect(screen.getByText("Zaznaczone: v3 A i v3 B. Aby wybrać inną wersję, odznacz jedną z nich.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Porównaj" })).toHaveAttribute("href", "/formulas/KN-07/compare?left=v3A&right=v3B");
   });
 
@@ -130,6 +146,23 @@ describe("Porównanie (US-3)", () => {
     await u.click(within(table2).getByRole("checkbox", { name: "Porównaj v2" }));
     await u.click(screen.getByRole("link", { name: "Porównaj" }));
     expect(await screen.findByText("Brak różnic")).toBeInTheDocument();
+  });
+
+  it("marks lines on one side only and in another phase (Clarification, Sample KN-07 v3 B)", async () => {
+    await signIn("u-tomasz-wrobel");
+    await startVariant("KN-07", "2");
+    const lines = (await getComposition("KN-07", "3C")).phases.flatMap((p) => p.lines);
+    await addLine("KN-07", "3C", { phase: "B", rawMaterialCode: "S-017", share: 1, qs: false });
+    await removeLine("KN-07", "3C", lines.find((l) => l.rawMaterial.code === "S-005")!.id);
+    await changeLine("KN-07", "3C", lines.find((l) => l.rawMaterial.code === "S-016")!.id, { phase: "A", rawMaterialCode: "S-016", share: 0.05, qs: false });
+    await signOut();
+    renderApp("/formulas/KN-07/compare?left=v2&right=v3C", { as: "u-tomasz-wrobel" });
+    const table = await screen.findByRole("table", { name: "Porównanie v2 i v3 C" });
+    const row = (code: string) => within(table).getAllByRole("row").find((r) => r.textContent?.startsWith(code));
+    expect(row("S-005")).toHaveTextContent("tylko w v2");
+    expect(row("S-016")).toHaveTextContent("C0,050A0,050inna faza");
+    expect(within(table).getByRole("rowheader", { name: "Tylko w v3 C" })).toBeInTheDocument();
+    expect(row("S-017")).toHaveTextContent("––B1,000tylko w v3 C");
   });
 
   it("explains an address without two versions of the formula", async () => {

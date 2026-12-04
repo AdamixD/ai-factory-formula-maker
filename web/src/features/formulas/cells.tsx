@@ -25,7 +25,8 @@ export function Work({ row }: { row: FormulaRow }) {
   const work = row.summary.inProgress;
   if (!work) return none;
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    // One line whatever the number of variants, so the rows of the list keep one height (E4).
+    <span className="flex items-center gap-2 whitespace-nowrap">
       <span className="tabular-nums">{work.count > 1 ? `v${work.version}: ${variantsText(work.count)}` : `v${work.version}${work.letter ? ` ${work.letter}` : ""}`}</span>
       <StatusBadge {...VERSION_STATE[work.state]} />
       {work.states.includes("deviation") ? <StatusBadge {...WORK_STATUS.deviation} /> : null}

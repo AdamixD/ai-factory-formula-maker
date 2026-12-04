@@ -2,6 +2,7 @@ import { z } from "zod";
 import { tableSearch } from "@/components/blocks/data-table";
 import type { UrlSearch } from "@/components/blocks/navigation";
 import { batchOfParam, batchParam, DEFAULT_BATCH } from "@/domain/batch";
+import { VERSION_KEY } from "@/domain/formula";
 
 const DEFAULT_PARAM = batchParam(DEFAULT_BATCH.text, DEFAULT_BATCH.unit);
 
@@ -12,8 +13,9 @@ const DEFAULT_PARAM = batchParam(DEFAULT_BATCH.text, DEFAULT_BATCH.unit);
  */
 const VersionParam = z.coerce
   .string()
-  .transform((value) => `v${value.replace(/^v/, "")}`)
-  .pipe(z.string().regex(/^v\d{1,3}[A-Z]?$/))
+  .transform((value) => value.replace(/^v/, ""))
+  .pipe(z.string().regex(VERSION_KEY))
+  .transform((key) => `v${key}`)
   .catch("")
   .default("");
 

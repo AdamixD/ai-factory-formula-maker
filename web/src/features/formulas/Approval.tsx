@@ -5,7 +5,7 @@ import { LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { isEditor, pendingDeviations, returnComment, submissionRefusal } from "@/domain/approval";
-import { variantNote, versionName } from "@/domain/formula";
+import { versionName } from "@/domain/formula";
 import { can, type User } from "@/domain/user";
 import { blockText, FOUR_EYES, FOUR_EYES_DEVIATION, percentOfThousandths, submissionRefusalText, warningsText } from "@/lib/approval-terms";
 import { DEVIATION_STATE, selectedName, VERSION_STATE } from "./labels";
@@ -34,7 +34,6 @@ export function Approval({ approval, user }: { approval: ApprovalState; user: Us
 
   // The badge carries the state; the sentence the version, the person and the date.
   const name = versionName(version);
-  const note = variantNote(version);
   const closure = version.state === "not_selected" ? [...version.history].reverse().find((e) => e.type === "not-selected") : undefined;
   const summary =
     version.state === "draft"
@@ -42,10 +41,10 @@ export function Approval({ approval, user }: { approval: ApprovalState; user: Us
       : version.state === "submitted"
         ? `${name} · ${version.author.name}${submitted ? ` · ${format.date(submitted.at, "medium")}` : ""} · czeka na decyzję recenzenta`
         : version.state === "approved"
-          ? `${name}${note ? ` (${note})` : ""} · zatwierdzenie: ${version.approver?.name ?? "–"}${version.approvedAt ? ` · ${format.date(version.approvedAt, "medium")}` : ""} · tylko do odczytu`
+          ? `${name} · zatwierdzenie: ${version.approver?.name ?? "–"}${version.approvedAt ? ` · ${format.date(version.approvedAt, "medium")}` : ""} · tylko do odczytu`
           : version.state === "not_selected"
             ? `${name} · autor: ${version.author.name} · tylko do odczytu`
-            : `${name}${note ? ` (${note})` : ""} · obowiązuje nowsza zatwierdzona wersja · tylko do odczytu`;
+            : `${name} · obowiązuje nowsza zatwierdzona wersja · tylko do odczytu`;
 
   const needs = [
     ...(totalRefusal ? [submissionRefusalText(totalRefusal.total)] : []),
