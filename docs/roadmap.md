@@ -15,10 +15,10 @@
 | US-03 | Create a formula and edit its phases and lines with the live total and water q.s. | FR-06, FR-07, FR-08, FR-09 | US-02 | done | #14 | – |
 | US-04 | Live limit check per ingredient with warnings, product type changes and the compliance flag | FR-10, FR-25, FR-27, FR-29 | US-03 | done | #17 | – |
 | US-05 | Submit, withdraw, approve or return a version, with limit blocks and deviations | FR-12, FR-13, FR-14, FR-15 | US-04 | done | #20 | one draft at a time; the approval flow lets US-06 turn the draft into a variant without rework (CR-003) |
-| US-06 | Parallel variants of a formula, one approved as the next version, and the side-by-side comparison of two variants | FR-32, FR-33 | US-05 | in-progress | #29 | replaces new versions (FR-16 → FR-32, CR-003) |
+| US-06 | Parallel variants of a formula, one approved as the next version, and the side-by-side comparison of two variants | FR-32, FR-33 | US-05 | done | #29 | replaces new versions (FR-16 → FR-32, CR-003) |
 | US-07 | Batch scaling and batch cost | FR-17 | US-03 | done | #18 | FR-18 withdrawn (CR-002): T-01 removes the batch cost |
 | US-08 | Formula sheet preview and marketing view | FR-19, FR-31 | US-05 | planned | – | – |
-| US-09 | Copy a formula, take over and discard a draft | FR-22, FR-23, FR-24 | US-06 | planned | – | – |
+| US-09 | Copy a formula, take over and discard a draft | FR-22, FR-23, FR-24 | US-06 | in-progress | #34 | – |
 | T-01 | Remove the batch cost and the raw material prices from the prototype and its sample data | FR-30 | – | done | #24 | CR-002; done before the P2 acceptance |
 
 ## Next
