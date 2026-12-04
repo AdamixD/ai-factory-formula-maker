@@ -62,10 +62,11 @@ export function ApproveDialog({ request, onClose }: { request: ApproveRequest | 
           {warnings.length > 0 ? (
             <fieldset className="grid gap-3" aria-describedby={`${id}-progress`}>
               <legend className="mb-2 font-medium">Ostrzeżenia do potwierdzenia</legend>
-              {warnings.map((warning) => (
+              {warnings.map((warning, index) => (
                 <Field key={warning.inci} orientation="horizontal">
-                  <Checkbox id={`${id}-${warning.inci}`} checked={ticked.has(warning.inci)} onCheckedChange={(checked) => toggle(warning.inci, checked)} />
-                  <FieldLabel htmlFor={`${id}-${warning.inci}`} className="font-normal">
+                  {/* Ids by position: an INCI name may hold spaces, which an id reference cannot. */}
+                  <Checkbox id={`${id}-warning-${index}`} checked={ticked.has(warning.inci)} onCheckedChange={(checked) => toggle(warning.inci, checked)} />
+                  <FieldLabel htmlFor={`${id}-warning-${index}`} className="font-normal">
                     <span>
                       <span className="font-medium">{warning.inci}</span> – {warning.text}
                     </span>

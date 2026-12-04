@@ -98,7 +98,7 @@ function LimitCell({ check }: { check: IngredientCheck }) {
   return <span className="text-muted-foreground">–</span>;
 }
 
-/** The deviation of a row: its state with who and when, and the actions (US-05; spec Clarifications 2). */
+/** The deviation under a row's state: its state with who and when, and the actions (US-05; spec Clarifications 2). */
 function DeviationCell({ check, deviations, actions }: { check: IngredientCheck; deviations: readonly Deviation[]; actions: DeviationActions }) {
   const format = useFormat();
   const deviation = deviationOf(deviations, check.inci);
@@ -131,8 +131,6 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
         </span>,
       );
     }
-  } else if (check.exceeded?.kind === "legal") {
-    parts.push(<Hint key="legal">od limitu prawnego nie ma odstępstwa</Hint>);
   }
   if (mayRequest) {
     parts.push(
@@ -143,14 +141,14 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
       </span>,
     );
   }
-  if (parts.length === 0) return <span className="text-muted-foreground">–</span>;
+  if (parts.length === 0) return null;
   return <span className="grid gap-1">{parts}</span>;
 }
 
 export function LimitTable({ checks, deviations = [], deviationActions, ...props }: LimitTableProps) {
   const format = useFormat();
+  // The deviation of a row sits under its state, so the table keeps its width (no horizontal scroll).
   const open = props.state === "draft" || props.state === "submitted";
-  const withDeviations = open && (deviations.length > 0 || checks.some((c) => c.exceeded?.kind === "internal"));
   if (checks.length === 0) return <p className="text-muted-foreground">Skład nie ma jeszcze składników do sprawdzenia.</p>;
   return (
     <Table aria-label="Limity składników">
@@ -160,7 +158,6 @@ export function LimitTable({ checks, deviations = [], deviationActions, ...props
           <TableHead className="text-right">Suma % w/w</TableHead>
           <TableHead>Limit</TableHead>
           <TableHead>Stan</TableHead>
-          {withDeviations ? <TableHead>Odstępstwo</TableHead> : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -172,13 +169,11 @@ export function LimitTable({ checks, deviations = [], deviationActions, ...props
               <LimitCell check={check} />
             </TableCell>
             <TableCell className="whitespace-normal">
-              <State check={check} {...props} />
+              <span className="grid gap-2">
+                <State check={check} {...props} />
+                {open ? <DeviationCell check={check} deviations={deviations} actions={deviationActions ?? {}} /> : null}
+              </span>
             </TableCell>
-            {withDeviations ? (
-              <TableCell className="whitespace-normal">
-                <DeviationCell check={check} deviations={deviations} actions={deviationActions ?? {}} />
-              </TableCell>
-            ) : null}
           </TableRow>
         ))}
       </TableBody>
