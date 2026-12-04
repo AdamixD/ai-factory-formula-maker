@@ -1,11 +1,14 @@
 import { StatusBadge } from "@/components/blocks/data-table";
+import { Button } from "@/components/ui/button";
+import { type Deviation, deviationOf, deviationRequestRefusal, deviationState } from "@/domain/approval";
 import { useFormat } from "@/components/blocks/i18n";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fromThousandths } from "@/domain/composition";
 import type { VersionState } from "@/domain/formula";
 import { type IngredientCheck, isFlagged as flaggedIn } from "@/domain/limit-check";
 import { capitalised, KIND, MISSING, NOT_RESTRICTED, percentText } from "@/lib/limit-terms";
-import { LIMIT_HINT, LIMIT_STATE, shareText } from "./labels";
+import { DEVIATION_STATE, LIMIT_HINT, LIMIT_STATE, shareText } from "./labels";
+import type { DeviationActions } from "./useApproval";
 
 // "Limity składników" under the total (US-04; FR-10, FR-29; spec FR-001…FR-005, research R7):
 // one row per ingredient with its total, the limit and the state. A state is a labelled badge,
@@ -19,6 +22,10 @@ export interface LimitTableProps {
   deviationAccepted: boolean;
   /** The ingredients that carry the compliance flag (`flaggedInci`). */
   flagged: ReadonlySet<string>;
+  /** The version's deviations; with an open version they get their own column (US-05, FR-15). */
+  deviations?: readonly Deviation[];
+  /** The deviation actions the signed-in person may take. */
+  deviationActions?: DeviationActions;
 }
 
 /** A range such as "5,0–5,5" kept on one line: a word joiner after each dash. */
@@ -91,8 +98,59 @@ function LimitCell({ check }: { check: IngredientCheck }) {
   return <span className="text-muted-foreground">–</span>;
 }
 
-export function LimitTable({ checks, ...props }: LimitTableProps) {
+/** The deviation of a row: its state with who and when, and the actions (US-05; spec Clarifications 2). */
+function DeviationCell({ check, deviations, actions }: { check: IngredientCheck; deviations: readonly Deviation[]; actions: DeviationActions }) {
   const format = useFormat();
+  const deviation = deviationOf(deviations, check.inci);
+  const state = deviation ? deviationState(deviation, check.total) : null;
+  const mayRequest = actions.request && deviationRequestRefusal(check, deviations) === null;
+  const parts = [];
+  if (deviation && state) {
+    const detail =
+      state === "pending"
+        ? `${deviation.requestedBy.name}, ${format.date(deviation.requestedAt, "medium")}`
+        : state === "lapsed"
+          ? `przyjęte do ${percentText(format, fromThousandths(deviation.total))}; suma wzrosła`
+          : `${deviation.decision?.by.name ?? ""}, ${deviation.decision ? format.date(deviation.decision.at, "medium") : ""}`;
+    parts.push(
+      <span key="state" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <StatusBadge {...DEVIATION_STATE[state]} />
+        <Hint>{detail}</Hint>
+      </span>,
+    );
+    if (state === "rejected" && deviation.decision?.comment) parts.push(<span key="comment" className="whitespace-pre-line">{deviation.decision.comment}</span>);
+    if (state === "pending" && actions.accept && actions.reject) {
+      parts.push(
+        <span key="decide" className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => actions.accept?.(deviation.inci)} aria-label={`Przyjmij odstępstwo: ${check.inci}`}>
+            Przyjmij
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => actions.reject?.(deviation.inci)} aria-label={`Odrzuć odstępstwo: ${check.inci}`}>
+            Odrzuć
+          </Button>
+        </span>,
+      );
+    }
+  } else if (check.exceeded?.kind === "legal") {
+    parts.push(<Hint key="legal">od limitu prawnego nie ma odstępstwa</Hint>);
+  }
+  if (mayRequest) {
+    parts.push(
+      <span key="request">
+        <Button size="sm" variant="outline" onClick={() => actions.request?.(check)} aria-label={`Poproś o odstępstwo: ${check.inci}`}>
+          Poproś o odstępstwo
+        </Button>
+      </span>,
+    );
+  }
+  if (parts.length === 0) return <span className="text-muted-foreground">–</span>;
+  return <span className="grid gap-1">{parts}</span>;
+}
+
+export function LimitTable({ checks, deviations = [], deviationActions, ...props }: LimitTableProps) {
+  const format = useFormat();
+  const open = props.state === "draft" || props.state === "submitted";
+  const withDeviations = open && (deviations.length > 0 || checks.some((c) => c.exceeded?.kind === "internal"));
   if (checks.length === 0) return <p className="text-muted-foreground">Skład nie ma jeszcze składników do sprawdzenia.</p>;
   return (
     <Table aria-label="Limity składników">
@@ -102,6 +160,7 @@ export function LimitTable({ checks, ...props }: LimitTableProps) {
           <TableHead className="text-right">Suma % w/w</TableHead>
           <TableHead>Limit</TableHead>
           <TableHead>Stan</TableHead>
+          {withDeviations ? <TableHead>Odstępstwo</TableHead> : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -115,6 +174,11 @@ export function LimitTable({ checks, ...props }: LimitTableProps) {
             <TableCell className="whitespace-normal">
               <State check={check} {...props} />
             </TableCell>
+            {withDeviations ? (
+              <TableCell className="whitespace-normal">
+                <DeviationCell check={check} deviations={deviations} actions={deviationActions ?? {}} />
+              </TableCell>
+            ) : null}
           </TableRow>
         ))}
       </TableBody>

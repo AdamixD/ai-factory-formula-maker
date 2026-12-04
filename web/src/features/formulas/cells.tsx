@@ -1,8 +1,9 @@
 import { StatusBadge } from "@/components/blocks/data-table";
 import type { FormulaRow } from "./columns";
-import { NOT_COMPLIANT, VERSION_STATE } from "./labels";
+import { DEVIATION_STATUS, NOT_COMPLIANT, VERSION_STATE } from "./labels";
 
-// The cells of the two version columns of the formula list: the version number and its state.
+// The cells of the two version columns of the formula list: the version number and its state; and
+// the badge of a deviation request waiting for the head of R&D (US-05, spec FR-013).
 
 const none = <span className="text-muted-foreground">–</span>;
 
@@ -27,4 +28,8 @@ export function Work({ row }: { row: FormulaRow }) {
       <StatusBadge {...VERSION_STATE[work.state]} />
     </span>
   );
+}
+
+export function Deviation({ row }: { row: FormulaRow }) {
+  return row.deviation === "pending" ? <StatusBadge {...DEVIATION_STATUS.pending} /> : none;
 }

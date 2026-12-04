@@ -2,8 +2,8 @@ import { type DataColumn, dateColumn, statusColumn, textColumn } from "@/compone
 import { Link } from "@/components/blocks/navigation";
 import { withCell } from "@/lib/table";
 import type { FormulaSummary, ProductType } from "@/domain/formula";
-import { Current, Work } from "./cells";
-import { CURRENT_STATUS, type CurrentStatus, WORK_STATUS, type WorkStatus } from "./labels";
+import { Current, Deviation, Work } from "./cells";
+import { CURRENT_STATUS, type CurrentStatus, DEVIATION_STATUS, type DeviationStatus, WORK_STATUS, type WorkStatus } from "./labels";
 
 // The columns of the formula list (FR-05, FR-21, FR-25; specs/006-walking-skeleton research R5).
 // A filter of the data table compares one value per row, so the version in force and the version
@@ -15,6 +15,7 @@ export interface FormulaRow {
   productType: ProductType;
   current: CurrentStatus;
   work: WorkStatus;
+  deviation: DeviationStatus;
   author: string;
   changedAt: string | null;
   summary: FormulaSummary;
@@ -27,6 +28,7 @@ export function rowOf(summary: FormulaSummary): FormulaRow {
     productType: summary.productType,
     current: summary.current ? (summary.current.notCompliant ? "not-compliant" : "compliant") : "none",
     work: summary.inProgress?.state ?? "none",
+    deviation: summary.deviationPending ? "pending" : "none",
     author: summary.author ?? "–",
     changedAt: summary.changedAt,
     summary,
@@ -48,6 +50,7 @@ export function formulaColumns(options: { withWork: boolean }): DataColumn<Formu
   if (options.withWork) {
     columns.push(
       withCell(statusColumn<FormulaRow, WorkStatus>("work", "W toku", { options: WORK_STATUS }), (row) => <Work row={row} />),
+      withCell(statusColumn<FormulaRow, DeviationStatus>("deviation", "Odstępstwo", { options: DEVIATION_STATUS }), (row) => <Deviation row={row} />),
       textColumn<FormulaRow>("author", "Autor", { variant: "muted" }),
     );
   }

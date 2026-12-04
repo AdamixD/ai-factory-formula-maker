@@ -9,16 +9,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { Formula } from "@/domain/formula";
 import { can } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
+import { Approval } from "./Approval";
 import { Batch } from "./Batch";
 import { Composition } from "./Composition";
 import { NOT_COMPLIANT, VERSION_STATE } from "./labels";
+import { History } from "./History";
 import { formulaSearch } from "./search";
+import { useApproval } from "./useApproval";
 import { useComposition } from "./useComposition";
 import { chosenVersion } from "./versions";
 
 // "Szczegóły receptury" (US-01, US-03, US-04): the formula's header, its composition ("Skład",
 // edited by the author of a draft, with the limit check) and its version history with each
-// version's product type, newest first; "Partia" scales the chosen version to a batch (US-07). The mock sends marketing only
+// version's product type, newest first; "Partia" scales the chosen version to a batch (US-07);
+// "Zatwierdzanie" above "Skład" and "Historia" at the end carry its approval (US-05). The mock sends marketing only
 // versions that were approved, and no composition (the marketing view is US-08).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
@@ -98,6 +102,14 @@ export function FormulaPage() {
   const formula = load.status === "ready" ? load.formula : null;
   const chosen = formula ? chosenVersion(formula, search.version) : undefined;
   const composition = useComposition(number, withWork ? (chosen?.version ?? null) : null);
+  const approval = useApproval({
+    formula: formula ?? { number, name: "", versions: [] },
+    version: chosen,
+    user,
+    load: composition.load,
+    onFormulaChange: (changed) => setLoad({ status: "ready", formula: changed }),
+    reloadComposition: composition.retry,
+  });
 
   if (load.status === "ready" && !load.formula) return <NotFound />;
   // Loading keeps the page's frame: the header with the number from the address and the sections,
@@ -114,9 +126,20 @@ export function FormulaPage() {
       ) : (
         <PageSections>
           {withWork ? (
+            <PageSection id="approval" title="Zatwierdzanie" description="Stan wybranej wersji, co blokuje jej zatwierdzenie i działania, które możesz wykonać.">
+              {formula ? <Approval approval={approval} user={user} /> : <LoadingState rows={2} label="Wczytywanie zatwierdzania" />}
+            </PageSection>
+          ) : null}
+          {withWork ? (
             <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w z sumą liczoną na bieżąco.">
               {formula ? (
-                <Composition formula={formula} user={user} state={composition} onFormulaChange={(changed) => setLoad({ status: "ready", formula: changed })} />
+                <Composition
+                  formula={formula}
+                  user={user}
+                  state={composition}
+                  onFormulaChange={(changed) => setLoad({ status: "ready", formula: changed })}
+                  deviationActions={approval.deviation}
+                />
               ) : (
                 <LoadingState rows={6} label="Wczytywanie składu" />
               )}
@@ -134,8 +157,12 @@ export function FormulaPage() {
           <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">
             {formula ? <Versions formula={formula} /> : <LoadingState rows={3} label="Wczytywanie receptury" />}
           </PageSection>
+          <PageSection id="history" title="Historia" description={`Przebieg zatwierdzania wersji${chosen ? ` v${chosen.version}` : ""}, od najstarszego zdarzenia.`}>
+            {chosen ? <History version={chosen} /> : <LoadingState rows={3} label="Wczytywanie historii" />}
+          </PageSection>
         </PageSections>
       )}
+      {approval.dialogs}
     </PageContainer>
   );
 }

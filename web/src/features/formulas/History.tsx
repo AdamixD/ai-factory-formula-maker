@@ -1,0 +1,71 @@
+import { useFormat } from "@/components/blocks/i18n";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { ApprovalEvent } from "@/domain/approval";
+import { fromThousandths } from "@/domain/composition";
+import type { FormulaVersion } from "@/domain/formula";
+import { percentText } from "@/lib/limit-terms";
+import { EVENT_LABEL } from "./labels";
+
+// The approval history of the chosen version, oldest first (US-05; spec FR-012; NFR-02): every
+// submission, withdrawal, return with its comment, deviation request and decision, and the
+// approval with the warnings it acknowledged.
+
+function Details({ event }: { event: ApprovalEvent }) {
+  const format = useFormat();
+  switch (event.type) {
+    case "returned":
+      return <span className="whitespace-pre-line">{event.comment}</span>;
+    case "deviation-requested":
+      return (
+        <span className="grid">
+          <span>
+            {event.inci} <span className="tabular-nums">{percentText(format, fromThousandths(event.total))}</span>
+          </span>
+          <span className="whitespace-pre-line text-muted-foreground">{event.justification}</span>
+        </span>
+      );
+    case "deviation-accepted":
+      return <span>{event.inci}</span>;
+    case "deviation-rejected":
+      return (
+        <span className="grid">
+          <span>{event.inci}</span>
+          <span className="whitespace-pre-line text-muted-foreground">{event.comment}</span>
+        </span>
+      );
+    case "approved":
+      return event.acknowledged.length > 0 ? <span>Potwierdzone ostrzeżenia: {event.acknowledged.join(", ")}</span> : <span className="text-muted-foreground">–</span>;
+    default:
+      return <span className="text-muted-foreground">–</span>;
+  }
+}
+
+export function History({ version }: { version: FormulaVersion }) {
+  const format = useFormat();
+  if (version.history.length === 0) return <p className="text-muted-foreground">Wersja v{version.version} nie ma jeszcze historii zatwierdzania.</p>;
+  return (
+    <Table aria-label={`Historia wersji v${version.version}`}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Data</TableHead>
+          <TableHead>Zdarzenie</TableHead>
+          <TableHead>Osoba</TableHead>
+          <TableHead>Szczegóły</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {version.history.map((event, index) => (
+          // History entries are never changed or removed, so the index is a stable key.
+          <TableRow key={index}>
+            <TableCell className="text-muted-foreground tabular-nums">{format.date(event.at, "medium")}</TableCell>
+            <TableCell>{EVENT_LABEL[event.type]}</TableCell>
+            <TableCell>{event.by.name}</TableCell>
+            <TableCell className="whitespace-normal">
+              <Details event={event} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
