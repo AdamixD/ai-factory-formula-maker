@@ -226,7 +226,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
       case "take-over":
         return {
           title: `Przejąć wariant ${name}?`,
-          description: `Zostaniesz autorem wariantu i będziesz mógł zmieniać jego skład, przesłać go lub odrzucić. Dotychczasowy autor (${version?.author.name ?? ""}) zostaje wśród osób, które go edytowały, więc nie zatwierdzi go.`,
+          description: `Wariant przejdzie na Ciebie: możesz zmieniać jego skład, przesłać go lub odrzucić. Dotychczasowy autor (${version?.author.name ?? ""}) zostaje wśród osób, które go edytowały, więc nie zatwierdzi go.`,
           label: "Przejmij wariant",
         };
       case "discard":

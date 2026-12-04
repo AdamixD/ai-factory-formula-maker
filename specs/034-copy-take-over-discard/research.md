@@ -98,7 +98,9 @@ Decisions of the design (US-09, #34). Product decisions are in the spec's Clarif
   of the take-over dialog, the history after a take-over, the discard dialogs (a variant and a
   whole formula), the discarded row in "Wersje", the reserved number refusal and the copy dialog
   with the copied formula's history; rendered locally in the CI Playwright image, two identical
-  runs. Sample data do not change; page baselines that show "Zatwierdzanie" of one's own draft
+  runs. A dialog is captured as a fragment (the question of a confirmation, the header of the
+  copy): its translucent edge showed the page behind and its fields sat half a pixel apart between
+  runs (CI run 47371801298). Sample data do not change; page baselines that show "Zatwierdzanie" of one's own draft
   (new "Odrzuć wariant") or the "Wersje" actions of a technologist (new "Kopiuj recepturę") change
   and are taken from one CI run (`npm run e2e:accept`), all diffs reviewed at once.
 - **Rationale**: Clarification 7; the screenshot rules of the handoff.

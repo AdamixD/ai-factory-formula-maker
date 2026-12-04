@@ -99,10 +99,10 @@ export function CopyDialog({ request, onClose }: { request: CopyRequest | null; 
                 Powstanie nowa receptura z Twoim szkicem v1 A: typ produktu, fazy i surowce jak w kopiowanej wersji. Prośby o odstępstwo i potwierdzenia ostrzeżeń nie
                 przechodzą do kopii.
               </DialogDescription>
+              <p>
+                Kopia: <span className="font-medium">{request?.source}</span>
+              </p>
             </DialogHeader>
-            <p>
-              Kopia: <span className="font-medium">{request?.source}</span>
-            </p>
             <ErrorSummary id={`${id}-summary`} items={items} />
             {formError ? (
               <Alert variant="destructive">

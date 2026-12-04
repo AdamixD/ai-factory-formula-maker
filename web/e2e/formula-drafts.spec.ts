@@ -4,8 +4,10 @@ import { checkState, expect, test } from "./state";
 
 // US-09 (#34) taking over, discarding and copying a draft (FR-22, FR-23, FR-24): KN-07 has v2 in
 // force, v3 A (draft, Tomasz Wróbel) and v3 B (submitted, Kamil Duda); TN-03 has only the draft
-// v1 A (Kamil Duda). Every state captures its section, table or dialog ({ region }); the pointer
-// leaves controls and the toasts leave before a capture. The sample data lives until a reload, so a
+// v1 A (Kamil Duda). Every state captures its section or table ({ region }); a dialog is captured
+// as a fragment – the question of a confirmation, the header of the copy – because its translucent
+// edge shows the page behind and differed between CI runs (run 47371801298). The pointer leaves
+// controls and the toasts leave before a capture. The sample data lives until a reload, so a
 // test moves between pages by links after its first navigation.
 
 const KAMIL = "u-kamil-duda";
@@ -13,6 +15,8 @@ const KAMIL = "u-kamil-duda";
 const versions = (page: Page) => page.getByRole("region", { name: "Wersje", exact: true });
 const approval = (page: Page) => page.getByRole("region", { name: "Zatwierdzanie", exact: true });
 const history = (page: Page) => page.getByRole("region", { name: "Historia", exact: true });
+/** The question and description of a confirmation, without its edge (see above). */
+const question = (dialog: ReturnType<Page["getByRole"]>) => dialog.locator('[data-slot="alert-dialog-header"]');
 const noToasts = (page: Page) => expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
 
 test("US1: Kamil Duda takes over Tomasz Wróbel's v3 A", async ({ page }) => {
@@ -25,7 +29,7 @@ test("US1: Kamil Duda takes over Tomasz Wróbel's v3 A", async ({ page }) => {
   const confirm = page.getByRole("alertdialog", { name: "Przejąć wariant v3 A?" });
   await expect(confirm).toContainText("Dotychczasowy autor (Tomasz Wróbel)");
   await page.mouse.move(0, 0);
-  await checkState(page, "take over dialog", { region: confirm });
+  await checkState(page, "take over dialog", { region: question(confirm) });
 
   await confirm.getByRole("button", { name: "Przejmij wariant" }).click();
   await expect(confirm).toHaveCount(0);
@@ -49,7 +53,7 @@ test("US2: Tomasz Wróbel discards v3 C; its row stays in Wersje", async ({ page
   const confirm = page.getByRole("alertdialog", { name: "Odrzucić v3 C?" });
   await expect(confirm).toContainText("Tej operacji nie można cofnąć.");
   await page.mouse.move(0, 0);
-  await checkState(page, "discard variant dialog", { region: confirm });
+  await checkState(page, "discard variant dialog", { region: question(confirm) });
   await confirm.getByRole("button", { name: "Odrzuć wariant" }).click();
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeVisible();
@@ -67,7 +71,7 @@ test("US2: Kamil Duda discards TN-03 with its only version; its number stays res
   const confirm = page.getByRole("alertdialog", { name: "Odrzucić v1 A?" });
   await expect(confirm).toContainText("Receptura TN-03 zniknie z listy");
   await page.mouse.move(0, 0);
-  await checkState(page, "discard formula dialog", { region: confirm });
+  await checkState(page, "discard formula dialog", { region: question(confirm) });
   await confirm.getByRole("button", { name: "Odrzuć wariant" }).click();
   await expect(page.getByRole("table", { name: "Receptury" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Receptury" })).not.toContainText("TN-03");
@@ -96,7 +100,8 @@ test("US3: Tomasz Wróbel copies KN-07 v3 B into KN-20", async ({ page }) => {
   await copy.getByLabel("Nazwa").fill("Krem nawilżający – próba");
   await copy.getByLabel("Nazwa").blur();
   await page.mouse.move(0, 0);
-  await checkState(page, "copy dialog", { region: copy });
+  // The header names the source; the fields below it sat half a pixel apart between runs.
+  await checkState(page, "copy dialog", { region: copy.locator('[data-slot="dialog-header"]') });
 
   await copy.getByRole("button", { name: "Kopiuj recepturę" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "KN-20 Krem nawilżający – próba" })).toBeVisible();
