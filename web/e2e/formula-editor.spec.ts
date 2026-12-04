@@ -78,6 +78,7 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
 });
 
 test("US2: water q.s. closes the total and an overflow is an error", async ({ page }) => {
+  test.setTimeout(60_000); // the page holds "Skład", its limits and "Partia": each capture settles longer
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   await lineMenu(page, "S-001 Woda demineralizowana w fazie A", "Zmień");
@@ -109,8 +110,9 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
-  // the dialog only: the page behind it is not this state's subject and did not render alike (review #17)
-  await checkState(page, "second q.s. refused", { region: dialog.locator("form") });
+  // the dialog's box: its long message widens the form past the dialog (#15 R7-1), and a capture of
+  // the form took a strip of the page behind it (#15 R3-1)
+  await checkState(page, "second q.s. refused", { region: dialog });
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {
@@ -119,7 +121,7 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await expect(composition(page, "TN-03 v1")).toContainText("Faza nie ma jeszcze surowców.");
   await page.getByRole("button", { name: "Akcje: faza B" }).click();
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
-  await expect(page.getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
+  await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
   await expect(page.getByText("Usunięto fazę B")).toBeVisible();
   await checkState(page, "TN-03 without phase B");
 
@@ -131,11 +133,11 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await page.mouse.click(5, 5); // outside the dialog: a changed description stays open
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Zapisz opis" }).click();
-  await expect(page.getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
+  await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: "Faza B · olejowa" })).toBeVisible();
   for (const letter of ["D", "E"]) {
     await page.getByRole("button", { name: `Dodaj fazę ${letter}` }).click();
     await page.getByRole("dialog", { name: `Opis fazy ${letter}` }).getByRole("button", { name: "Anuluj" }).click();
-    await expect(page.getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
+    await expect(composition(page, "TN-03 v1").getByRole("rowheader", { name: `Faza ${letter} · bez opisu` })).toBeVisible();
   }
   await expect(page.getByRole("button", { name: /Dodaj fazę/ })).toHaveCount(0);
   await closeToasts(page);
@@ -194,8 +196,8 @@ test("the composition when loading fails", async ({ page }) => {
   await useScenario(page, { composition: "error" });
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
-  await expect(page.getByText("Nie udało się wczytać składu.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
+  await expect(section(page).getByText("Nie udało się wczytać składu.")).toBeVisible();
+  await expect(section(page).getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
   await checkState(page, "composition failed");
 });
 

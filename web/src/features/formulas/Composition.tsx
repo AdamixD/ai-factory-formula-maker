@@ -24,7 +24,8 @@ import { ProductType } from "./ProductType";
 import type { PickableRawMaterial } from "./RawMaterialPicker";
 import { formulaSearch } from "./search";
 import { Total } from "./Total";
-import { useComposition } from "./useComposition";
+import type { CompositionState } from "./useComposition";
+import { chosenVersion } from "./versions";
 
 // "Skład" of a formula's page (US-03; FR-04, FR-07, FR-08, FR-09): the composition of the chosen
 // version with its total. The author of a draft changes it here and every change is saved at once
@@ -32,24 +33,25 @@ import { useComposition } from "./useComposition";
 // check of the version for its product type, which the author of a draft may change; an approved
 // version that exceeds a limit lowered since its approval says so (US-04; FR-10, FR-25, FR-27).
 
-/** The version "Skład" opens with: the open one, otherwise the one in force, otherwise the newest. */
-function defaultVersion(formula: Formula): number {
-  const open = formula.versions.find((v) => v.state === "draft" || v.state === "submitted");
-  const current = formula.versions.find((v) => v.state === "approved");
-  return (open ?? current ?? formula.versions[0])?.version ?? 1;
-}
-
 const versionLabel = (v: FormulaVersion) => `v${v.version} · ${VERSION_STATE[v.state].label} · ${v.author.name}`;
 
 const mayEdit = (user: User | null, version: FormulaVersion | undefined) =>
   Boolean(user && version && version.state === "draft" && version.author.id === user.id && can(user.role, "formulas.edit"));
 
-export function Composition({ formula, user, onFormulaChange }: { formula: Formula; user: User | null; onFormulaChange: (formula: Formula) => void }) {
+export interface CompositionProps {
+  formula: Formula;
+  user: User | null;
+  /** The composition of the chosen version, loaded by the page and shared with "Partia" (US-07). */
+  state: CompositionState;
+  onFormulaChange: (formula: Formula) => void;
+}
+
+export function Composition({ formula, user, state, onFormulaChange }: CompositionProps) {
   const id = useId();
   const [search, setSearch] = useUrlState(formulaSearch);
-  const chosen = formula.versions.find((v) => v.version === search.version) ?? formula.versions.find((v) => v.version === defaultVersion(formula));
+  const chosen = chosenVersion(formula, search.version);
   const versionNumber = chosen?.version ?? null;
-  const { load, retry, apply } = useComposition(formula.number, versionNumber);
+  const { load, retry, apply } = state;
   const editable = mayEdit(user, chosen);
 
   // The active raw materials for the line dialog, loaded for the author (a failure offers a retry).

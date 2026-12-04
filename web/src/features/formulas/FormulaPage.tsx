@@ -2,19 +2,23 @@ import { useEffect, useState } from "react";
 import { getFormula } from "@/api/formulas";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
-import { useRouteParams } from "@/components/blocks/navigation";
+import { useRouteParams, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Formula } from "@/domain/formula";
 import { can } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
+import { Batch } from "./Batch";
 import { Composition } from "./Composition";
 import { NOT_COMPLIANT, VERSION_STATE } from "./labels";
+import { formulaSearch } from "./search";
+import { useComposition } from "./useComposition";
+import { chosenVersion } from "./versions";
 
 // "Szczegóły receptury" (US-01, US-03, US-04): the formula's header, its composition ("Skład",
 // edited by the author of a draft, with the limit check) and its version history with each
-// version's product type, newest first. The mock sends marketing only
+// version's product type, newest first; "Partia" scales the chosen version to a batch (US-07). The mock sends marketing only
 // versions that were approved, and no composition (the marketing view is US-08).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
@@ -89,8 +93,13 @@ export function FormulaPage() {
     setLoad({ status: "loading" });
     setAttempt((n) => n + 1);
   };
-  if (load.status === "ready" && !load.formula) return <NotFound />;
+  // The composition of the chosen version, shared by "Skład" and "Partia" (US-07, FR-17).
+  const [search, setSearch] = useUrlState(formulaSearch);
   const formula = load.status === "ready" ? load.formula : null;
+  const chosen = formula ? chosenVersion(formula, search.version) : undefined;
+  const composition = useComposition(number, withWork ? (chosen?.version ?? null) : null);
+
+  if (load.status === "ready" && !load.formula) return <NotFound />;
   // Loading keeps the page's frame: the header with the number from the address and the sections,
   // so nothing jumps when the formula arrives (UX-STATE-03); a failure is one error with a retry
   // under the header (UX-STATE-04).
@@ -106,7 +115,20 @@ export function FormulaPage() {
         <PageSections>
           {withWork ? (
             <PageSection id="composition" title="Skład" description="Fazy, surowce i udziały w % w/w z sumą liczoną na bieżąco.">
-              {formula ? <Composition formula={formula} user={user} onFormulaChange={(changed) => setLoad({ status: "ready", formula: changed })} /> : <LoadingState rows={6} label="Wczytywanie składu" />}
+              {formula ? (
+                <Composition formula={formula} user={user} state={composition} onFormulaChange={(changed) => setLoad({ status: "ready", formula: changed })} />
+              ) : (
+                <LoadingState rows={6} label="Wczytywanie składu" />
+              )}
+            </PageSection>
+          ) : null}
+          {withWork ? (
+            <PageSection id="batch" title="Partia" description="Masy i koszt wybranej wersji dla wielkości partii; nic nie jest zapisywane.">
+              {formula ? (
+                <Batch load={composition.load} param={search.batch} onParamChange={(batch) => setSearch({ batch }, { replace: true })} />
+              ) : (
+                <LoadingState rows={4} label="Wczytywanie partii" />
+              )}
             </PageSection>
           ) : null}
           <PageSection id="versions" title="Wersje" description="Od najnowszej. Zatwierdzonej wersji nie można już zmienić; zmiana to nowa wersja.">
