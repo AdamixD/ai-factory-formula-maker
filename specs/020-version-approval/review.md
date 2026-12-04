@@ -79,3 +79,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-10 | P3 | ui | web/src/lib/approval-terms.ts:8 | web interface guidelines | A normal space before "%" lets the lapse hint wrap. | deferred: #27 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-04 – `84752a0`
+
+Escalated: Po rundzie 3 zgadzam się z góry na rundy wąskie: tylko delta, nowe P2/P3 → issue.
+
+Axes: spec, standards, ui
+
+Reviewers: sequential, claude-opus-5-5
+
+The delta turns the unstable page capture "list without the flag" (US-04, CI run 47309301572) into a capture of the formula table, rendered locally twice with identical images.
+
+No findings.
+
+Verdict: pass
