@@ -70,12 +70,12 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | data | docs/domain-model.md:34 | core ADR-0038 | The erDiagram line of the reserved formula number has its cardinalities reversed against its Relationships row (`RESERVED_FORMULA_NUMBER \|o--\|\| FORMULA`). | open |
-| R3-2 | P3 | standards | web/src/domain/draft.ts:47 | – | The medium date format repeats `createFormat("pl")`. | open |
-| R3-3 | P3 | standards | web/src/features/formulas/useApproval.tsx:212 | – | An identity fulfilment callback where `.catch(() => undefined)` would do. | open |
-| R3-4 | P3 | spec | web/src/mocks/handlers/drafts.test.ts:10 | III | Test comments (also Drafts.test.tsx:10, draft.test.ts:9) and plan.md:106 still cite FR-24 for the discard. | open |
-| R3-5 | P3 | ui | web/src/features/formulas/VersionsTable.tsx:146 | heuristic 6 | "Kopiuj recepturę" does not say that it copies the version shown, not a ticked one. | open |
-| R3-6 | P3 | ui | web/e2e/formula-drafts.spec.ts:108 | heuristic: baseline legibility | The copy captures use the form as region, which cuts the field borders and focus ring at its edge. | open |
-| R3-7 | P3 | ui | web/src/features/formulas/useApproval.tsx:219 | heuristic 2 | The toast for a formula discarded meanwhile repeats the variant's refusal as its description, which does not explain why the formula is gone. | open |
+| R3-1 | P2 | data | docs/domain-model.md:34 | core ADR-0038 | The erDiagram line of the reserved formula number has its cardinalities reversed against its Relationships row (`RESERVED_FORMULA_NUMBER \|o--\|\| FORMULA`). | deferred: #35 |
+| R3-2 | P3 | standards | web/src/domain/draft.ts:47 | – | The medium date format repeats `createFormat("pl")`. | deferred: #35 |
+| R3-3 | P3 | standards | web/src/features/formulas/useApproval.tsx:212 | – | An identity fulfilment callback where `.catch(() => undefined)` would do. | deferred: #35 |
+| R3-4 | P3 | spec | web/src/mocks/handlers/drafts.test.ts:10 | III | Test comments (also Drafts.test.tsx:10, draft.test.ts:9) and plan.md:106 still cite FR-24 for the discard. | deferred: #35 |
+| R3-5 | P3 | ui | web/src/features/formulas/VersionsTable.tsx:146 | heuristic 6 | "Kopiuj recepturę" does not say that it copies the version shown, not a ticked one. | deferred: #35 |
+| R3-6 | P3 | ui | web/e2e/formula-drafts.spec.ts:108 | heuristic: baseline legibility | The copy captures use the form as region, which cuts the field borders and focus ring at its edge. | deferred: #35 |
+| R3-7 | P3 | ui | web/src/features/formulas/useApproval.tsx:219 | heuristic 2 | The toast for a formula discarded meanwhile repeats the variant's refusal as its description, which does not explain why the formula is gone. | deferred: #35 |
 
 Verdict: pass with remarks
