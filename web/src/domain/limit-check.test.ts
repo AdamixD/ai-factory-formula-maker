@@ -9,7 +9,7 @@ import { checkLimits, complianceIssues, exceededByInci, severityOf } from "./lim
 let id = 0;
 const line = (inci: string, share: number | "q.s.", code = `S-${100 + id}`) => ({
   id: `l-${++id}`,
-  rawMaterial: { code, tradeName: code, inci, function: "", active: true, price: 1, priceDate: "2026-09-02" },
+  rawMaterial: { code, tradeName: code, inci, function: "", active: true },
   share: share === "q.s." ? null : share,
   qs: share === "q.s.",
 });

@@ -18,15 +18,19 @@ describe("RawMaterialsPage", () => {
     renderApp("/raw-materials", { as: "u-tomasz-wrobel" });
     const table = await loadedTable();
     await waitFor(() => expect(codes(table)).toHaveLength(17));
-    for (const header of ["Kod", "Nazwa handlowa / funkcja", "INCI", "Dostawca", "Cena PLN/kg", "Data ceny", "Stan"]) {
+    for (const header of ["Kod", "Nazwa handlowa / funkcja", "INCI", "Dostawca", "Stan"]) {
       expect(within(table).getByRole("columnheader", { name: new RegExp(header) })).toBeInTheDocument();
     }
+    // no price and no price date (FR-30, CR-002)
+    expect(within(table).queryByRole("columnheader", { name: /Cena|Data ceny/ })).not.toBeInTheDocument();
     const s003 = within(table).getByRole("link", { name: "S-003" }).closest("tr");
     expect(s003).toHaveTextContent("Glycerine Pharma");
     expect(s003).toHaveTextContent("humektant");
     expect(s003).toHaveTextContent("Glycerin");
     expect(s003).toHaveTextContent("Nordchem GmbH");
-    expect(s003).toHaveTextContent(/9,40\s*zł/);
+    expect(s003).not.toHaveTextContent(/zł/);
+    expect(screen.getByText(/^Katalog surowców handlowych ze składem INCI\./)).toBeInTheDocument();
+    expect(screen.queryByText(/ceną|cena|ceny|cenę|PLN/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Dodaj surowiec" })).not.toBeInTheDocument();
   });
 

@@ -150,7 +150,7 @@ export function FormulaPage() {
             </PageSection>
           ) : null}
           {withWork ? (
-            <PageSection id="batch" title="Partia" description="Masy i koszt wybranej wersji dla wielkości partii; nic nie jest zapisywane.">
+            <PageSection id="batch" title="Partia" description="Masy wybranej wersji dla wielkości partii; nic nie jest zapisywane.">
               {formula ? (
                 <Batch load={composition.load} param={search.batch} onParamChange={(batch) => setSearch({ batch }, { replace: true })} />
               ) : (

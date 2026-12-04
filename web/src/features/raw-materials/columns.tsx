@@ -1,4 +1,4 @@
-import { type DataColumn, dateColumn, numberColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
+import { type DataColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
 import { withCell } from "@/lib/table";
 import type { RawMaterialSummary } from "@/domain/raw-material";
@@ -13,8 +13,6 @@ export interface RawMaterialRow {
   inci: string;
   function: string;
   supplier: string;
-  price: number;
-  priceDate: string;
   state: RawMaterialState;
 }
 
@@ -25,8 +23,6 @@ export function rowOf(summary: RawMaterialSummary): RawMaterialRow {
     inci: summary.inci,
     function: summary.function,
     supplier: summary.supplier,
-    price: summary.price,
-    priceDate: summary.priceDate,
     state: summary.active ? "active" : "inactive",
   };
 }
@@ -37,7 +33,7 @@ export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
       {row.code}
     </Link>
   )),
-  // The function reads under the trade name, so the seven columns fit a 1280 px page.
+  // The function reads under the trade name, so a raw material's name and role read as one (US-02 grilling).
   withCell(textColumn<RawMaterialRow>("tradeName", "Nazwa handlowa / funkcja", { hideable: false }), (row) => (
     <span className="grid">
       <span className="font-medium">{row.tradeName}</span>
@@ -46,7 +42,5 @@ export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
   )),
   textColumn<RawMaterialRow>("inci", "INCI"),
   textColumn<RawMaterialRow>("supplier", "Dostawca"),
-  numberColumn<RawMaterialRow>("price", "Cena PLN/kg", { style: { currency: "PLN" } }),
-  dateColumn<RawMaterialRow>("priceDate", "Data ceny"),
   statusColumn<RawMaterialRow, RawMaterialState>("state", "Stan", { options: STATE }),
 ];

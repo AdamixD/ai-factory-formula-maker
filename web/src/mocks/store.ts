@@ -116,10 +116,11 @@ function ingredientsOfLines(catalogue: Catalogue, phases: readonly StoredPhase[]
   return [...found.values()];
 }
 
-/** The catalogue price of a line's raw material; a used raw material can never be deleted (US-02), so none missing. */
-function priceOf(rawMaterial: RawMaterial | undefined, code: string): { price: number; priceDate: string } {
+/** The raw material of a formula line; a used raw material can never be deleted (US-02), so none is missing. */
+function catalogued(code: string): RawMaterial {
+  const rawMaterial = store.rawMaterials.find((r) => r.code === code);
   if (!rawMaterial) throw new Error(`The raw material ${code} of a formula line is not in the catalogue`);
-  return { price: rawMaterial.price, priceDate: rawMaterial.priceDate };
+  return rawMaterial;
 }
 
 /** A stored composition as the API answers it: each line with its raw material as it is now. */
@@ -134,16 +135,15 @@ export function compositionOf(number: string, version: number): Composition | un
     phases: phases.map((phase) => ({
       ...phase,
       lines: phase.lines.map((line) => {
-        const rawMaterial = store.rawMaterials.find((r) => r.code === line.code);
+        const rawMaterial = catalogued(line.code);
         return {
           id: line.id,
           rawMaterial: {
             code: line.code,
-            tradeName: rawMaterial?.tradeName ?? line.code,
-            inci: rawMaterial?.composition[0]?.inci ?? "",
-            function: rawMaterial?.function ?? "",
-            active: rawMaterial?.active ?? false,
-            ...priceOf(rawMaterial, line.code),
+            tradeName: rawMaterial.tradeName,
+            inci: rawMaterial.composition[0]?.inci ?? "",
+            function: rawMaterial.function,
+            active: rawMaterial.active,
           },
           share: line.share,
           qs: line.qs,

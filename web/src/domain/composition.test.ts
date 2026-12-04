@@ -16,7 +16,7 @@ import {
 let next = 0;
 const line = (code: string, share: number | null, options: { qs?: boolean; inci?: string; active?: boolean } = {}): Line => ({
   id: `l-${++next}`,
-  rawMaterial: { code, tradeName: code, inci: options.inci ?? code, function: "f", active: options.active ?? true, price: 1, priceDate: "2026-09-02" },
+  rawMaterial: { code, tradeName: code, inci: options.inci ?? code, function: "f", active: options.active ?? true },
   share,
   qs: options.qs ?? false,
 });

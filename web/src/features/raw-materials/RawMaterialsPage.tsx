@@ -63,7 +63,7 @@ export function RawMaterialsPage() {
     <PageContainer>
       <PageHeader
         title="Surowce"
-        description="Katalog surowców handlowych z ceną i składem INCI. Bez wyboru w filtrze „Stan” lista pokazuje surowce aktywne."
+        description="Katalog surowców handlowych ze składem INCI. Bez wyboru w filtrze „Stan” lista pokazuje surowce aktywne."
         actions={
           canEdit ? (
             <ButtonLink to="/raw-materials/new">

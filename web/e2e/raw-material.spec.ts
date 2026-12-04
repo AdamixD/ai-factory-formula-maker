@@ -1,7 +1,7 @@
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 
-// US-02 US2 (FR-02, FR-04, BR-14, BR-22): a senior technologist maintains the raw materials.
+// US-02 US2 (FR-30, FR-04, BR-14, BR-22; no price since CR-002): a senior technologist maintains the raw materials.
 test.beforeEach(async ({ page }) => {
   await signedInAs(page, PEOPLE.senior);
 });
@@ -10,7 +10,6 @@ test("add a raw material: errors, then the next code", async ({ page }) => {
   await page.goto("/raw-materials");
   await page.getByRole("link", { name: "Dodaj surowiec" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dodaj surowiec" })).toBeVisible();
-  await page.getByLabel("Cena PLN/kg").fill("1,234");
   await page.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(page.getByText("Podaj nazwę handlową").first()).toBeVisible();
   await checkState(page, "form with errors");
@@ -18,7 +17,6 @@ test("add a raw material: errors, then the next code", async ({ page }) => {
   await page.getByLabel("Nazwa handlowa").fill("Alantoina Pharma");
   await page.getByLabel("Funkcja").fill("składnik łagodzący");
   await page.getByLabel("Dostawca").fill("BioActiva");
-  await page.getByLabel("Cena PLN/kg").fill("64,50");
   await page.getByRole("combobox", { name: "Składnik INCI" }).click();
   await page.getByRole("option", { name: "Allantoin" }).click();
   await page.getByRole("button", { name: "Dodaj surowiec" }).click();
@@ -45,13 +43,13 @@ test("a used raw material: deletion refused, ingredient shown as text, inactivat
   await page.getByRole("link", { name: "Edytuj" }).click();
   await expect(page.getByText(/jego składu nie można zmienić/)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Składnik INCI" })).toHaveCount(0);
-  await page.getByLabel("Cena PLN/kg").fill("32,40");
+  await page.getByLabel("Dostawca").fill("ChemPol");
   await checkState(page, "edit form");
   await page.getByRole("button", { name: "Zapisz zmiany" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "S-011 PHENOXETOL-P" })).toBeVisible();
-  await expect(page.getByText("32,40 zł / kg")).toBeVisible();
+  await expect(page.getByText("ChemPol", { exact: true })).toBeVisible();
   await expect(page.getByText(/Anna Kowal ·/)).toBeVisible();
-  await checkState(page, "price changed");
+  await checkState(page, "supplier changed");
 
   await page.getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("w 8 recepturach");

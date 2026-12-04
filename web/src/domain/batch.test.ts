@@ -3,8 +3,8 @@ import { compositionOf } from "@/mocks/store";
 import { batchOf, batchOfParam, batchParam, parseBatchSize } from "./batch";
 import type { Phase } from "./composition";
 
-// Batch scaling and cost (FR-17, FR-18; BR-17; specs/018-batch-scaling data-model.md). The sample
-// KN-07 v3 is SRC-06@v1 (total 99,980 %) with the catalogue's prices.
+// Batch scaling (FR-17; BR-17; specs/018-batch-scaling data-model.md). The sample KN-07 v3 is
+// SRC-06@v1 (total 99,980 %). The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
 
 const phasesOf = (number: string, version: number): Phase[] => {
   const composition = compositionOf(number, version);
@@ -81,25 +81,15 @@ describe("batchOf (FR-17, BR-17)", () => {
     expect(batch.total).toBe(50_000);
     const overflow: Phase[] = v2.map((p) => (p.letter === "B" ? { ...p, lines: p.lines.map((l) => (l.rawMaterial.code === "S-006" ? { ...l, share: 90 } : l)) } : p));
     const over = batchOf(overflow, 50_000);
-    expect(over.lines.find((l) => l.lineId === lineOf(v2, "S-001"))).toMatchObject({ mass: null, cost: null });
+    expect(over.lines.find((l) => l.lineId === lineOf(v2, "S-001"))).toMatchObject({ mass: null });
     expect(over.complete).toBe(false);
   });
 });
 
-describe("batchOf costs (FR-18)", () => {
-  const kn07 = phasesOf("KN-07", 3);
-  const batch = batchOf(kn07, 50_000);
-  const cost = (code: string) => batch.lines.find((l) => l.lineId === lineOf(kn07, code))?.cost;
-
-  it("costs each line from its rounded mass, half up to 0,01 zł", () => {
-    expect(cost("S-005")).toBe(2_150); // 10,0 g × 2 150,00 zł/kg = 21,50 zł
-    expect(cost("S-008")).toBe(263); // 125,0 g × 21,00 zł/kg = 2,625 zł → 2,63 zł
-    expect(cost("S-001")).toBe(18); // 3 611,5 g × 0,05 zł/kg = 0,180575 zł
-  });
-
-  it("sums the batch cost, the cost of 1 kg and the oldest price date", () => {
-    expect(batch.cost).toBe(7_639); // 76,39 zł
-    expect(batch.costPerKg).toBe(1_528); // 15,278 → 15,28 zł/kg
-    expect(batch.oldestPriceDate).toBe("2026-09-02");
+describe("batchOf without a cost (CR-002)", () => {
+  it("gives a line its mass only and the batch no cost", () => {
+    const batch = batchOf(phasesOf("KN-07", 3), 50_000);
+    for (const line of batch.lines) expect(Object.keys(line).sort()).toEqual(["lineId", "mass"]);
+    expect(Object.keys(batch).sort()).toEqual(["complete", "difference", "lines", "size", "total", "unit"]);
   });
 });

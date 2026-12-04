@@ -16,9 +16,9 @@ import { FieldMessage } from "./FieldMessage";
 import { phaseName, shareText } from "./labels";
 import type { CompositionLoad } from "./useComposition";
 
-// "Partia" of a formula's page (US-07; FR-17, FR-18; specs/018-batch-scaling research R5): the
-// chosen version scaled to a batch size kept in the address, with masses rounded per BR-17 and
-// costs from the catalogue's current prices. Nothing is saved and nothing is blocked.
+// "Partia" of a formula's page (US-07; FR-17; specs/018-batch-scaling research R5): the chosen
+// version scaled to a batch size kept in the address, with masses rounded per BR-17. Nothing is
+// saved and nothing is blocked. The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
 
 type Format = ReturnType<typeof useFormat>;
 
@@ -28,12 +28,6 @@ function massText(format: Format, mass: number, unit: BatchUnit): string {
     ? `${format.number(mass / 10, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`
     : `${format.number(mass / 10_000, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg`;
 }
-
-/** An amount in grosze: "21,50 zł". */
-const moneyText = (format: Format, grosze: number) => `${format.number(grosze / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
-
-/** An ISO date as the department writes a price date: "02.09.2026" (spec Clarifications). */
-const dayText = (iso: string) => iso.split("-").reverse().join(".");
 
 /** A difference with its sign: "−1,0 g", "+0,1 g", "0,0 g". */
 function differenceText(format: Format, difference: number, unit: BatchUnit): string {
@@ -112,7 +106,7 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
   return (
     <TableBody>
       <TableRow className="bg-muted/50 hover:bg-muted/50">
-        <TableHead scope="rowgroup" colSpan={5} className="font-medium text-foreground">
+        <TableHead scope="rowgroup" colSpan={3} className="font-medium text-foreground">
           {phaseName(phase)}
         </TableHead>
       </TableRow>
@@ -131,8 +125,6 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
               </span>
             </TableCell>
             <TableCell className="text-right tabular-nums">{scaled?.mass == null ? "–" : massText(format, scaled.mass, batch.unit)}</TableCell>
-            <TableCell className="text-right tabular-nums">{format.number(line.rawMaterial.price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-            <TableCell className="text-right tabular-nums">{scaled?.cost == null ? "–" : moneyText(format, scaled.cost)}</TableCell>
           </TableRow>
         );
       })}
@@ -149,8 +141,6 @@ function BatchTable({ composition, total, batch }: { composition: Composition; t
           <TableHead>Surowiec</TableHead>
           <TableHead className="text-right">% w/w</TableHead>
           <TableHead className="text-right">Masa</TableHead>
-          <TableHead className="text-right">Cena PLN/kg</TableHead>
-          <TableHead className="text-right">Koszt</TableHead>
         </TableRow>
       </TableHeader>
       {composition.phases.map((phase) => (
@@ -161,10 +151,6 @@ function BatchTable({ composition, total, batch }: { composition: Composition; t
           <TableHead scope="row">Suma mas</TableHead>
           <TableCell />
           <TableCell className="text-right font-medium tabular-nums">{massText(format, batch.total, batch.unit)}</TableCell>
-          <TableHead scope="row" className="text-right">
-            Koszt partii
-          </TableHead>
-          <TableCell className="text-right font-medium tabular-nums">{batch.complete ? moneyText(format, batch.cost) : `${moneyText(format, batch.cost)} (niepełny)`}</TableCell>
         </TableRow>
       </TableFooter>
     </Table>
@@ -181,10 +167,6 @@ function Summary({ batch }: { batch: BatchOf }) {
       <DefinitionRow term="Różnica">
         <span className="tabular-nums">{differenceText(format, batch.difference, batch.unit)}</span>
       </DefinitionRow>
-      <DefinitionRow term="Koszt 1 kg">
-        <span className="tabular-nums">{batch.complete ? `${moneyText(format, batch.costPerKg)}/kg` : "–"}</span>
-      </DefinitionRow>
-      <DefinitionRow term="Źródło cen">{batch.oldestPriceDate ? `Ceny z katalogu, najstarsza z dnia ${dayText(batch.oldestPriceDate)}` : "–"}</DefinitionRow>
     </dl>
   );
 }
@@ -212,7 +194,7 @@ export function Batch({ load, param, onParamChange }: { load: CompositionLoad; p
             <Alert variant="destructive">
               <CircleAlertIcon />
               <AlertTitle>Pozostałe składniki przekraczają 100 % o {shareText(format, fromThousandths(total.difference))} %</AlertTitle>
-              <AlertDescription>Woda q.s. nie ma masy, a koszt partii jest niepełny.</AlertDescription>
+              <AlertDescription>Woda q.s. nie ma masy, więc masy nie dają pełnej partii.</AlertDescription>
             </Alert>
           ) : total.status !== "within" ? (
             <Alert>

@@ -36,12 +36,6 @@ function Data({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
       <DefinitionRow term="Nazwa handlowa">{rawMaterial.tradeName}</DefinitionRow>
       <DefinitionRow term="Funkcja">{rawMaterial.function}</DefinitionRow>
       <DefinitionRow term="Dostawca">{rawMaterial.supplier}</DefinitionRow>
-      <DefinitionRow term="Cena">
-        <span className="tabular-nums">{format.currency(rawMaterial.price, "PLN")} / kg</span>
-      </DefinitionRow>
-      <DefinitionRow term="Data ceny">
-        <span className="tabular-nums">{format.date(rawMaterial.priceDate, "medium")}</span>
-      </DefinitionRow>
       <DefinitionRow term="Stan">
         <StatusBadge {...STATE[rawMaterial.active ? "active" : "inactive"]} />
       </DefinitionRow>
@@ -200,7 +194,7 @@ export function RawMaterialPage() {
         <ErrorState description="Nie udało się wczytać surowca." onRetry={retry} />
       ) : (
         <PageSections>
-          <PageSection id="data" title="Dane surowca" description="Cena w PLN za kilogram; data ceny zmienia się przy każdej zmianie ceny.">
+          <PageSection id="data" title="Dane surowca" description="Kod nadaje system przy dodaniu i nie zmienia się.">
             {rawMaterial ? <Data rawMaterial={rawMaterial} /> : <LoadingState rows={4} label="Wczytywanie surowca" />}
           </PageSection>
           <PageSection id="composition" title="Skład" description="Składnik ze Słownika INCI i jego udział w surowcu.">
