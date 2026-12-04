@@ -25,7 +25,7 @@
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
 | E2 | P2 acceptance of prototype v1 | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-33, FR-35 | E1 | planned | – | – |
-| E3 | P3 data model and contract 0.x | – | E2 | needs-clarification | – | where users and their roles come from (the company's user directory?); the formula-sheet payload agreed with report-service; decide-at: P3 |
+| E3 | P3 data model and contract 0.x | – | E2 | needs-clarification | – | where users and their roles come from (the company's user directory?); the formula-sheet payload agreed with report-service, including a raw material column (code and trade name) on the sheet (US-08 grilling); the "below 1 % in any order" rule for the marketing INCI list (US-08 grilling); decide-at: P3 |
 
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |

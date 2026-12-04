@@ -112,7 +112,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
 | BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials. | FR-28, FR-30 (CR-002), FR-20 |
 | BR-19 | A marketing viewer sees only approved versions, as INCI names in descending order of share, without shares or masses. | FR-31 (CR-002); SRC-01@v2 §6 |
-| BR-20 | A formula sheet is produced only for an approved version. | FR-19; SRC-02@v1 §8.1 |
+| BR-20 | A formula sheet is produced only for an approved version, in force or superseded; the sheet of a superseded version says which version replaced it and when. | FR-19; SRC-02@v1 §8.1; US-08 grilling (#37) |
 | BR-21 | An ingredient has at most one legal and one internal limit per product type. | FR-28; SRC-02@v1 §5.1 |
 | BR-22 | The composition of a raw material used in any formula line never changes; a changed composition is a new raw material. | FR-30, NFR-03; feature grilling US-02 2026-12-03 |
 | BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
