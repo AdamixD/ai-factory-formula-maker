@@ -46,7 +46,7 @@ description: "Tasks of 024 remove prices"
 ## Phase 5: Polish & Cross-Cutting
 
 - [X] T010 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in `web/`
-- [ ] T011 Run CI `Web` once and accept every changed and new page baseline from that run together; confirm with one more run
+- [X] T011 Run CI `Web` once and accept every changed and new page baseline from that run together; confirm with one more run
 - [ ] T012 Roadmap: T-01 `done` after the merge (next branch, `af-roadmap`)
 
 ## Dependencies & Execution Order
