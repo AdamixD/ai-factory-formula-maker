@@ -48,16 +48,34 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | web/src/mocks/handlers/drafts.ts:37 | spec Edge Cases | When the whole formula is discarded meanwhile, a take-over or discard answers 404, so the dialog shows the generic failure instead of "Wariant nie jest już szkicem." and the page stays on a formula that no longer exists. | open |
-| R2-2 | P2 | data | docs/GLOSSARY.md:47 | core ADR-0038 | "reserved formula number" and "discarded variant" leave out the kept record of the formula that the domain model and CR-004 rest on. | open |
-| R2-3 | P2 | data | docs/domain-model.md:59 | BR-26, FR-35 | No relationship records who discards a variant, who takes it over or who reserved a number. | open |
-| R2-4 | P3 | standards | web/src/features/formulas/useApproval.tsx:211 | – | `getFormula(number).catch(() => null)` drops a failed reload without saying so. | open |
-| R2-5 | P3 | standards | web/src/domain/draft.ts:47 | – | The medium date format repeats `createFormat("pl")`. | open |
-| R2-6 | P3 | data | docs/domain-model.md:59 | – | The relationship of the reserved formula number is missing from the erDiagram. | open |
-| R2-7 | P3 | data | docs/domain-model.md:72 | – | The Origin cell of the copy relationship holds a rule in prose instead of IDs. | open |
-| R2-8 | P3 | spec | specs/034-copy-take-over-discard/tasks.md:78 | I | T017 still says FR-24 is `implemented`. | open |
-| R2-9 | P3 | spec | web/src/features/formulas/useApproval.tsx:227 | III | Comments still cite the deprecated FR-24 for the discard (also web/src/api/formulas.ts:103). | open |
-| R2-10 | P3 | ui | web/src/features/formulas/VersionsTable.tsx:146 | heuristic 6 | "Kopiuj recepturę" does not say that it copies the version shown, not a ticked one. | open |
-| R2-11 | P3 | ui | web/e2e/formula-drafts.spec.ts:108 | heuristic: baseline legibility | The copy captures use the form as region, which cuts the field borders and focus ring at its edge. | open |
+| R2-1 | P1 | spec | web/src/mocks/handlers/drafts.ts:37 | spec Edge Cases | When the whole formula is discarded meanwhile, a take-over or discard answers 404, so the dialog shows the generic failure instead of "Wariant nie jest już szkicem." and the page stays on a formula that no longer exists. | fixed in `29af2d9` |
+| R2-2 | P2 | data | docs/GLOSSARY.md:47 | core ADR-0038 | "reserved formula number" and "discarded variant" leave out the kept record of the formula that the domain model and CR-004 rest on. | fixed in `29af2d9` |
+| R2-3 | P2 | data | docs/domain-model.md:59 | BR-26, FR-35 | No relationship records who discards a variant, who takes it over or who reserved a number. | fixed in `29af2d9` |
+| R2-4 | P3 | standards | web/src/features/formulas/useApproval.tsx:211 | – | `getFormula(number).catch(() => null)` drops a failed reload without saying so. | fixed in `29af2d9` |
+| R2-5 | P3 | standards | web/src/domain/draft.ts:47 | – | The medium date format repeats `createFormat("pl")`. | carried: R3-2 |
+| R2-6 | P3 | data | docs/domain-model.md:59 | – | The relationship of the reserved formula number is missing from the erDiagram. | fixed in `29af2d9` |
+| R2-7 | P3 | data | docs/domain-model.md:72 | – | The Origin cell of the copy relationship holds a rule in prose instead of IDs. | fixed in `29af2d9` |
+| R2-8 | P3 | spec | specs/034-copy-take-over-discard/tasks.md:78 | I | T017 still says FR-24 is `implemented`. | fixed in `29af2d9` |
+| R2-9 | P3 | spec | web/src/features/formulas/useApproval.tsx:227 | III | Comments still cite the deprecated FR-24 for the discard (also web/src/api/formulas.ts:103). | carried: R3-4 |
+| R2-10 | P3 | ui | web/src/features/formulas/VersionsTable.tsx:146 | heuristic 6 | "Kopiuj recepturę" does not say that it copies the version shown, not a ticked one. | carried: R3-5 |
+| R2-11 | P3 | ui | web/e2e/formula-drafts.spec.ts:108 | heuristic: baseline legibility | The copy captures use the form as region, which cuts the field borders and focus ring at its edge. | carried: R3-6 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-04 – `29af2d9`
+
+Axes: spec, standards, data, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | data | docs/domain-model.md:34 | core ADR-0038 | The erDiagram line of the reserved formula number has its cardinalities reversed against its Relationships row (`RESERVED_FORMULA_NUMBER \|o--\|\| FORMULA`). | open |
+| R3-2 | P3 | standards | web/src/domain/draft.ts:47 | – | The medium date format repeats `createFormat("pl")`. | open |
+| R3-3 | P3 | standards | web/src/features/formulas/useApproval.tsx:212 | – | An identity fulfilment callback where `.catch(() => undefined)` would do. | open |
+| R3-4 | P3 | spec | web/src/mocks/handlers/drafts.test.ts:10 | III | Test comments (also Drafts.test.tsx:10, draft.test.ts:9) and plan.md:106 still cite FR-24 for the discard. | open |
+| R3-5 | P3 | ui | web/src/features/formulas/VersionsTable.tsx:146 | heuristic 6 | "Kopiuj recepturę" does not say that it copies the version shown, not a ticked one. | open |
+| R3-6 | P3 | ui | web/e2e/formula-drafts.spec.ts:108 | heuristic: baseline legibility | The copy captures use the form as region, which cuts the field borders and focus ring at its edge. | open |
+| R3-7 | P3 | ui | web/src/features/formulas/useApproval.tsx:219 | heuristic 2 | The toast for a formula discarded meanwhile repeats the variant's refusal as its description, which does not explain why the formula is gone. | open |
+
+Verdict: pass with remarks
