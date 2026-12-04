@@ -10,8 +10,12 @@ export const PRODUCT_TYPES = ["leave-on", "rinse-off"] as const;
 export const ProductTypeSchema = z.enum(PRODUCT_TYPES);
 export type ProductType = z.infer<typeof ProductTypeSchema>;
 
-/** `not_selected`: a variant closed when another variant of its version was approved (BR-25; US-06). */
-export const VERSION_STATES = ["draft", "submitted", "approved", "superseded", "not_selected"] as const;
+/**
+ * `not_selected`: a variant closed when another variant of its version was approved (BR-25; US-06).
+ * `discarded`: a draft variant its author discarded; kept on record without composition (BR-26; US-09
+ * research R1).
+ */
+export const VERSION_STATES = ["draft", "submitted", "approved", "superseded", "not_selected", "discarded"] as const;
 export const VersionStateSchema = z.enum(VERSION_STATES);
 export type VersionState = z.infer<typeof VersionStateSchema>;
 
@@ -59,7 +63,7 @@ export const FormulaVersionSchema = z
     message: "An approved or superseded version has an approver and an approval date; others have neither",
   })
   .refine((v) => v.letter !== null || v.state === "approved" || v.state === "superseded", {
-    message: "A draft, submitted or not-selected version is a variant with a letter (US-06)",
+    message: "A draft, submitted, not-selected or discarded version is a variant with a letter (US-06)",
   });
 export type FormulaVersion = z.infer<typeof FormulaVersionSchema>;
 
@@ -99,6 +103,20 @@ export function findVersion<V extends Identified>(formula: { versions: readonly 
   return formula.versions.find((v) => versionKey(v) === key);
 }
 
+/** A discarded variant: on record in "Wersje", never shown, chosen or compared (BR-26; US-09 research R6). */
+export const isDiscarded = (v: Pick<FormulaVersion, "state">): boolean => v.state === "discarded";
+
+/** The versions that can be shown: every version but the discarded ones. */
+export function shownVersions<V extends Pick<FormulaVersion, "state">>(versions: readonly V[]): V[] {
+  return versions.filter((v) => !isDiscarded(v));
+}
+
+/** The version with a key that can be shown; undefined for an unknown or discarded one (US-09 research R6). */
+export function findShownVersion<V extends Identified & Pick<FormulaVersion, "state">>(formula: { versions: readonly V[] }, key: string): V | undefined {
+  const version = findVersion(formula, key);
+  return version && !isDiscarded(version) ? version : undefined;
+}
+
 export const FormulaSchema = z
   .object({
     number: FormulaNumberSchema,
@@ -121,6 +139,9 @@ export const FormulaSchema = z
   })
   .refine((f) => f.versions.filter((v) => v.state === "approved").length <= 1, {
     message: "A formula has at most one approved current version",
+  })
+  .refine((f) => f.versions.some((v) => v.state !== "discarded"), {
+    message: "A formula whose versions are all discarded is itself discarded (BR-26)",
   });
 export type Formula = z.infer<typeof FormulaSchema>;
 
@@ -188,7 +209,7 @@ export function summaryOf(formula: Formula, options: { withWork: boolean }): For
   return {
     number: formula.number,
     name: formula.name,
-    productType: (approved ?? allOpen[0] ?? formula.versions[0])!.productType,
+    productType: (approved ?? allOpen[0] ?? shownVersions(formula.versions)[0] ?? formula.versions[0])!.productType,
     current,
     inProgress,
     author: options.withWork ? authors || (approved?.author.name ?? null) : null,

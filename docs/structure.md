@@ -136,7 +136,8 @@ web/
 with search and filters in the URL, "Nowa receptura" for technologists), `/formulas/new` (create a
 formula), `/formulas/$number` ("Szczegóły receptury": "Skład" with the composition of the version
 whose key is in `?version=` (such as `v3A`), edited in dialogs by the author of a draft, and
-"Wersje", which chooses the version, ticks two rows for "Porównaj" and starts "Nowy wariant"),
+"Wersje", which chooses the version, ticks two rows for "Porównaj", starts "Nowy wariant" and copies
+the version shown with "Kopiuj recepturę"; "Zatwierdzanie" also takes over and discards a draft variant),
 `/formulas/$number/compare` ("Porównanie" of the two versions in `?left=` and `?right=`, not for
 marketing),
 `/raw-materials` (raw material catalogue: list with search and filters in the URL,

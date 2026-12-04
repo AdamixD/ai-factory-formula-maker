@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type ComparedSide, compareCompositions, type ComparisonRow } from "@/domain/comparison";
 import { type Composition, fromThousandths } from "@/domain/composition";
-import { findVersion, type Formula, versionName } from "@/domain/formula";
+import { findShownVersion, type Formula, versionName } from "@/domain/formula";
 import { phaseName, shareText } from "./labels";
 import { comparisonSearch, paramKey, versionParam } from "./search";
 
@@ -101,7 +101,7 @@ export function ComparisonPage() {
     let live = true;
     (async () => {
       const formula = await getFormula(number);
-      const known = (key: string) => Boolean(formula && key && findVersion(formula, key));
+      const known = (key: string) => Boolean(formula && key && findShownVersion(formula, key));
       const pair = known(leftKey) && known(rightKey) && leftKey !== rightKey;
       const [left, right] = pair ? await Promise.all([getComposition(number, leftKey), getComposition(number, rightKey)]) : [null, null];
       return { formula, left, right };
@@ -116,8 +116,8 @@ export function ComparisonPage() {
 
   const ready = load.status === "ready" ? load : null;
   const formula = ready?.formula ?? null;
-  const leftVersion = formula ? findVersion(formula, leftKey) : undefined;
-  const rightVersion = formula ? findVersion(formula, rightKey) : undefined;
+  const leftVersion = formula ? findShownVersion(formula, leftKey) : undefined;
+  const rightVersion = formula ? findShownVersion(formula, rightKey) : undefined;
   const leftName = leftVersion ? versionName(leftVersion) : leftKey;
   const rightName = rightVersion ? versionName(rightVersion) : rightKey;
   const comparison = useMemo(() => (ready?.left && ready.right ? compareCompositions(ready.left, ready.right) : null), [ready]);

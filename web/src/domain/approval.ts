@@ -52,6 +52,12 @@ export const ApprovalEventSchema = z.discriminatedUnion("type", [
   event("created", { from: z.string().min(1) }),
   event("not-selected", { selected: z.string().min(1) }),
   event("deviation-expired", { inci: z.string() }),
+  // US-09 (specs/034-copy-take-over-discard research R3): a take-over, a discard and the start of a copy.
+  /** `from`: the author before the take-over, who stays among the editors (BR-26). */
+  event("taken-over", { from: PersonRefSchema }),
+  event("discarded", {}),
+  /** The source of a copy: its formula's number and its name when it was copied ("v3 B"; FR-22). */
+  event("copied", { formula: z.string().min(1), version: z.string().min(1) }),
 ]);
 export type ApprovalEvent = z.infer<typeof ApprovalEventSchema>;
 export type ApprovalEventType = ApprovalEvent["type"];

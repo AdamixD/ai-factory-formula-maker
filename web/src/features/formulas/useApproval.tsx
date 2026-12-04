@@ -1,10 +1,11 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { refusalOf } from "@/api/client";
-import { approveVersion, decideDeviation, requestDeviation, returnVersion, submitVersion, withdrawVersion } from "@/api/formulas";
+import { approveVersion, decideDeviation, discardVersion, getFormula, requestDeviation, returnVersion, submitVersion, takeOverVersion, withdrawVersion } from "@/api/formulas";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { type ApprovalBlock, approvalBlocks, mayAuthor, mayDecideDeviation, mayReview, submissionRefusal } from "@/domain/approval";
 import { type Total, totalOf } from "@/domain/composition";
+import { discardsFormula, mayDiscard, mayTakeOver } from "@/domain/draft";
 import { type Formula, type FormulaVersion, versionKey, versionName } from "@/domain/formula";
 import { checkLimits, type IngredientCheck, inciKey } from "@/domain/limit-check";
 import type { User } from "@/domain/user";
@@ -19,7 +20,8 @@ import type { CompositionLoad } from "./useComposition";
 // The approval of the version the page shows (US-05; FR-12…FR-15, FR-29): what blocks it, who may
 // act, and the actions with their dialogs. The section "Zatwierdzanie" and the limit table of
 // "Skład" use the same actions. A refusal of an action started in the section shows there; one of
-// an action in a dialog shows in the dialog, which stays open (UX-ACT-03).
+// an action in a dialog shows in the dialog, which stays open (UX-ACT-03). Taking over and
+// discarding a draft variant join them (US-09; FR-23, FR-35; specs/034-copy-take-over-discard R7).
 
 export interface DeviationActions {
   request?: (check: IngredientCheck) => void;
@@ -37,8 +39,10 @@ export interface Approval {
   total: Total | null;
   blocks: ApprovalBlock[];
   refusal: string | null;
-  may: { author: boolean; review: boolean; decide: boolean };
+  may: { author: boolean; review: boolean; decide: boolean; takeOver: boolean; discard: boolean };
   submit: () => void;
+  takeOver: () => void;
+  discard: () => void;
   withdraw: () => void;
   approve: () => void;
   giveBack: () => void;
@@ -60,11 +64,17 @@ interface Options {
   onFormulaChange: (formula: Formula) => void;
   /** Reloads the composition: an approval records the applied limits (BR-16). */
   reloadComposition: () => void;
+  /** A variant was discarded: the formula as it is now, or null when the formula was discarded with it (FR-35). */
+  onDiscarded: (formula: Formula | null) => void;
 }
 
-type Confirm = { kind: "withdraw" } | { kind: "accept"; inci: string; total: number | undefined };
+type Confirm =
+  | { kind: "withdraw" }
+  | { kind: "accept"; inci: string; total: number | undefined }
+  | { kind: "take-over" }
+  | { kind: "discard"; formula: boolean };
 
-export function useApproval({ formula, version, user, load, onFormulaChange, reloadComposition }: Options): Approval {
+export function useApproval({ formula, version, user, load, onFormulaChange, reloadComposition, onDiscarded }: Options): Approval {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [comment, setComment] = useState<CommentRequest | null>(null);
   const [approval, setApproval] = useState<ApproveRequest | null>(null);
@@ -77,7 +87,13 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
   const checks = useMemo(() => (composition ? checkLimits(composition.phases, composition.ingredients, productType) : []), [composition, productType]);
   const total = useMemo(() => (composition ? totalOf(composition) : null), [composition]);
   const blocks = useMemo(() => (version ? approvalBlocks(checks, version.deviations) : []), [checks, version]);
-  const may = { author: mayAuthor(user, version), review: mayReview(user, version), decide: mayDecideDeviation(user, version) };
+  const may = {
+    author: mayAuthor(user, version),
+    review: mayReview(user, version),
+    decide: mayDecideDeviation(user, version),
+    takeOver: mayTakeOver(user, version),
+    discard: mayDiscard(user, version),
+  };
 
   const number = formula.number;
   // The version's key in requests ("3A") and its name in texts ("v3 A"; US-06 research R1, R3).
@@ -185,6 +201,83 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
       : undefined,
   };
 
+  /**
+   * A refused take-over or discard: someone changed the variant meanwhile, so the page reloads the
+   * formula under the dialog, which tells the reason (spec Edge Cases).
+   */
+  async function refusedOnStalePage(error: unknown): Promise<never> {
+    const message = refusalOf(error)?.message ?? FAILED;
+    setConfirmRefusal(message);
+    // Best effort: when the reload fails too, the dialog still tells the refusal and the page keeps what it shows.
+    const current = await getFormula(number).then(
+      (formula) => formula,
+      () => undefined,
+    );
+    if (current) onFormulaChange(current);
+    if (current === null) {
+      // The formula was discarded meanwhile: the page leaves for the list and says why.
+      toast.add({ title: `Receptura ${number} została odrzucona`, description: message, type: "warning" });
+      onDiscarded(null);
+    }
+    throw new Error(message, { cause: error });
+  }
+
+  /** Takes over the variant whose author the page shows (FR-23). */
+  async function takeOverConfirmed(shown: FormulaVersion) {
+    setConfirmRefusal(null);
+    try {
+      onFormulaChange(await takeOverVersion(number, n, state, shown.author.id));
+      toast.add({ title: `Przejęto wariant ${name}`, type: "success" });
+    } catch (error) {
+      await refusedOnStalePage(error);
+    }
+  }
+
+  /** The discard of the confirm dialog: the formula goes back to the page, or the page leaves for the list (FR-35, CR-004). */
+  async function discardConfirmed(shown: FormulaVersion) {
+    setConfirmRefusal(null);
+    try {
+      const changed = await discardVersion(number, n, state, shown.author.id);
+      toast.add({ title: changed ? `Odrzucono wariant ${name}` : `Odrzucono recepturę ${number}`, type: "success" });
+      onDiscarded(changed);
+    } catch (error) {
+      await refusedOnStalePage(error);
+    }
+  }
+
+  const confirmText = (open: Confirm | null): { title: string; description: string; label: string; destructive?: boolean } => {
+    switch (open?.kind) {
+      case "accept":
+        return {
+          title: `Przyjąć odstępstwo: ${open.inci}?`,
+          description: `Odstępstwo obejmie obecną sumę składnika${open.total === undefined ? "" : ` (${percentOfThousandths(open.total)})`} i tylko tę wersję; wygaśnie, gdy suma wzrośnie.`,
+          label: "Przyjmij odstępstwo",
+        };
+      case "take-over":
+        return {
+          title: `Przejąć wariant ${name}?`,
+          description: `Wariant przejdzie na Ciebie: możesz zmieniać jego skład, przesłać go lub odrzucić. Dotychczasowy autor (${version?.author.name ?? ""}) zostaje wśród osób, które go edytowały, więc nie zatwierdzi go.`,
+          label: "Przejmij wariant",
+        };
+      case "discard":
+        return {
+          title: `Odrzucić ${name}?`,
+          description: open.formula
+            ? `Tej operacji nie można cofnąć. Skład wariantu i prośby o odstępstwo zostaną usunięte. Receptura ${number} zniknie z listy, bo nie ma innej wersji. Numeru ${number} nie będzie można użyć ponownie.`
+            : "Tej operacji nie można cofnąć. Skład wariantu i prośby o odstępstwo zostaną usunięte; w tabeli „Wersje” zostanie ślad, kto i kiedy go odrzucił. Pozostałe warianty i wersja obowiązująca się nie zmienią.",
+          label: "Odrzuć wariant",
+          destructive: true,
+        };
+      default:
+        return {
+          title: `Wycofać ${name} do szkicu?`,
+          description: "Wersja wróci do szkicu i znów będzie można zmieniać skład. Aby ją zatwierdzić, trzeba ją przesłać ponownie.",
+          label: "Wycofaj do szkicu",
+        };
+    }
+  };
+  const shown = confirmText(confirm);
+
   const dialogs = (
     <>
       <CommentDialog request={comment} onClose={() => setComment(null)} />
@@ -192,20 +285,23 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => (open ? undefined : setConfirm(null))}
-        title={confirm?.kind === "accept" ? `Przyjąć odstępstwo: ${confirm.inci}?` : `Wycofać ${name} do szkicu?`}
-        description={
-          confirmRefusal
-            ? `Nie można: ${confirmRefusal}`
-            : confirm?.kind === "accept"
-            ? `Odstępstwo obejmie obecną sumę składnika${confirm.total === undefined ? "" : ` (${percentOfThousandths(confirm.total)})`} i tylko tę wersję; wygaśnie, gdy suma wzrośnie.`
-            : "Wersja wróci do szkicu i znów będzie można zmieniać skład. Aby ją zatwierdzić, trzeba ją przesłać ponownie."
-        }
-        confirmLabel={confirm?.kind === "accept" ? "Przyjmij odstępstwo" : "Wycofaj do szkicu"}
-        onConfirm={() =>
-          confirm?.kind === "accept"
-            ? confirmed(() => decideDeviation(number, n, state, confirm.inci, true), `Przyjęto odstępstwo: ${confirm.inci}`)
-            : confirmed(() => withdrawVersion(number, n, state), `Wycofano ${name} do szkicu`)
-        }
+        title={shown.title}
+        description={confirmRefusal ? `Nie można: ${confirmRefusal}` : shown.description}
+        confirmLabel={shown.label}
+        destructive={shown.destructive}
+        onConfirm={() => {
+          switch (confirm?.kind) {
+            case "accept":
+              return confirmed(() => decideDeviation(number, n, state, confirm.inci, true), `Przyjęto odstępstwo: ${confirm.inci}`);
+            // Both are offered only for a version the page shows (may.takeOver, may.discard).
+            case "take-over":
+              return version ? takeOverConfirmed(version) : undefined;
+            case "discard":
+              return version ? discardConfirmed(version) : undefined;
+            default:
+              return confirmed(() => withdrawVersion(number, n, state), `Wycofano ${name} do szkicu`);
+          }
+        }}
       />
     </>
   );
@@ -221,6 +317,8 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
     may,
     submit,
     withdraw: () => openConfirm({ kind: "withdraw" }),
+    takeOver: () => openConfirm({ kind: "take-over" }),
+    discard: () => openConfirm({ kind: "discard", formula: version ? discardsFormula(formula, version) : false }),
     approve,
     giveBack,
     deviation,

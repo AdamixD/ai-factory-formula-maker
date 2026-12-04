@@ -1,10 +1,11 @@
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
-import { withLapses } from "@/domain/approval";
+import { type ApprovalEvent, withLapses } from "@/domain/approval";
 import { today } from "@/domain/change";
 import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
-import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, versionKey, visibleVersions } from "@/domain/formula";
+import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, type ProductType, ProductTypeSchema, summaryOf, versionKey, visibleVersions } from "@/domain/formula";
+import { reservedRefusal } from "@/domain/draft";
 import { nextVariant, variantSources } from "@/domain/variant";
 import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
@@ -23,6 +24,44 @@ const ProductTypeInputSchema = z.object({ productType: ProductTypeSchema });
 const VariantInputSchema = z.object({ from: z.string().min(1) });
 
 const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
+
+/**
+ * A new formula with its first draft v1 A of `author`, created today: by "Nowa receptura" (FR-06)
+ * or as a copy (FR-22, with its `copied` event in `history`; US-09).
+ */
+export function newFormula(input: { number: string; name: string; productType: ProductType }, author: PersonRef, history: ApprovalEvent[] = []): Formula {
+  const date = today();
+  return {
+    number: input.number,
+    name: input.name,
+    versions: [
+      {
+        version: 1,
+        letter: "A",
+        state: "draft",
+        productType: input.productType,
+        author: { id: author.id, name: author.name },
+        createdAt: date,
+        changedAt: date,
+        approver: null,
+        approvedAt: null,
+        deviationAccepted: false,
+        notCompliant: false,
+        editors: [{ id: author.id, name: author.name }],
+        deviations: [],
+        history,
+        acknowledgements: [],
+      },
+    ],
+  };
+}
+
+/** Why a number cannot be given to a new formula or a copy: in use, or reserved by a discarded formula (BR-12); null when free. */
+export function numberRefusal(number: string): string | null {
+  if (findFormula(number)) return `Receptura ${number} już istnieje. Podaj inny numer.`;
+  const reservation = store.reservedNumbers.get(number);
+  return reservation ? reservedRefusal(number, reservation) : null;
+}
 
 interface Draft {
   formula: Formula;
@@ -108,31 +147,9 @@ export const formulaHandlers = [
     if (user instanceof Response) return user;
     const input = await parse(request, FormulaInputSchema);
     if (input instanceof Response) return input;
-    if (findFormula(input.number)) return refused(`Receptura ${input.number} już istnieje. Podaj inny numer.`, "number");
-    const date = today();
-    const formula: Formula = {
-      number: input.number,
-      name: input.name,
-      versions: [
-        {
-          version: 1,
-          letter: "A",
-          state: "draft",
-          productType: input.productType,
-          author: { id: user.id, name: user.name },
-          createdAt: date,
-          changedAt: date,
-          approver: null,
-          approvedAt: null,
-          deviationAccepted: false,
-          notCompliant: false,
-          editors: [{ id: user.id, name: user.name }],
-          deviations: [],
-          history: [],
-          acknowledgements: [],
-        },
-      ],
-    };
+    const taken = numberRefusal(input.number);
+    if (taken) return refused(taken, "number");
+    const formula = newFormula(input, user);
     store.formulas = [...store.formulas, formula];
     store.compositions.set(
       keyOf(formula.number, "1A"),

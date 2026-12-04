@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { inactiveRawMaterials, type LineInput, nextLetter, type Phase, shareOf, totalOf } from "@/domain/composition";
-import { type Formula, type FormulaVersion, type ProductType as Type, versionKey, versionName } from "@/domain/formula";
+import { type Formula, type FormulaVersion, type ProductType as Type, shownVersions, versionKey, versionName } from "@/domain/formula";
 import { checkLimits, complianceIssues, exceededByInci, flaggedInci } from "@/domain/limit-check";
 import { can, type User } from "@/domain/user";
 import { ComplianceAlert } from "./ComplianceAlert";
@@ -183,7 +183,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
       <Field className="max-w-sm">
         <FieldLabel htmlFor={`${id}-version`}>Wersja</FieldLabel>
         <Select
-          items={formula.versions.map((v) => ({ value: versionKey(v), label: versionLabel(v) }))}
+          items={shownVersions(formula.versions).map((v) => ({ value: versionKey(v), label: versionLabel(v) }))}
           value={chosenKey}
           onValueChange={(value) => {
             setRefusal(null);
@@ -194,7 +194,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {formula.versions.map((v) => (
+            {shownVersions(formula.versions).map((v) => (
               <SelectItem key={versionKey(v)} value={versionKey(v)}>
                 {versionLabel(v)}
               </SelectItem>

@@ -134,9 +134,24 @@ export function Approval({ approval, user }: { approval: ApprovalState; user: Us
           <AlertDescription>{refusal}</AlertDescription>
         </Alert>
       ) : null}
-      {may.author && version.state === "draft" && !failed ? (
+      {(may.author && version.state === "draft" && !failed) || may.discard ? (
+        <div className="flex flex-wrap gap-2">
+          {may.author && version.state === "draft" && !failed ? <Button onClick={approval.submit}>Prześlij do zatwierdzenia</Button> : null}
+          {/* The author discards their own draft variant (US-09, FR-35). */}
+          {/* Destructive: it deletes the composition and may discard the formula (UX-ACT-02). */}
+          {may.discard ? (
+            <Button variant="destructive" onClick={approval.discard}>
+              Odrzuć wariant
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {/* Another technologist takes over a draft variant (US-09, FR-23). */}
+      {may.takeOver ? (
         <div>
-          <Button onClick={approval.submit}>Prześlij do zatwierdzenia</Button>
+          <Button variant="outline" onClick={approval.takeOver}>
+            Przejmij wariant
+          </Button>
         </div>
       ) : null}
       {may.author && version.state === "submitted" ? (

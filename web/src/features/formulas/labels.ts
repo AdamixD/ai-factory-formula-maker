@@ -10,6 +10,8 @@ export const VERSION_STATE: StatusOptions<VersionState> = {
   superseded: { label: "Zastąpiona", tone: "neutral" },
   // A variant (masculine "wariant") closed when another variant was approved (US-06, Clarification 1).
   not_selected: { label: "Niewybrany", tone: "neutral" },
+  // A draft variant its author discarded (US-09, BR-26): kept on record without composition.
+  discarded: { label: "Odrzucony", tone: "neutral" },
 };
 
 /** The version in force, for its filter. */
@@ -82,6 +84,9 @@ export const EVENT_LABEL: Record<ApprovalEventType, string> = {
   created: "Utworzony",
   "not-selected": "Wariant niewybrany",
   "deviation-expired": "Prośba o odstępstwo wygasła",
+  "taken-over": "Przejęty",
+  discarded: "Odrzucony",
+  copied: "Skopiowana",
 };
 
 /** "2 warianty", "5 wariantów": the Polish plural of "wariant" (NFR-01). */
@@ -102,8 +107,12 @@ export function selectedName(key: string): string {
   return `${versionName(approved)}${note ? ` (${note})` : ""}`;
 }
 
-/** "v2", "v1 A": the version a variant was started from (its `created` event; US-06), named as it is now. */
+/**
+ * "v2", "v1 A": the version a variant was started from (its `created` event; US-06), named as it is
+ * now; "v3 C (odrzucony)" when it was discarded since (US-09 spec FR-005).
+ */
 export function sourceName(key: string, formula: { versions: readonly Pick<FormulaVersion, "version" | "letter" | "state">[] }): string {
   const source = findVersion(formula, key);
-  return source ? versionName(source) : key;
+  if (!source) return key;
+  return source.state === "discarded" ? `${versionName(source)} (odrzucony)` : versionName(source);
 }
