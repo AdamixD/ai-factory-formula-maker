@@ -110,7 +110,8 @@ test("US3: the flag disappears when regulatory raises the limit back", async ({ 
   await openFromSidebar(page, "Receptury");
   const bl05 = page.getByRole("table", { name: "Receptury" }).getByRole("row").filter({ hasText: "BL-05" });
   await expect(bl05).not.toContainText("Niezgodna z aktualnym limitem");
-  await checkState(page, "list without the flag");
+  // The table, not the page: the page capture after moving through the sidebar differed between CI runs (#20 review).
+  await checkState(page, "list without the flag", { region: page.getByRole("table", { name: "Receptury" }) });
   await bl05.getByRole("link", { name: "BL-05" }).click();
   await expect(row(page, "Xanthan Gum")).toContainText("W limicie");
   await expect(page.getByRole("alert")).toHaveCount(0);
