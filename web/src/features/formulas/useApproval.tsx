@@ -5,13 +5,15 @@ import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { type ApprovalBlock, approvalBlocks, mayAuthor, mayDecideDeviation, mayReview, submissionRefusal } from "@/domain/approval";
 import { type Total, totalOf } from "@/domain/composition";
-import type { Formula, FormulaVersion } from "@/domain/formula";
+import { type Formula, type FormulaVersion, versionKey, versionName } from "@/domain/formula";
 import { checkLimits, type IngredientCheck, inciKey } from "@/domain/limit-check";
 import type { User } from "@/domain/user";
+import { closedByApproval } from "@/domain/variant";
 import { blockText, percentOfThousandths, submissionRefusalText } from "@/lib/approval-terms";
 import { MISSING } from "@/lib/limit-terms";
 import { ApproveDialog, type ApproveRequest } from "./ApproveDialog";
 import { CommentDialog, type CommentRequest } from "./CommentDialog";
+import { VARIANT_STATE } from "./labels";
 import type { CompositionLoad } from "./useComposition";
 
 // The approval of the version the page shows (US-05; FR-12…FR-15, FR-29): what blocks it, who may
@@ -78,7 +80,9 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
   const may = { author: mayAuthor(user, version), review: mayReview(user, version), decide: mayDecideDeviation(user, version) };
 
   const number = formula.number;
-  const n = version?.version ?? 1;
+  // The version's key in requests ("3A") and its name in texts ("v3 A"; US-06 research R1, R3).
+  const n = version ? versionKey(version) : "1A";
+  const name = version ? versionName(version) : "";
   const state = version?.state ?? "draft";
 
   /** Runs an action; resolves null when it was done, otherwise the message to show. */
@@ -118,7 +122,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
   const submit = () => {
     const refused = total ? submissionRefusal(total) : null;
     if (refused) setRefusal(submissionRefusalText(refused.total));
-    else void inSection(() => submitVersion(number, n, state), `Przesłano v${n} do zatwierdzenia`);
+    else void inSection(() => submitVersion(number, n, state), `Przesłano ${name} do zatwierdzenia`);
   };
 
   const approve = () => {
@@ -129,21 +133,22 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
       return;
     }
     setApproval({
-      version: n,
+      version: name,
+      closes: version ? closedByApproval(formula, version).map((v) => `${versionName(v)} (${VARIANT_STATE[v.state]})`) : [],
       warnings: checks.filter((c) => c.warning).map((c) => ({ inci: c.inci, text: warningText(c) })),
-      onApprove: (acknowledged) => run(() => approveVersion(number, n, state, acknowledged), `Zatwierdzono v${n}`, reloadComposition),
+      onApprove: (acknowledged) => run(() => approveVersion(number, n, state, acknowledged), `Zatwierdzono ${name}`, reloadComposition),
     });
   };
 
   const giveBack = () => {
     setRefusal(null);
     setComment({
-      title: `Zwrócić v${n} do poprawy?`,
+      title: `Zwrócić ${name} do poprawy?`,
       description: "Wersja wróci do autora jako szkic. Autor zobaczy komentarz nad składem, aż prześle wersję ponownie.",
       label: "Komentarz dla autora",
       hint: "Co trzeba poprawić. Najwyżej 500 znaków.",
       submitLabel: "Zwróć do poprawy",
-      onSave: (text) => run(() => returnVersion(number, n, state, text), `Zwrócono v${n} do poprawy`),
+      onSave: (text) => run(() => returnVersion(number, n, state, text), `Zwrócono ${name} do poprawy`),
     });
   };
 
@@ -186,7 +191,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => (open ? undefined : setConfirm(null))}
-        title={confirm?.kind === "accept" ? `Przyjąć odstępstwo: ${confirm.inci}?` : `Wycofać v${n} do szkicu?`}
+        title={confirm?.kind === "accept" ? `Przyjąć odstępstwo: ${confirm.inci}?` : `Wycofać ${name} do szkicu?`}
         description={
           confirmRefusal
             ? `Nie można: ${confirmRefusal}`
@@ -198,7 +203,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
         onConfirm={() =>
           confirm?.kind === "accept"
             ? confirmed(() => decideDeviation(number, n, state, confirm.inci, true), `Przyjęto odstępstwo: ${confirm.inci}`)
-            : confirmed(() => withdrawVersion(number, n, state), `Wycofano v${n} do szkicu`)
+            : confirmed(() => withdrawVersion(number, n, state), `Wycofano ${name} do szkicu`)
         }
       />
     </>

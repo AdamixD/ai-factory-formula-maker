@@ -1,18 +1,20 @@
-import { CircleAlertIcon, MessageSquareWarningIcon } from "lucide-react";
+import { CircleAlertIcon, InfoIcon, MessageSquareWarningIcon } from "lucide-react";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
 import { LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { isEditor, pendingDeviations, returnComment, submissionRefusal } from "@/domain/approval";
+import { variantNote, versionName } from "@/domain/formula";
 import { can, type User } from "@/domain/user";
 import { blockText, FOUR_EYES, FOUR_EYES_DEVIATION, percentOfThousandths, submissionRefusalText, warningsText } from "@/lib/approval-terms";
-import { DEVIATION_STATE, VERSION_STATE } from "./labels";
+import { DEVIATION_STATE, selectedName, VERSION_STATE } from "./labels";
 import type { Approval as ApprovalState } from "./useApproval";
 
 // The section "Zatwierdzanie" above "Skład" (US-05; spec FR-001; Clarifications 1, 4, 6): the
 // chosen version's state, the last return comment of a draft, what still blocks its approval, the
 // deviation requests waiting for the head of R&D and the actions the signed-in person may take.
+// A variant not selected names the variant approved instead (US-06, Clarification 5).
 // The version's main action is the only primary button; deviation decisions are secondary
 // (UX-ACT-01).
 
@@ -31,14 +33,19 @@ export function Approval({ approval, user }: { approval: ApprovalState; user: Us
   const totalRefusal = total && version.state === "draft" ? submissionRefusal(total) : null;
 
   // The badge carries the state; the sentence the version, the person and the date.
+  const name = versionName(version);
+  const note = variantNote(version);
+  const closure = version.state === "not_selected" ? [...version.history].reverse().find((e) => e.type === "not-selected") : undefined;
   const summary =
     version.state === "draft"
-      ? `v${version.version} · autor: ${version.author.name}`
+      ? `${name} · autor: ${version.author.name}`
       : version.state === "submitted"
-        ? `v${version.version} · ${version.author.name}${submitted ? ` · ${format.date(submitted.at, "medium")}` : ""} · czeka na decyzję recenzenta`
+        ? `${name} · ${version.author.name}${submitted ? ` · ${format.date(submitted.at, "medium")}` : ""} · czeka na decyzję recenzenta`
         : version.state === "approved"
-          ? `v${version.version} · zatwierdzenie: ${version.approver?.name ?? "–"}${version.approvedAt ? ` · ${format.date(version.approvedAt, "medium")}` : ""} · tylko do odczytu`
-          : `v${version.version} · obowiązuje nowsza zatwierdzona wersja · tylko do odczytu`;
+          ? `${name}${note ? ` (${note})` : ""} · zatwierdzenie: ${version.approver?.name ?? "–"}${version.approvedAt ? ` · ${format.date(version.approvedAt, "medium")}` : ""} · tylko do odczytu`
+          : version.state === "not_selected"
+            ? `${name} · autor: ${version.author.name} · tylko do odczytu`
+            : `${name}${note ? ` (${note})` : ""} · obowiązuje nowsza zatwierdzona wersja · tylko do odczytu`;
 
   const needs = [
     ...(totalRefusal ? [submissionRefusalText(totalRefusal.total)] : []),
@@ -52,6 +59,16 @@ export function Approval({ approval, user }: { approval: ApprovalState; user: Us
         <StatusBadge {...VERSION_STATE[version.state]} />
         <span>{summary}</span>
       </p>
+      {closure?.type === "not-selected" ? (
+        // The author of a variant not selected learns which variant was approved and by whom (Clarification 5).
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>Wariant niewybrany</AlertTitle>
+          <AlertDescription>
+            Zatwierdzono {selectedName(closure.selected)}: {closure.by.name}, {format.date(closure.at, "medium")}. Ten wariant zostaje w historii tylko do odczytu.
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {returned ? (
         <Alert>
           <MessageSquareWarningIcon />

@@ -35,7 +35,7 @@ export type Deviation = z.infer<typeof DeviationSchema>;
 const event = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) =>
   z.object({ type: z.literal(type), by: PersonRefSchema, at: DateSchema, ...shape });
 
-/** One step of a version's approval, kept for the audit trail (NFR-02). */
+/** One step of a version's approval or of its life as a variant, kept for the audit trail (NFR-02). */
 export const ApprovalEventSchema = z.discriminatedUnion("type", [
   event("submitted", {}),
   event("withdrawn", {}),
@@ -44,6 +44,11 @@ export const ApprovalEventSchema = z.discriminatedUnion("type", [
   event("deviation-accepted", { inci: z.string(), total: z.number().int() }),
   event("deviation-rejected", { inci: z.string(), comment: z.string().min(1) }),
   event("approved", { acknowledged: z.array(z.string()) }),
+  // US-06 (specs/029-parallel-variants research R3): a variant's start, its closure when another
+  // variant of its version is approved, and the lapse of its pending deviation requests then.
+  event("created", { from: z.string().min(1) }),
+  event("not-selected", { selected: z.string().min(1) }),
+  event("deviation-expired", { inci: z.string() }),
 ]);
 export type ApprovalEvent = z.infer<typeof ApprovalEventSchema>;
 export type ApprovalEventType = ApprovalEvent["type"];

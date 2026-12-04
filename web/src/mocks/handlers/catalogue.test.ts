@@ -31,8 +31,8 @@ describe("raw materials mock", () => {
 
   it("tells where a raw material is used", async () => {
     await signIn("u-tomasz-wrobel");
-    expect((await getRawMaterial("S-003"))?.usedIn).toEqual([{ number: "BL-05", name: "Balsam do ciała", versions: [1] }]);
-    expect((await getRawMaterial("S-011"))?.usedIn.find((u) => u.number === "KN-07")?.versions).toEqual([3, 2, 1]);
+    expect((await getRawMaterial("S-003"))?.usedIn).toEqual([{ number: "BL-05", name: "Balsam do ciała", versions: ["v1"] }]);
+    expect((await getRawMaterial("S-011"))?.usedIn.find((u) => u.number === "KN-07")?.versions).toEqual(["v3 A", "v3 B", "v2", "v1"]);
     expect(await getRawMaterial("S-999")).toBeNull();
   });
 

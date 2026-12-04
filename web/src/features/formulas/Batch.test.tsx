@@ -8,7 +8,7 @@ import { renderApp } from "@/test/render";
 // "Partia" of a formula's page (US-07; FR-17; specs/018-batch-scaling spec US-1); no cost since
 // CR-002 (specs/024-remove-prices).
 
-const table = (version = "KN-07 v3") => screen.findByRole("table", { name: `Partia receptury ${version}` });
+const table = (version = "KN-07 v3 A") => screen.findByRole("table", { name: `Partia receptury ${version}` });
 const rowOf = (t: HTMLElement, text: string) => within(t).getAllByRole("row").find((row) => row.textContent?.includes(text));
 const section = () => screen.getByRole("region", { name: "Partia" });
 
@@ -92,12 +92,12 @@ describe("masses (US-1)", () => {
 
   it("shows no mass for a q.s. water line when the others exceed 100 % (AC US1/5, US2/4)", async () => {
     await signIn("u-kamil-duda");
-    const composition = await getComposition("TN-03", 1);
+    const composition = await getComposition("TN-03", "1A");
     const glycerin = composition.phases.flatMap((p) => p.lines).find((l) => l.rawMaterial.code === "S-002");
     if (!glycerin) throw new Error("S-002");
-    await changeLine("TN-03", 1, glycerin.id, { phase: "A", rawMaterialCode: "S-002", share: 99, qs: false });
+    await changeLine("TN-03", "1A", glycerin.id, { phase: "A", rawMaterialCode: "S-002", share: 99, qs: false });
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
-    const t = await table("TN-03 v1");
+    const t = await table("TN-03 v1 A");
     expect(rowOf(t, "S-001 Woda")).toHaveTextContent(/^S-001 Woda demineralizowanaq\.s\.––$/);
     expect(within(section()).getByText(/Pozostałe składniki przekraczają 100 % o/)).toBeInTheDocument();
     expect(within(section()).getByText("Woda q.s. nie ma masy, więc masy nie dają pełnej partii.")).toBeInTheDocument();

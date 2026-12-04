@@ -12,8 +12,9 @@ import { renderApp } from "@/test/render";
 const user = () => userEvent.setup();
 
 async function openKn07(as = "u-tomasz-wrobel") {
-  renderApp("/formulas/KN-07", { as });
-  return screen.findByRole("table", { name: "Skład receptury KN-07 v3" });
+  // Others open the latest-changed variant (v3 B, US-06), so the address names v3 A.
+  renderApp(as === "u-tomasz-wrobel" ? "/formulas/KN-07" : "/formulas/KN-07?version=3A", { as });
+  return screen.findByRole("table", { name: "Skład receptury KN-07 v3 A" });
 }
 
 const total = () => screen.getByRole("status", { name: "Suma składu" });
@@ -166,7 +167,7 @@ describe("phase dialog form (UX-FORM-02, UX-FORM-10)", () => {
     const question = await screen.findByRole("alertdialog", { name: "Odrzucić wpisane zmiany?" });
     await u.click(within(question).getByRole("button", { name: "Odrzuć zmiany" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Opis fazy C" })).not.toBeInTheDocument(), { timeout: 3000 });
-    expect(within(screen.getByRole("table", { name: "Skład receptury KN-07 v3" })).getByRole("rowheader", { name: "Faza C · chłodzenia (cool-down)" })).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Skład receptury KN-07 v3 A" })).getByRole("rowheader", { name: "Faza C · chłodzenia (cool-down)" })).toBeInTheDocument();
     await menu(u, "Akcje: faza C", "Zmień opis");
     dialog = await screen.findByRole("dialog", { name: "Opis fazy C" });
     await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
@@ -252,7 +253,7 @@ describe("water q.s. (US2)", () => {
   it("unmarks q.s.: the share field takes the computed share and the share stays typed", async () => {
     const u = user();
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
-    const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1" });
+    const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     await menu(u, "Akcje: S-001 Woda demineralizowana w fazie A", "Zmień");
     const dialog = await screen.findByRole("dialog", { name: "Zmień S-001 Woda demineralizowana" });
     await u.click(within(dialog).getByRole("checkbox", { name: /q\.s\./ }));
@@ -268,7 +269,7 @@ describe("water q.s. (US2)", () => {
   it("leaves the share empty when q.s. is unmarked while the other lines exceed 100 %", async () => {
     const u = user();
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
-    await screen.findByRole("table", { name: "Skład receptury TN-03 v1" });
+    await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     await menu(u, "Akcje: S-013 Kwas salicylowy w fazie A", "Zmień");
     let dialog = await screen.findByRole("dialog", { name: "Zmień S-013 Kwas salicylowy" });
     await u.clear(within(dialog).getByLabelText("Udział % w/w"));
@@ -284,7 +285,7 @@ describe("water q.s. (US2)", () => {
   it("offers q.s. only for water and refuses a second q.s. line", async () => {
     const u = user();
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
-    await screen.findByRole("table", { name: "Skład receptury TN-03 v1" });
+    await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
     const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
     await u.click(within(dialog).getByRole("radio", { name: /S-002 Gliceryna/ }));
@@ -300,7 +301,7 @@ describe("phases (US4)", () => {
   it("removes an empty phase, adds it back with its description and refuses a phase with lines", async () => {
     const u = user();
     renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
-    const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1" });
+    const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     expect(within(table).getByText("Faza nie ma jeszcze surowców.")).toBeInTheDocument();
     await menu(u, "Akcje: faza B", "Usuń fazę");
     await waitFor(() => expect(within(table).queryByRole("rowheader", { name: /Faza B/ })).not.toBeInTheDocument());
@@ -324,7 +325,7 @@ describe("the only phase (US4)", () => {
     await u.type(screen.getByLabelText("Nazwa"), "Test");
     await u.click(screen.getByRole("radio", { name: /leave-on/ }));
     await u.click(screen.getByRole("button", { name: "Utwórz recepturę" }));
-    await screen.findByRole("table", { name: "Skład receptury TS-1 v1" });
+    await screen.findByRole("table", { name: "Skład receptury TS-1 v1 A" });
     for (const letter of ["B", "C"]) {
       await menu(u, `Akcje: faza ${letter}`, "Usuń fazę");
       await waitFor(() => expect(screen.queryByRole("button", { name: `Akcje: faza ${letter}` })).not.toBeInTheDocument());

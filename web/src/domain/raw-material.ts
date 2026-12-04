@@ -40,7 +40,8 @@ export const RawMaterialSummaryListSchema = z.array(RawMaterialSummarySchema);
 export type RawMaterialSummary = z.infer<typeof RawMaterialSummarySchema>;
 
 /** A formula whose versions use a raw material (R1). */
-export const UsageSchema = z.object({ number: z.string(), name: z.string(), versions: z.array(z.number().int().min(1)).min(1) });
+/** `versions`: the names of the versions with the raw material, such as "v3 A", "v2" (specs/029-parallel-variants research R9). */
+export const UsageSchema = z.object({ number: z.string(), name: z.string(), versions: z.array(z.string().min(1)).min(1) });
 export type Usage = z.infer<typeof UsageSchema>;
 
 export const RawMaterialDetailsSchema = RawMaterialSchema.extend({ usedIn: z.array(UsageSchema) });

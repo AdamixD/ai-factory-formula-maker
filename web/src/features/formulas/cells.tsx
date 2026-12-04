@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/blocks/data-table";
 import type { FormulaRow } from "./columns";
-import { NOT_COMPLIANT, VERSION_STATE, WORK_STATUS } from "./labels";
+import { NOT_COMPLIANT, VERSION_STATE, variantsText, WORK_STATUS } from "./labels";
 
 // The cells of the two version columns of the formula list: the version number and its state; and
 // the badge of a deviation request waiting for the head of R&D next to the version in progress
@@ -20,14 +20,15 @@ export function Current({ row }: { row: FormulaRow }) {
   );
 }
 
+/** One variant: "v2 A" and its state; several: "v3: 2 warianty" and the furthest state (US-06, Clarification 6). */
 export function Work({ row }: { row: FormulaRow }) {
   const work = row.summary.inProgress;
   if (!work) return none;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="tabular-nums">v{work.version}</span>
+      <span className="tabular-nums">{work.count > 1 ? `v${work.version}: ${variantsText(work.count)}` : `v${work.version}${work.letter ? ` ${work.letter}` : ""}`}</span>
       <StatusBadge {...VERSION_STATE[work.state]} />
-      {row.work === "deviation" ? <StatusBadge {...WORK_STATUS.deviation} /> : null}
+      {work.states.includes("deviation") ? <StatusBadge {...WORK_STATUS.deviation} /> : null}
     </span>
   );
 }

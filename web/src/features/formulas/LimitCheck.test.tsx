@@ -39,7 +39,7 @@ describe("limit check (US-1)", () => {
     expect(rowOf(table, "Citric Acid")).toHaveTextContent("q.s. do pH 5,0–5,5do potwierdzenia przez zatwierdzającego");
     expect(rowOf(table, "Glycerin")).toHaveTextContent("5,00015,000 % wewnętrznyW limicie");
     expect(rowOf(table, "Aqua")).toHaveTextContent("72,230–Bez ograniczeń");
-    const lines = await composition("Skład receptury KN-07 v3");
+    const lines = await composition("Skład receptury KN-07 v3 A");
     expect(rowOf(lines, "S-011 PHENOXETOL-P")).toHaveTextContent("Przekroczony limit wewnętrzny");
     expect(rowOf(lines, "S-012 Sensiva SC 50")).not.toHaveTextContent("Przekroczony");
   });
@@ -50,12 +50,12 @@ describe("limit check (US-1)", () => {
     await limits();
     await changeShare(u, "S-011", "C", "0,8");
     await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("0,800 % wewnętrznyW limicie"));
-    expect(rowOf(await composition("Skład receptury KN-07 v3"), "S-011 PHENOXETOL-P")).not.toHaveTextContent("Przekroczony");
+    expect(rowOf(await composition("Skład receptury KN-07 v3 A"), "S-011 PHENOXETOL-P")).not.toHaveTextContent("Przekroczony");
     await changeShare(u, "S-011", "C", "1,2");
     await waitFor(async () =>
       expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("1,000 % prawnyPrzekroczony limit prawny o 0,200 %zatwierdzenie niemożliwe"),
     );
-    expect(rowOf(await composition("Skład receptury KN-07 v3"), "S-011 PHENOXETOL-P")).toHaveTextContent("Przekroczony limit prawny");
+    expect(rowOf(await composition("Skład receptury KN-07 v3 A"), "S-011 PHENOXETOL-P")).toHaveTextContent("Przekroczony limit prawny");
   });
 
   it("sums one ingredient from two raw materials", async () => {
@@ -65,7 +65,7 @@ describe("limit check (US-1)", () => {
 
   it("keeps the hints of a submitted version", async () => {
     renderApp("/formulas/ŻM-04", { as: "u-ewa-lis" });
-    await composition("Skład receptury ŻM-04 v2");
+    await composition("Skład receptury ŻM-04 v2 A");
     expect(rowOf(await limits(), "Citric Acid")).toHaveTextContent("do potwierdzenia przez zatwierdzającego");
   });
 });
@@ -76,8 +76,8 @@ describe("product type of a version (US-2)", () => {
     renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
     await limits();
     await u.click(screen.getByRole("button", { name: "Zmień typ produktu" }));
-    let dialog = await screen.findByRole("alertdialog", { name: "Zmienić typ produktu v3 na rinse-off?" });
-    expect(dialog).toHaveTextContent("Wersja v3 zmieni typ z leave-on na rinse-off.");
+    let dialog = await screen.findByRole("alertdialog", { name: "Zmienić typ produktu v3 A na rinse-off?" });
+    expect(dialog).toHaveTextContent("Wersja v3 A zmieni typ z leave-on na rinse-off.");
     await u.click(within(dialog).getByRole("button", { name: "Anuluj" }));
     expect(screen.getByText("Typ produktu:").parentElement).toHaveTextContent("leave-on");
     await u.click(screen.getByRole("button", { name: "Zmień typ produktu" }));
@@ -86,7 +86,7 @@ describe("product type of a version (US-2)", () => {
     await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("1,000 % prawnyW limicie"));
     expect(screen.getByText("Typ produktu:").parentElement).toHaveTextContent("rinse-off");
     const versions = screen.getByRole("table", { name: "Wersje receptury KN-07" });
-    expect(within(versions).getAllByRole("row")[1]).toHaveTextContent("rinse-off");
+    expect(within(versions).getAllByRole("row")[2]).toHaveTextContent("v3 Atyp rinse-off"); // after v3 B
     expect((await listFormulas()).find((f) => f.number === "KN-07")?.productType).toBe("leave-on");
   });
 

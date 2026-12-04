@@ -13,14 +13,16 @@ describe("FormulaPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeInTheDocument();
     expect(screen.getByText("Typ produktu:")).toBeInTheDocument();
     const rows = within(screen.getByRole("table", { name: "Wersje receptury KN-07" })).getAllByRole("row").slice(1);
-    expect(rows.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual(["v3typ leave-on", "v2typ leave-on", "v1typ leave-on"]);
-    expect(rows[0]).toHaveTextContent("Szkic");
-    expect(rows[1]).toHaveTextContent("ZatwierdzonaTomasz Wróbel");
-    expect(rows[1]).toHaveTextContent("Anna Kowal");
-    expect(rows[1]).toHaveTextContent("15 cze 2026"); // created
-    expect(rows[1]).toHaveTextContent("10 lip 2026"); // approved
-    expect(rows[2]).toHaveTextContent("Zastąpiona");
-    expect(await screen.findByRole("table", { name: "Skład receptury KN-07 v3" })).toBeInTheDocument();
+    // The first cell ticks a version for the comparison (US-06).
+    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual(["v3 Btyp leave-on", "v3 Atyp leave-on", "v2typ leave-on", "v1typ leave-on"]);
+    expect(rows[0]).toHaveTextContent("PrzesłanaKamil Duda");
+    expect(rows[1]).toHaveTextContent("SzkicTomasz Wróbel");
+    expect(rows[2]).toHaveTextContent("ZatwierdzonaTomasz Wróbel");
+    expect(rows[2]).toHaveTextContent("Anna Kowal");
+    expect(rows[2]).toHaveTextContent("15 cze 2026"); // created
+    expect(rows[2]).toHaveTextContent("10 lip 2026"); // approved
+    expect(rows[3]).toHaveTextContent("Zastąpiona");
+    expect(await screen.findByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeInTheDocument();
   });
 
   it("marks a version approved with a deviation", async () => {

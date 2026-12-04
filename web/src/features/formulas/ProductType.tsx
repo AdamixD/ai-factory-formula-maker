@@ -9,7 +9,8 @@ import type { ProductType as Type } from "@/domain/formula";
 
 const OTHER: Record<Type, Type> = { "leave-on": "rinse-off", "rinse-off": "leave-on" };
 
-export function ProductType({ type, version, onChange }: { type: Type; version: number; onChange?: (type: Type) => Promise<void> }) {
+/** `version`: the version's name, such as "v3 A" (US-06). */
+export function ProductType({ type, version, onChange }: { type: Type; version: string; onChange?: (type: Type) => Promise<void> }) {
   const [asking, setAsking] = useState(false);
   const next = OTHER[type];
   return (
@@ -25,8 +26,8 @@ export function ProductType({ type, version, onChange }: { type: Type; version: 
           <ConfirmDialog
             open={asking}
             onOpenChange={setAsking}
-            title={`Zmienić typ produktu v${version} na ${next}?`}
-            description={`Wersja v${version} zmieni typ z ${type} na ${next}. Limity składników zostaną sprawdzone dla typu ${next}. Typ można później zmienić z powrotem.`}
+            title={`Zmienić typ produktu ${version} na ${next}?`}
+            description={`Wersja ${version} zmieni typ z ${type} na ${next}. Limity składników zostaną sprawdzone dla typu ${next}. Typ można później zmienić z powrotem.`}
             confirmLabel="Zmień typ produktu"
             onConfirm={() => onChange(next)}
           />

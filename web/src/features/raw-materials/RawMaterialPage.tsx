@@ -94,7 +94,7 @@ function Usage({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
               </Link>
             </TableCell>
             <TableCell>{usage.name}</TableCell>
-            <TableCell className="tabular-nums">{usage.versions.map((v) => `v${v}`).join(", ")}</TableCell>
+            <TableCell className="tabular-nums">{usage.versions.join(", ")}</TableCell>
           </TableRow>
         ))}
       </TableBody>

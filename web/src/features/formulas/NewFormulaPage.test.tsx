@@ -50,7 +50,7 @@ describe("create a formula", () => {
     await u.click(screen.getByRole("radio", { name: /leave-on/ }));
     await u.click(screen.getByRole("button", { name: "Utwórz recepturę" }));
     expect(await screen.findByRole("heading", { level: 1, name: "KR-16 Krem pod oczy" })).toBeInTheDocument();
-    const table = await screen.findByRole("table", { name: "Skład receptury KR-16 v1" });
+    const table = await screen.findByRole("table", { name: "Skład receptury KR-16 v1 A" });
     expect(within(table).getAllByText("Faza nie ma jeszcze surowców.")).toHaveLength(3);
     await waitFor(() => expect(screen.getByRole("status", { name: "Suma składu" })).toHaveTextContent("Brakuje 100,000 %"));
   });

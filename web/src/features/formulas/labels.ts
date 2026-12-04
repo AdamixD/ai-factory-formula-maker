@@ -8,6 +8,8 @@ export const VERSION_STATE: StatusOptions<VersionState> = {
   submitted: { label: "Przesłana", tone: "info" },
   approved: { label: "Zatwierdzona", tone: "success" },
   superseded: { label: "Zastąpiona", tone: "neutral" },
+  // A variant (masculine "wariant") closed when another variant was approved (US-06, Clarification 1).
+  not_selected: { label: "Niewybrany", tone: "neutral" },
 };
 
 /** The version in force, for its filter. */
@@ -75,4 +77,23 @@ export const EVENT_LABEL: Record<ApprovalEventType, string> = {
   "deviation-accepted": "Odstępstwo przyjęte",
   "deviation-rejected": "Odstępstwo odrzucone",
   approved: "Zatwierdzona",
+  created: "Utworzony",
+  "not-selected": "Wariant niewybrany",
+  "deviation-expired": "Prośba o odstępstwo wygasła",
 };
+
+/** "2 warianty", "5 wariantów": the Polish plural of "wariant" (NFR-01). */
+export function variantsText(count: number): string {
+  const form = new Intl.PluralRules("pl").select(count);
+  return `${count} ${form === "one" ? "wariant" : form === "few" ? "warianty" : "wariantów"}`;
+}
+
+/** The state of an open variant in words about variants (masculine "wariant"): "v3 A (szkic)". */
+export const VARIANT_STATE: Record<"draft" | "submitted", string> = { draft: "szkic", submitted: "przesłany" };
+
+/** "v3 (wariant B)": the approved variant named in a not-selected variant's history and notice (US-06). */
+export function selectedName(key: string): string {
+  const match = /^(\d+)([A-Z]?)$/.exec(key);
+  if (!match) return key;
+  return match[2] ? `v${match[1]} (wariant ${match[2]})` : `v${match[1]}`;
+}
