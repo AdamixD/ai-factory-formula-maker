@@ -9,7 +9,7 @@ import { PRODUCT_TYPES } from "@/domain/formula";
 import { can } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
 import { type FormulaRow, formulaColumns, rowOf } from "./columns";
-import { CURRENT_STATUS, DEVIATION_STATUS, options, WORK_STATUS } from "./labels";
+import { CURRENT_STATUS, options, WORK_STATUS } from "./labels";
 import { formulasSearch } from "./search";
 
 // The formula list (US-01; FR-05, FR-21, FR-25): every formula the signed-in person may see,
@@ -23,14 +23,13 @@ const searchText = (row: FormulaRow) => `${row.number} ${row.name}`;
 const productType: DataTableFilter = { title: "Typ produktu", options: PRODUCT_TYPES.map((type) => ({ value: type, label: type })) };
 const current: DataTableFilter = { title: "Wersja obowiązująca", options: options(CURRENT_STATUS) };
 const work: DataTableFilter = { title: "W toku", options: options(WORK_STATUS) };
-const deviation: DataTableFilter = { title: "Odstępstwo", options: options(DEVIATION_STATUS) };
 
 type Filter = (typeof formulasSearch.filters)[number];
 
-// Marketing has no "W toku" or "Odstępstwo" column and no filter for them; the table drops a filter value from
+// Marketing has no "W toku" column and no filter for it; the table drops a filter value from
 // the address that no filter offers.
 const FILTERS: Record<"withWork" | "approvedOnly", Record<Filter, DataTableFilter>> = {
-  withWork: { current, work, deviation, productType },
+  withWork: { current, work, productType },
   approvedOnly: { current, productType } as Record<Filter, DataTableFilter>,
 };
 

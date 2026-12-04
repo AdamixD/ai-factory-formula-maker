@@ -5,8 +5,8 @@ import { batchOfParam, batchParam, DEFAULT_BATCH } from "@/domain/batch";
 
 const DEFAULT_PARAM = batchParam(DEFAULT_BATCH.text, DEFAULT_BATCH.unit);
 
-/** The URL state of the formula list: search, the four filters, sorted by number (src/app/routes.tsx validates it). */
-export const formulasSearch = tableSearch({ filters: ["current", "work", "deviation", "productType"], sort: "number" });
+/** The URL state of the formula list: search, the three filters, sorted by number (src/app/routes.tsx validates it). */
+export const formulasSearch = tableSearch({ filters: ["current", "work", "productType"], sort: "number" });
 
 /**
  * The URL state of a formula's page: the version whose composition "Skład" shows; 0 (left out of

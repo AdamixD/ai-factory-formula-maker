@@ -126,7 +126,11 @@ export function FormulaPage() {
       ) : (
         <PageSections>
           {withWork ? (
-            <PageSection id="approval" title="Zatwierdzanie" description="Stan wybranej wersji, co blokuje jej zatwierdzenie i działania, które możesz wykonać.">
+            <PageSection
+              id="approval"
+              title="Zatwierdzanie"
+              description={`Stan wersji${chosen ? ` v${chosen.version}` : ""} wybranej w sekcji „Skład”, co blokuje jej zatwierdzenie i działania, które możesz wykonać.`}
+            >
               {formula ? <Approval approval={approval} user={user} /> : <LoadingState rows={2} label="Wczytywanie zatwierdzania" />}
             </PageSection>
           ) : null}

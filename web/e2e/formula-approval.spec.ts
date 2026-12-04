@@ -10,6 +10,18 @@ const approval = (page: Page) => page.getByRole("region", { name: "Zatwierdzanie
 const limits = (page: Page) => page.getByRole("table", { name: "Limity składników" });
 const history = (page: Page) => page.getByRole("table", { name: /^Historia wersji v/ });
 const limitRow = (page: Page, inci: string) => limits(page).getByRole("row").filter({ hasText: inci });
+const noToasts = (page: Page) => expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
+
+/** Changes one line of "Skład" through its dialog: q.s. for water, or a new share. */
+async function changeLine(page: Page, line: string, phase: string, change: { qs: true } | { share: string }) {
+  await page.getByRole("button", { name: `Akcje: ${line} w fazie ${phase}` }).click();
+  await page.getByRole("menuitem", { name: "Zmień" }).click();
+  const dialog = page.getByRole("dialog", { name: `Zmień ${line}` });
+  if ("qs" in change) await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
+  else await dialog.getByLabel("Udział % w/w").fill(change.share);
+  await dialog.getByRole("button", { name: "Zapisz linię" }).click();
+  await expect(dialog).toHaveCount(0);
+}
 
 async function switchTo(page: Page, from: string, to: string) {
   await page.getByRole("button", { name: new RegExp(from) }).click();
@@ -65,7 +77,7 @@ test("US2: ŻM-04 v2 approved with its warnings acknowledged", async ({ page }) 
   for (const box of await dialog.getByRole("checkbox").all()) await box.click();
   await dialog.getByRole("button", { name: "Zatwierdź wersję" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(approval(page)).toContainText("przez Anna Kowal; tylko do odczytu.");
+  await expect(approval(page)).toContainText("zatwierdzenie: Anna Kowal");
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
   await checkState(page, "ŻM-04 v2 approved", { region: approval(page) });
   await expect(history(page)).toContainText("Potwierdzone ostrzeżenia:");
@@ -89,4 +101,79 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
   await checkState(page, "ML-09 v2 returned with a comment", { region: approval(page) });
   await expect(history(page).getByRole("row")).toHaveCount(3);
   await checkState(page, "ML-09 v2 history", { region: history(page) });
+});
+
+test("US1 and US2: KN-07 v3 submitted, withdrawn, submitted again and refused by the internal limit", async ({ page }) => {
+  test.setTimeout(180_000); // five states and a change of person; the pinned container runs it under emulation
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await changeLine(page, "S-001 Woda demineralizowana", "A", { qs: true });
+  await approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" }).click();
+  await expect(approval(page)).toContainText("czeka na decyzję recenzenta");
+  await expect(approval(page)).toContainText("Wersję zatwierdza recenzent, który jej nie edytował.");
+  await expect(page.getByRole("button", { name: /^Dodaj fazę/ })).toHaveCount(0);
+  await noToasts(page);
+  await checkState(page, "submitted with the composition locked", { region: approval(page) });
+
+  await approval(page).getByRole("button", { name: "Wycofaj" }).click();
+  await page.getByRole("alertdialog", { name: "Wycofać v3 do szkicu?" }).getByRole("button", { name: "Wycofaj do szkicu" }).click();
+  await expect(approval(page)).toContainText("v3 · autor: Tomasz Wróbel");
+  await noToasts(page);
+  await checkState(page, "withdrawn to a draft", { region: approval(page) });
+
+  await approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" }).click();
+  await expect(approval(page)).toContainText("czeka na decyzję recenzenta");
+  await switchTo(page, "Tomasz Wróbel", "Anna Kowal – Senior technolog");
+  await approval(page).getByRole("button", { name: "Zatwierdź" }).click();
+  await expect(approval(page).getByRole("alert")).toContainText("Phenoxyethanol przekracza limit wewnętrzny 0,800 % – wymaga przyjętego odstępstwa.");
+  await noToasts(page);
+  await checkState(page, "approval refused by the internal limit", { region: approval(page) });
+});
+
+test("US3: the list shows a deviation to decide; one rejected, a new one accepted and lapsed", async ({ page }) => {
+  test.setTimeout(240_000); // five states and six changes of person; the pinned container runs it under emulation
+  const request = async (justification: string) => {
+    await limits(page).getByRole("button", { name: "Poproś o odstępstwo: Phenoxyethanol" }).click();
+    const dialog = page.getByRole("dialog", { name: "Odstępstwo: Phenoxyethanol", exact: true });
+    await dialog.getByLabel("Uzasadnienie").fill(justification);
+    await dialog.getByRole("button", { name: "Poproś o odstępstwo" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await signedInAs(page, PEOPLE.technologist);
+  await page.goto("/formulas/KN-07");
+  await request("Konserwacja przy pH 6,0 wymaga 0,90 %.");
+
+  await switchTo(page, "Tomasz Wróbel", "dr Piotr Nowicki – Kierownik R&D");
+  await page.getByRole("link", { name: "Receptury" }).first().click();
+  const list = page.getByRole("table", { name: "Receptury" });
+  await expect(list.getByRole("row").filter({ hasText: "KN-07" })).toContainText("Odstępstwo do decyzji");
+  await noToasts(page);
+  await checkState(page, "list with a deviation to decide", { region: list });
+  await page.locator('[aria-haspopup="menu"]').filter({ hasText: "W toku" }).click(); // the filter, not the column header
+  await page.getByRole("menuitemcheckbox", { name: /Odstępstwo do decyzji/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("row")).toHaveCount(2);
+  await checkState(page, "list filtered by a deviation to decide", { region: list });
+
+  await list.getByRole("link", { name: "KN-07" }).click();
+  await limits(page).getByRole("button", { name: "Odrzuć odstępstwo: Phenoxyethanol" }).click();
+  const reject = page.getByRole("dialog", { name: "Odrzucić odstępstwo: Phenoxyethanol?" });
+  await reject.getByLabel("Komentarz").fill("Najpierw sprawdźcie 0,80 % z drugim konserwantem.");
+  await reject.getByRole("button", { name: "Odrzuć odstępstwo" }).click();
+  await expect(reject).toHaveCount(0);
+  await expect(limitRow(page, "Phenoxyethanol")).toContainText("Odstępstwo odrzucone");
+  await noToasts(page);
+  await checkState(page, "deviation rejected with its comment", { region: limits(page) });
+
+  await switchTo(page, "dr Piotr Nowicki", "Tomasz Wróbel – Technolog");
+  await request("Drugi konserwant nie wystarcza przy pH 6,0.");
+  await switchTo(page, "Tomasz Wróbel", "dr Piotr Nowicki – Kierownik R&D");
+  await limits(page).getByRole("button", { name: "Przyjmij odstępstwo: Phenoxyethanol" }).click();
+  await page.getByRole("alertdialog", { name: "Przyjąć odstępstwo: Phenoxyethanol?" }).getByRole("button", { name: "Przyjmij odstępstwo" }).click();
+  await expect(limitRow(page, "Phenoxyethanol")).toContainText("Odstępstwo przyjęte");
+  await switchTo(page, "dr Piotr Nowicki", "Tomasz Wróbel – Technolog");
+  await changeLine(page, "S-011 PHENOXETOL-P", "C", { share: "0,95" });
+  await expect(limitRow(page, "Phenoxyethanol")).toContainText("Odstępstwo wygasło");
+  await noToasts(page);
+  await checkState(page, "deviation lapsed after the total rose", { region: limits(page) });
 });

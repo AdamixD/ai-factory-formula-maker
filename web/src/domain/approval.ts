@@ -21,7 +21,7 @@ export const DeviationDecisionSchema = z
 /** The latest deviation request of one ingredient of a version and its decision (research.md R2). */
 export const DeviationSchema = z.object({
   inci: z.string().min(1),
-  /** The ingredient's total in the version when it was requested. */
+  /** The ingredient's total in the version: when requested, then when accepted (spec Clarifications 2). */
   total: z.number().int().min(0),
   justification: CommentSchema,
   requestedBy: PersonRefSchema,
@@ -39,7 +39,7 @@ export const ApprovalEventSchema = z.discriminatedUnion("type", [
   event("withdrawn", {}),
   event("returned", { comment: z.string().min(1) }),
   event("deviation-requested", { inci: z.string(), total: z.number().int(), justification: z.string().min(1) }),
-  event("deviation-accepted", { inci: z.string() }),
+  event("deviation-accepted", { inci: z.string(), total: z.number().int() }),
   event("deviation-rejected", { inci: z.string(), comment: z.string().min(1) }),
   event("approved", { acknowledged: z.array(z.string()) }),
 ]);

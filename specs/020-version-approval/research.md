@@ -20,7 +20,9 @@ are the technical ones made within them.
 
 - **Decision**: a version holds `deviations: Deviation[]`, one per INCI key, each with its last
   request (by, at, total in thousandths, justification) and its decision (accepted or rejected,
-  by, at, comment). A new request after a rejection or a lapse replaces the entry; the history
+  by, at, comment). On acceptance its total becomes the ingredient's total at that moment, which
+  the accepted deviation covers (spec Clarifications 2; the author may change a draft while the
+  request waits). A new request after a rejection or a lapse replaces the entry; the history
   keeps every request and decision. "Lapsed" is computed: accepted and the ingredient's current
   total above the accepted total.
 - **Rationale**: approval needs only the latest state per ingredient; the history is the record
@@ -31,7 +33,8 @@ are the technical ones made within them.
 ## R3 – Totals and limits in thousandths, as in US-04
 
 - **Decision**: the checks come from `checkLimits` (US-04), which sums each ingredient over all
-  lines of the version; a deviation's total is the check's `total` at the time of the request.
+  lines of the version; a deviation's total is the check's `total` at the time of the request,
+  then at the time of its acceptance (R2).
 - **Rationale**: one sum everywhere (product owner: per INCI over the whole version); integer
   thousandths compare exactly.
 
@@ -74,3 +77,16 @@ are the technical ones made within them.
   reconstructed for the prototype.
 - **Rationale**: the product owner's decision 8; every state is visible after sign-in; dates
   agree with `createdAt` and `changedAt`.
+
+## R8 – The list's filter "Odstępstwo do decyzji"
+
+- **Decision**: the formula list's filter "W toku" gets the value "Odstępstwo do decyzji" for a
+  formula whose open version has a pending deviation request; its cell shows the version, its
+  state and the badge. A version waiting for that decision is found under this value, not under
+  "Szkic" or "Przesłana", which it cannot leave until the head of R&D decides (it cannot be
+  approved meanwhile).
+- **Rationale**: the data table filters a column by one value per row, and the list has no room
+  for another column at 1280 px (review R1-2); the head of R&D still finds what waits with one
+  filter (spec Clarifications 6).
+- **Alternatives considered**: a column "Odstępstwo" (cut the list off at 1280 px); a filter
+  without a column (the data table offers none).

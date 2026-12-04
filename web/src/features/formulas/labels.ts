@@ -19,17 +19,13 @@ export const CURRENT_STATUS: StatusOptions<CurrentStatus> = {
 };
 
 /** The version in progress, for its filter. */
-export type WorkStatus = "draft" | "submitted" | "none";
+// A version whose deviation request waits for the head of R&D has the value "deviation", so the
+// head of R&D filters by it (US-05 spec FR-013, research.md R8); its cell still shows its state.
+export type WorkStatus = "draft" | "submitted" | "deviation" | "none";
 export const WORK_STATUS: StatusOptions<WorkStatus> = {
   draft: VERSION_STATE.draft,
   submitted: VERSION_STATE.submitted,
-  none: { label: "Brak", tone: "neutral" },
-};
-
-/** A deviation request of the open version waiting for the head of R&D, for its filter (US-05, spec FR-013). */
-export type DeviationStatus = "pending" | "none";
-export const DEVIATION_STATUS: StatusOptions<DeviationStatus> = {
-  pending: { label: "Odstępstwo do decyzji", tone: "warning" },
+  deviation: { label: "Odstępstwo do decyzji", tone: "warning" },
   none: { label: "Brak", tone: "neutral" },
 };
 
@@ -80,7 +76,3 @@ export const EVENT_LABEL: Record<ApprovalEventType, string> = {
   "deviation-rejected": "Odstępstwo odrzucone",
   approved: "Zatwierdzona",
 };
-
-/** Why a reviewer who edited the version sees no approval actions (BR-09). */
-export const FOUR_EYES = "Wersję zatwierdza recenzent, który jej nie edytował.";
-export const FOUR_EYES_DEVIATION = "Odstępstwo przyjmuje kierownik R&D, który nie edytował wersji.";

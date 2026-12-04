@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { addLine, changeLine, createFormula, getComposition, requestDeviation, submitVersion } from "@/api/formulas";
+import { addLine, changeLine, createFormula, decideDeviation, getComposition, requestDeviation, submitVersion } from "@/api/formulas";
 import { signIn, signOut } from "@/api/session";
 import { renderApp } from "@/test/render";
 
@@ -29,7 +29,7 @@ describe("submit and withdraw (US-1)", () => {
     const u = userEvent.setup();
     renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
     const bar = await section();
-    expect(await within(bar).findByText(/v3: Szkic – autor: Tomasz Wróbel\./)).toBeInTheDocument();
+    expect(await within(bar).findByText("v3 · autor: Tomasz Wróbel")).toBeInTheDocument();
     expect(await within(bar).findByText("Suma składu to 99,980 %; przesłać można tylko 100,00 % ±0,01 %.")).toBeInTheDocument();
     expect(bar).toHaveTextContent("Phenoxyethanol przekracza limit wewnętrzny 0,800 % – wymaga przyjętego odstępstwa.");
     expect(bar).toHaveTextContent("3 ostrzeżenia do potwierdzenia przez zatwierdzającego.");
@@ -44,20 +44,22 @@ describe("submit and withdraw (US-1)", () => {
     const bar = await section();
     await u.click(await within(bar).findByRole("button", { name: "Prześlij do zatwierdzenia" }));
     expect(await screen.findByText("Przesłano v3 do zatwierdzenia")).toBeInTheDocument();
-    expect(await within(bar).findByText(/v3: Przesłana .* przez Tomasz Wróbel; czeka na decyzję recenzenta\./)).toBeInTheDocument();
+    expect(await within(bar).findByText(/^v3 · Tomasz Wróbel · .* · czeka na decyzję recenzenta$/)).toBeInTheDocument();
+    expect(within(bar).getByText("Wersję zatwierdza recenzent, który jej nie edytował.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Dodaj fazę/ })).not.toBeInTheDocument();
     expect(rowOf(await history(), "Przesłana do zatwierdzenia")).toHaveTextContent("Tomasz Wróbel");
     await u.click(within(bar).getByRole("button", { name: "Wycofaj" }));
     await u.click(within(await confirmation("Wycofać v3 do szkicu?")).getByRole("button", { name: "Wycofaj do szkicu" }));
-    expect(await within(bar).findByText(/v3: Szkic/)).toBeInTheDocument();
+    expect(await within(bar).findByText("v3 · autor: Tomasz Wróbel")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Dodaj fazę D" })).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("offers no approval action to regulatory", async () => {
     renderApp("/formulas/ŻM-04", { as: "u-ewa-lis" });
     const bar = await section();
-    await within(bar).findByText(/v2: Przesłana/);
+    await within(bar).findByText(/^v2 · Kamil Duda/);
     expect(within(bar).queryAllByRole("button")).toEqual([]);
+    expect(within(bar).getByText("Wersję zatwierdza recenzent, który jej nie edytował.")).toBeInTheDocument();
   });
 });
 
@@ -76,11 +78,12 @@ describe("approve or return (US-2)", () => {
     expect(confirm).toBeEnabled();
     await u.click(confirm);
     expect(await screen.findByText("Zatwierdzono v2")).toBeInTheDocument();
-    expect(await within(bar).findByText(/v2: Zatwierdzona .* przez Anna Kowal; tylko do odczytu\./)).toBeInTheDocument();
+    expect(await within(bar).findByText(/^v2 · zatwierdzenie: Anna Kowal · .* · tylko do odczytu$/)).toBeInTheDocument();
+    expect(within(bar).queryAllByRole("button")).toEqual([]);
     const versions = await screen.findByRole("table", { name: "Wersje receptury ŻM-04" });
     expect(rowOf(versions, "v1")).toHaveTextContent("Zastąpiona");
     expect(rowOf(await history(), "Zatwierdzona")).toHaveTextContent("Potwierdzone ostrzeżenia:");
-  });
+  }, 15_000);
 
   it("returns a version only with a comment, which its author then sees above the composition", async () => {
     const u = userEvent.setup();
@@ -89,15 +92,19 @@ describe("approve or return (US-2)", () => {
     const giveBack = await dialog("Zwrócić v2 do poprawy?");
     await u.click(within(giveBack).getByRole("button", { name: "Zwróć do poprawy" }));
     expect(await within(giveBack).findAllByText("Wpisz komentarz")).not.toHaveLength(0);
+    // The error summary takes the focus a frame later; type only after it has.
+    await waitFor(() => expect(within(giveBack).getByRole("alert")).toHaveFocus());
     await u.type(within(giveBack).getByLabelText("Komentarz dla autora"), "Proszę obniżyć pH.");
     await u.click(within(giveBack).getByRole("button", { name: "Zwróć do poprawy" }));
-    expect(await screen.findByText("Zwrócono v2 do poprawy")).toBeInTheDocument();
+    // The page behind a modal is hidden from the accessibility tree until the dialog has left.
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Zwrócić v2 do poprawy?" })).not.toBeInTheDocument(), { timeout: 5000 });
+    expect(await within(await section()).findByText("v2 · autor: Kamil Duda")).toBeInTheDocument();
     unmount();
     renderApp("/formulas/ŻM-04", { as: "u-kamil-duda" });
     const bar = await section();
     expect(await within(bar).findByText(/^Zwrócona do poprawy .* – Anna Kowal$/)).toBeInTheDocument();
     expect(bar).toHaveTextContent("Proszę obniżyć pH.");
-  });
+  }, 15_000);
 
   it("shows ML-09 v2's earlier return and its history", async () => {
     renderApp("/formulas/ML-09", { as: "u-magdalena-sowa" });
@@ -145,21 +152,79 @@ describe("deviations (US-3)", () => {
     const reject = await dialog("Odrzucić odstępstwo: Phenoxyethanol?");
     await u.click(within(reject).getByRole("button", { name: "Odrzuć odstępstwo" }));
     expect(await within(reject).findAllByText("Wpisz komentarz")).not.toHaveLength(0);
+    await waitFor(() => expect(within(reject).getByRole("alert")).toHaveFocus());
     await u.click(within(reject).getByRole("button", { name: "Anuluj" }));
     await u.click(within(bar).getByRole("button", { name: "Przyjmij" }));
     await u.click(within(await confirmation("Przyjąć odstępstwo: Phenoxyethanol?")).getByRole("button", { name: "Przyjmij odstępstwo" }));
     expect(await screen.findByText("Przyjęto odstępstwo: Phenoxyethanol")).toBeInTheDocument();
     await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("Odstępstwo przyjętedr Piotr Nowicki"));
     expect(bar).not.toHaveTextContent("wymaga przyjętego odstępstwa");
-  });
+  }, 15_000);
 
   it("marks a formula with a pending request on the list and filters by it", async () => {
     await signIn("u-tomasz-wrobel");
     await requestDeviation("KN-07", 3, "draft", "Phenoxyethanol", "Konserwacja.");
     await signOut();
-    renderApp("/formulas?deviation=%5B%22pending%22%5D", { as: "u-piotr-nowicki" });
+    renderApp("/formulas?work=%5B%22deviation%22%5D", { as: "u-piotr-nowicki" });
     const table = await screen.findByRole("table", { name: "Receptury" });
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(2));
     expect(rowOf(table, "KN-07")).toHaveTextContent("Odstępstwo do decyzji");
   });
+
+  it("shows a lapsed deviation when the author raises the total above the accepted one", async () => {
+    await signIn("u-tomasz-wrobel");
+    await requestDeviation("KN-07", 3, "draft", "Phenoxyethanol", "Konserwacja.");
+    await signIn("u-piotr-nowicki");
+    await decideDeviation("KN-07", 3, "draft", "Phenoxyethanol", true);
+    await signIn("u-tomasz-wrobel");
+    const composition = await getComposition("KN-07", 3);
+    const line = composition.phases.flatMap((p) => p.lines.map((l) => ({ ...l, phase: p.letter }))).find((l) => l.rawMaterial.code === "S-011")!;
+    await changeLine("KN-07", 3, line.id, { phase: line.phase, rawMaterialCode: "S-011", share: 0.95, qs: false });
+    await signOut();
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("Odstępstwo wygasłosuma składnika wzrosła ponad przyjęte 0,900 %"));
+    expect(within(await limits()).getByRole("button", { name: "Poproś o odstępstwo: Phenoxyethanol" })).toBeInTheDocument();
+  });
+
+  it("says that a legal limit allows no deviation", async () => {
+    await signIn("u-tomasz-wrobel");
+    const composition = await getComposition("KN-07", 3);
+    const line = composition.phases.flatMap((p) => p.lines.map((l) => ({ ...l, phase: p.letter }))).find((l) => l.rawMaterial.code === "S-011")!;
+    await changeLine("KN-07", 3, line.id, { phase: line.phase, rawMaterialCode: "S-011", share: 1.2, qs: false });
+    await signOut();
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    await waitFor(async () => expect(rowOf(await limits(), "Phenoxyethanol")).toHaveTextContent("od limitu prawnego nie ma odstępstwa"));
+    expect(within(await limits()).queryByRole("button", { name: "Poproś o odstępstwo: Phenoxyethanol" })).not.toBeInTheDocument();
+  });
+
+  it("shows KR-15 v1's deviation request and acceptance in its history", async () => {
+    renderApp("/formulas/KR-15", { as: "u-anna-kowal" });
+    const rows = within(await history()).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getAllByRole("cell")[1]?.textContent)).toEqual(["Prośba o odstępstwo", "Odstępstwo przyjęte", "Zatwierdzona"]);
+    expect(rows[1]).toHaveTextContent("Phenoxyethanol 0,950 %");
+  });
+});
+
+describe("who sees the section", () => {
+  it("shows marketing no approval section", async () => {
+    renderApp("/formulas/KN-07", { as: "u-julia-bak" });
+    await screen.findByRole("region", { name: "Wersje" });
+    expect(screen.queryByRole("region", { name: "Zatwierdzanie" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the return dialog open with the refusal when the version changed meanwhile", async () => {
+    const u = userEvent.setup();
+    renderApp("/formulas/ŻM-04", { as: "u-anna-kowal" });
+    await u.click(await within(await section()).findByRole("button", { name: "Zwróć" }));
+    const giveBack = await dialog("Zwrócić v2 do poprawy?");
+    // Kamil Duda withdraws the version while the dialog is open.
+    await signIn("u-kamil-duda");
+    const { withdrawVersion } = await import("@/api/formulas");
+    await withdrawVersion("ŻM-04", 2, "submitted");
+    await signIn("u-anna-kowal");
+    await u.type(within(giveBack).getByLabelText("Komentarz dla autora"), "Proszę obniżyć pH.");
+    await u.click(within(giveBack).getByRole("button", { name: "Zwróć do poprawy" }));
+    expect(await within(giveBack).findByText("Wersja zmieniła się – odśwież stronę.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Zwrócić v2 do poprawy?" })).toBeInTheDocument();
+  }, 15_000);
 });

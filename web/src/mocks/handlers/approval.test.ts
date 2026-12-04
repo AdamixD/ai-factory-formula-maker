@@ -14,9 +14,11 @@ import {
   submitVersion,
   withdrawVersion,
 } from "@/api/formulas";
+import { setLimit } from "@/api/ingredients";
 import { signIn } from "@/api/session";
 import { today } from "@/domain/change";
 import type { Formula } from "@/domain/formula";
+import { withEditor } from "./formulas";
 
 // The approval endpoints of the mock (US-05; specs/020-version-approval data-model.md › Rules the
 // mock enforces). KN-07 v3 totals 99,980 % and holds Phenoxyethanol 0,900 % over the internal
@@ -192,5 +194,70 @@ describe("deviations (FR-15)", () => {
     const kr15 = versionOf(await getFormula("KR-15"), 1);
     expect(kr15).toMatchObject({ deviations: [], editors: [], acknowledgements: [] });
     expect(kr15?.history.map((e) => e.type)).toEqual(["approved"]);
+  });
+});
+
+describe("review round 1 (specs/020-version-approval/review.md)", () => {
+  /** The S-011 line of KN-07 v3 with its phase. */
+  async function phenoxyethanolLine() {
+    const composition = await getComposition("KN-07", 3);
+    return composition.phases.flatMap((p) => p.lines.map((l) => ({ ...l, phase: p.letter }))).find((l) => l.rawMaterial.code === "S-011")!;
+  }
+  const setShare = async (share: number) => {
+    const line = await phenoxyethanolLine();
+    await changeLine("KN-07", 3, line.id, { phase: line.phase, rawMaterialCode: "S-011", share, qs: false });
+  };
+
+  it("lets an accepted deviation cover the total at its acceptance, not at its request", async () => {
+    await signIn("u-tomasz-wrobel");
+    await requestDeviation("KN-07", 3, "draft", "Phenoxyethanol", "Konserwacja.");
+    await setShare(0.85);
+    await signIn("u-piotr-nowicki");
+    const accepted = await decideDeviation("KN-07", 3, "draft", "Phenoxyethanol", true);
+    expect(versionOf(accepted, 3)?.deviations[0]).toMatchObject({ total: 850, decision: { accepted: true } });
+    expect(versionOf(accepted, 3)?.history.at(-1)).toMatchObject({ type: "deviation-accepted", total: 850 });
+    await signIn("u-tomasz-wrobel");
+    await setShare(0.9);
+    const composition = await getComposition("KN-07", 3);
+    const water = composition.phases[0]!.lines.find((l) => l.rawMaterial.code === "S-001")!;
+    await changeLine("KN-07", 3, water.id, { phase: "A", rawMaterialCode: "S-001", share: null, qs: true });
+    await submitVersion("KN-07", 3, "draft");
+    await signIn("u-anna-kowal");
+    expect((await refusal(approveVersion("KN-07", 3, "submitted", KN07_WARNINGS))).message).toBe(
+      "Phenoxyethanol przekracza limit wewnętrzny 0,800 % – wymaga przyjętego odstępstwa.",
+    );
+  });
+
+  it("adds a new person to the editors once and keeps the author first", () => {
+    const tomasz = { id: "u-tomasz-wrobel", name: "Tomasz Wróbel" };
+    const anna = { id: "u-anna-kowal", name: "Anna Kowal" };
+    const version = { editors: [tomasz] } as unknown as Parameters<typeof withEditor>[0];
+    const edited = withEditor(version, anna);
+    expect(edited.editors).toEqual([tomasz, anna]);
+    expect(withEditor(edited, anna)).toBe(edited);
+    expect(withEditor(version, tomasz)).toBe(version);
+  });
+
+  it("records the limits in force at the moment of approval", async () => {
+    await kn07Within();
+    await submitVersion("KN-07", 3, "draft");
+    await signIn("u-ewa-lis");
+    await setLimit("phenoxyethanol", "internal", "leave-on", { form: { type: "number", value: 1 }, source: "PR-RD-04 pkt 5.1", verifiedAt: "2026-12-01" });
+    await signIn("u-anna-kowal");
+    await approveVersion("KN-07", 3, "submitted", KN07_WARNINGS);
+    const applied = (await getComposition("KN-07", 3)).appliedLimits ?? [];
+    expect(applied.find((a) => a.inci === "Phenoxyethanol")?.limit).toMatchObject({ state: "number", value: 1 });
+    expect(applied.map((a) => a.inci)).toEqual(expect.arrayContaining(["Aqua", "Glycerin", ...KN07_WARNINGS]));
+  });
+
+  it("refuses approval over a legal limit with the ingredient and the limit", async () => {
+    await kn07Within();
+    await setShare(1.2);
+    await submitVersion("KN-07", 3, "draft");
+    await signIn("u-anna-kowal");
+    expect(await refusal(approveVersion("KN-07", 3, "submitted", KN07_WARNINGS))).toMatchObject({
+      status: 409,
+      message: "Phenoxyethanol przekracza limit prawny 1,000 %; tej wersji nie można zatwierdzić.",
+    });
   });
 });

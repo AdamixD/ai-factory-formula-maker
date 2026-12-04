@@ -47,7 +47,7 @@ table's deviation cells, 1 badge and 1 filter on the formula list; 6 new mock en
 | Principle | Status |
 |---|---|
 | I. Spec-Driven | ✓ branch `feat/20-version-approval`, spec with Sources, plan, tasks to follow |
-| II. Specs are history, docs living state | ✓ glossary and domain model already define approval, deviation, warning acknowledgement, applied limit; `docs/structure.md` unchanged; the roadmap marks US-05 in progress |
+| II. Specs are history, docs living state | ✓ glossary and domain model define approval, deviation, warning acknowledgement, applied limit; the domain model gains the lapse of a deviation, a new request after a rejection or lapse, and four eyes for deviation decisions (BR-07, BR-09); `docs/structure.md` unchanged; the roadmap marks US-05 in progress |
 | III. Stable identifiers | ✓ cites FR-12…FR-15, FR-29, FR-32, FR-05, FR-20, NFR-01…NFR-03, BR-01, BR-04, BR-06…BR-11, BR-16 |
 | IV. Sources are evidence | ✓ reconstructed sample history marked as such in the data files; no change to `docs/sources/` |
 | V. Stages and gates | ✓ US-05 is the in-progress Now item of P1 |
@@ -76,16 +76,19 @@ web/src/
 ├── domain/formula.ts                      # version: editors, deviations, history; summary: deviationPending (R4)
 ├── domain/user.ts                         # rights formulas.review, deviations.decide (R5)
 ├── api/formulas.ts                        # submit, withdraw, approve, return, request/accept/reject deviation
+├── lib/approval-terms.ts                  # the refusal texts shared by the mock and the screens
 ├── mocks/data/formulas.ts                 # reconstructed history of ŻM-04 v2, ML-09 v2, approvals, KR-15 deviation (R7)
-├── mocks/store.ts                         # editors on change; applied limits on approval
-├── mocks/handlers/formulas.ts (+ .test.ts)# the approval endpoints and their refusals (R6)
+├── mocks/store.ts                         # applied limits now; changing the versions of a formula
+├── mocks/handlers/formulas.ts             # `withEditor`: editors on every composition and product type change
+├── mocks/handlers/approval.ts (+ .test.ts)# the approval endpoints and their refusals (R6)
 ├── features/formulas/Approval.tsx         # the section "Zatwierdzanie"
 ├── features/formulas/ApproveDialog.tsx    # warning acknowledgements
 ├── features/formulas/CommentDialog.tsx    # return, deviation request and rejection
 ├── features/formulas/History.tsx          # the chosen version's history
 ├── features/formulas/LimitTable.tsx       # the deviation cell of a row
 ├── features/formulas/FormulaPage.tsx      # the sections in order: Zatwierdzanie, Skład, Partia, Wersje, Historia
-├── features/formulas/FormulasPage.tsx     # badge and filter "Odstępstwo do decyzji"
+├── features/formulas/useApproval.tsx      # the actions, their dialogs and refusals
+├── features/formulas/columns.tsx, cells.tsx # badge and filter value "Odstępstwo do decyzji" of "W toku" (R8)
 └── features/formulas/*.test.tsx
 web/e2e/
 └── formula-approval.spec.ts               # stories 1–3

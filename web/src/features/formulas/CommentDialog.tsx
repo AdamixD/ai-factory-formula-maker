@@ -1,4 +1,6 @@
+import { CircleAlertIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -10,8 +12,8 @@ import { ErrorSummary, FieldMessage } from "./FieldMessage";
 
 // A dialog with one required text (US-05): the comment of a return, the justification of a
 // deviation request and the comment of its rejection (spec FR-007…FR-009). A failed check shows
-// the error summary and moves the focus to it (UX-FORM-02); a dialog with text asks before
-// dropping it (UX-FORM-10).
+// the error summary and moves the focus to it (UX-FORM-02); a refusal of the action shows in the
+// dialog, which stays open (UX-ACT-03); a dialog with text asks before dropping it (UX-FORM-10).
 
 export interface CommentRequest {
   title: string;
@@ -19,9 +21,8 @@ export interface CommentRequest {
   label: string;
   hint: string;
   submitLabel: string;
-  destructive?: boolean;
-  /** Resolves true when it was saved; the dialog then closes. */
-  onSave: (text: string) => Promise<boolean>;
+  /** Resolves null when it was saved (the dialog then closes), otherwise the refusal to show. */
+  onSave: (text: string) => Promise<string | null>;
 }
 
 export function CommentDialog({ request, onClose }: { request: CommentRequest | null; onClose: () => void }) {
@@ -29,6 +30,7 @@ export function CommentDialog({ request, onClose }: { request: CommentRequest | 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   // A newly opened request starts empty (state derived while rendering).
@@ -37,6 +39,7 @@ export function CommentDialog({ request, onClose }: { request: CommentRequest | 
     setShown(request);
     setText("");
     setError(undefined);
+    setRefusal(null);
     setPending(false);
   }
 
@@ -53,9 +56,11 @@ export function CommentDialog({ request, onClose }: { request: CommentRequest | 
       return;
     }
     setPending(true);
-    const saved = await request.onSave(result.data);
+    setRefusal(null);
+    const refused = await request.onSave(result.data);
     setPending(false);
-    if (saved) onClose();
+    if (refused) setRefusal(refused);
+    else onClose();
   }
 
   return (
@@ -68,6 +73,13 @@ export function CommentDialog({ request, onClose }: { request: CommentRequest | 
               <DialogDescription>{request?.description}</DialogDescription>
             </DialogHeader>
             <ErrorSummary id={`${id}-summary`} items={error ? [{ target: `${id}-text`, message: error }] : []} />
+            {refusal ? (
+              <Alert variant="destructive">
+                <CircleAlertIcon />
+                <AlertTitle>Nie można wykonać działania</AlertTitle>
+                <AlertDescription>{refusal}</AlertDescription>
+              </Alert>
+            ) : null}
             <Field data-invalid={error ? true : undefined}>
               <FieldLabel htmlFor={`${id}-text`}>{request?.label}</FieldLabel>
               <FieldDescription id={`${id}-hint`}>{request?.hint}</FieldDescription>
@@ -86,7 +98,7 @@ export function CommentDialog({ request, onClose }: { request: CommentRequest | 
               <Button type="button" variant="outline" onClick={guard.requestClose}>
                 Anuluj
               </Button>
-              <Button type="submit" variant={request?.destructive ? "destructive" : "default"} disabled={pending} aria-busy={pending || undefined}>
+              <Button type="submit" disabled={pending} aria-busy={pending || undefined}>
                 {pending ? <Spinner data-icon="inline-start" aria-hidden /> : null}
                 {request?.submitLabel}
               </Button>

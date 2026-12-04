@@ -103,7 +103,7 @@ export function seedFormulas(): Formula[] {
             ],
             history: [
               { type: "deviation-requested", by: ref("u-tomasz-wrobel"), at: "2026-09-16", inci: "Phenoxyethanol", total: 950, justification: KR15_JUSTIFICATION },
-              { type: "deviation-accepted", by: ref("u-piotr-nowicki"), at: "2026-09-18", inci: "Phenoxyethanol" },
+              { type: "deviation-accepted", by: ref("u-piotr-nowicki"), at: "2026-09-18", inci: "Phenoxyethanol", total: 950 },
             ],
           },
         ),

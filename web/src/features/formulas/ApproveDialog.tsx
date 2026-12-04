@@ -1,4 +1,6 @@
+import { CircleAlertIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,24 +10,28 @@ import { Spinner } from "@/components/ui/spinner";
 // The approval of a submitted version (US-05; FR-13, FR-29; spec Clarifications 3): every
 // ingredient with a missing limit or a text condition gets its own tick box, and "Zatwierdź" is
 // enabled only when all are ticked; a version without warnings is approved after this confirmation.
+// A refusal shows in the dialog, which stays open (UX-ACT-03).
 
 export interface ApproveRequest {
   version: number;
   /** The ingredients whose warnings the approver acknowledges, with the warning in words. */
   warnings: Array<{ inci: string; text: string }>;
-  onApprove: (acknowledged: string[]) => Promise<boolean>;
+  /** Resolves null when it was approved (the dialog then closes), otherwise the refusal to show. */
+  onApprove: (acknowledged: string[]) => Promise<string | null>;
 }
 
 export function ApproveDialog({ request, onClose }: { request: ApproveRequest | null; onClose: () => void }) {
   const id = useId();
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
 
   const [shown, setShown] = useState(request);
   if (request !== shown) {
     setShown(request);
     setTicked(new Set());
     setPending(false);
+    setRefusal(null);
   }
 
   const warnings = request?.warnings ?? [];
@@ -34,9 +40,11 @@ export function ApproveDialog({ request, onClose }: { request: ApproveRequest | 
   async function approve() {
     if (!request || !complete) return;
     setPending(true);
-    const approved = await request.onApprove(warnings.map((w) => w.inci));
+    setRefusal(null);
+    const refused = await request.onApprove(warnings.map((w) => w.inci));
     setPending(false);
-    if (approved) onClose();
+    if (refused) setRefusal(refused);
+    else onClose();
   }
 
   const toggle = (inci: string, checked: boolean) =>
@@ -54,9 +62,8 @@ export function ApproveDialog({ request, onClose }: { request: ApproveRequest | 
           <DialogHeader>
             <DialogTitle>Zatwierdzić wersję v{request?.version}?</DialogTitle>
             <DialogDescription>
-              {warnings.length > 0
-                ? "Zatwierdzona wersja jest tylko do odczytu. Potwierdź każdy składnik, którego limitu nie da się sprawdzić liczbowo."
-                : "Zatwierdzona wersja jest tylko do odczytu, a poprzednia zatwierdzona wersja zostanie zastąpiona."}
+              Zatwierdzona wersja jest tylko do odczytu, a poprzednia zatwierdzona wersja zostanie zastąpiona.
+              {warnings.length > 0 ? " Potwierdź każdy składnik, którego limitu nie da się sprawdzić liczbowo." : null}
             </DialogDescription>
           </DialogHeader>
           {warnings.length > 0 ? (
@@ -77,6 +84,13 @@ export function ApproveDialog({ request, onClose }: { request: ApproveRequest | 
                 Potwierdzono {ticked.size} z {warnings.length}.
               </p>
             </fieldset>
+          ) : null}
+          {refusal ? (
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertTitle>Nie można zatwierdzić</AlertTitle>
+              <AlertDescription>{refusal}</AlertDescription>
+            </Alert>
           ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

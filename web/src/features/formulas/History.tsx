@@ -25,7 +25,11 @@ function Details({ event }: { event: ApprovalEvent }) {
         </span>
       );
     case "deviation-accepted":
-      return <span>{event.inci}</span>;
+      return (
+        <span>
+          {event.inci} <span className="tabular-nums">{percentText(format, fromThousandths(event.total))}</span>
+        </span>
+      );
     case "deviation-rejected":
       return (
         <span className="grid">

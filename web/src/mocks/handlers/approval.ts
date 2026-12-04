@@ -18,6 +18,7 @@ import { totalOf } from "@/domain/composition";
 import { type Formula, type FormulaVersion, VersionStateSchema } from "@/domain/formula";
 import { inciKey } from "@/domain/limit-check";
 import type { User } from "@/domain/user";
+import { blockText, submissionRefusalText } from "@/lib/approval-terms";
 import { appliedLimitsNow, changeVersions, checkOf, compositionOf, keyOf, store } from "../store";
 import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
 
@@ -34,9 +35,6 @@ const ApproveSchema = StateSchema.extend({ acknowledged: z.array(z.string()) });
 const ReturnSchema = StateSchema.extend({ comment: CommentSchema });
 const RequestSchema = StateSchema.extend({ inci: z.string().min(1), justification: CommentSchema });
 const DecisionSchema = StateSchema.extend({ accept: z.boolean(), comment: z.string().trim().max(500, "Najwyżej 500 znaków").optional() });
-
-/** Thousandths of a percent with 3 decimals and a decimal comma, as the screens show them. */
-const percent = (thousandths: number) => (thousandths / 1000).toFixed(3).replace(".", ",");
 
 interface Target {
   formula: Formula;
@@ -76,7 +74,7 @@ export const approvalHandlers = [
     const composition = compositionOf(found.formula.number, found.version.version);
     if (!composition) return notFound("formula version");
     const refusal = submissionRefusal(totalOf(composition));
-    if (refusal) return refused(`Suma składu to ${percent(refusal.total)} %; przesłać można tylko 100,00 % ±0,01 %.`);
+    if (refusal) return refused(submissionRefusalText(refusal.total));
     return answer(found, (v) => withEvent({ ...v, state: "submitted" }, { type: "submitted", by: person(user), at: today() }));
   }),
   http.post(`${base}/withdraw`, async ({ params, request }) => {
@@ -99,11 +97,10 @@ export const approvalHandlers = [
     if (input instanceof Response) return input;
     const found = target(params, input.state);
     if (found instanceof Response) return found;
-    if (!mayReview(user, found.version)) return forbidden("Wersję zatwierdza recenzent, który jej nie edytował.");
+    if (!mayReview(user, found.version)) return forbidden("Only a reviewer who did not edit the version approves it");
     const checks = checkOf(found.formula.number, found.version);
     const block = approvalBlocks(checks, found.version.deviations)[0];
-    if (block?.kind === "legal") return refused(`${block.inci} przekracza limit prawny ${percent(block.limit)} %; tej wersji nie można zatwierdzić.`);
-    if (block) return refused(`${block.inci} przekracza limit wewnętrzny ${percent(block.limit)} % – wymaga przyjętego odstępstwa.`);
+    if (block) return refused(blockText(block));
     const warnings = warningsToAcknowledge(checks);
     const missing = warnings.find((inci) => !input.acknowledged.some((a) => inciKey(a) === inciKey(inci)));
     if (missing) return refused(`Potwierdź ostrzeżenie składnika ${missing}.`);
@@ -134,7 +131,7 @@ export const approvalHandlers = [
     if (input instanceof Response) return input;
     const found = target(params, input.state);
     if (found instanceof Response) return found;
-    if (!mayReview(user, found.version)) return forbidden("Wersję zwraca recenzent, który jej nie edytował.");
+    if (!mayReview(user, found.version)) return forbidden("Only a reviewer who did not edit the version returns it");
     return answer(found, (v) => withEvent({ ...v, state: "draft" }, { type: "returned", by: person(user), at: today(), comment: input.comment }));
   }),
 
@@ -170,18 +167,19 @@ export const approvalHandlers = [
     if (input instanceof Response) return input;
     const found = target(params, input.state);
     if (found instanceof Response) return found;
-    if (!mayDecideDeviation(user, found.version)) return forbidden("Odstępstwo przyjmuje kierownik R&D, który nie edytował wersji.");
+    if (!mayDecideDeviation(user, found.version)) return forbidden("Only a head of R&D who did not edit the version decides a deviation");
     const deviation = deviationOf(found.version.deviations, String(params.inci));
     if (!deviation || deviation.decision) return refused("Brak prośby o odstępstwo do decyzji.");
     const comment = input.comment?.trim() || null;
     if (!input.accept && !comment) return invalid("comment", "Wpisz komentarz");
     const at = today();
     const by = person(user);
+    // An accepted deviation covers the ingredient's total at the time of acceptance (spec Clarifications 2).
+    const total = checkOf(found.formula.number, found.version).find((c) => inciKey(c.inci) === inciKey(deviation.inci))?.total ?? deviation.total;
     const event: ApprovalEvent = input.accept
-      ? { type: "deviation-accepted", by, at, inci: deviation.inci }
+      ? { type: "deviation-accepted", by, at, inci: deviation.inci, total }
       : { type: "deviation-rejected", by, at, inci: deviation.inci, comment: comment ?? "" };
-    return answer(found, (v) =>
-      withEvent({ ...v, deviations: v.deviations.map((d) => (d === deviation || inciKey(d.inci) === inciKey(deviation.inci) ? { ...d, decision: { accepted: input.accept, by, at, comment } } : d)) }, event),
-    );
+    const decided = { ...deviation, total: input.accept ? total : deviation.total, decision: { accepted: input.accept, by, at, comment } };
+    return answer(found, (v) => withEvent({ ...v, deviations: v.deviations.map((d) => (inciKey(d.inci) === inciKey(deviation.inci) ? decided : d)) }, event));
   }),
 ];

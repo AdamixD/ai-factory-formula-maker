@@ -7,6 +7,7 @@ import { fromThousandths } from "@/domain/composition";
 import type { VersionState } from "@/domain/formula";
 import { type IngredientCheck, isFlagged as flaggedIn } from "@/domain/limit-check";
 import { capitalised, KIND, MISSING, NOT_RESTRICTED, percentText } from "@/lib/limit-terms";
+import { lapseText, NO_DEVIATION_FROM_LEGAL } from "@/lib/approval-terms";
 import { DEVIATION_STATE, LIMIT_HINT, LIMIT_STATE, shareText } from "./labels";
 import type { DeviationActions } from "./useApproval";
 
@@ -110,7 +111,7 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
       state === "pending"
         ? `${deviation.requestedBy.name}, ${format.date(deviation.requestedAt, "medium")}`
         : state === "lapsed"
-          ? `przyjęte do ${percentText(format, fromThousandths(deviation.total))}; suma wzrosła`
+          ? lapseText(deviation.total)
           : `${deviation.decision?.by.name ?? ""}, ${deviation.decision ? format.date(deviation.decision.at, "medium") : ""}`;
     parts.push(
       <span key="state" className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -122,7 +123,7 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
     if (state === "pending" && actions.accept && actions.reject) {
       parts.push(
         <span key="decide" className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => actions.accept?.(deviation.inci)} aria-label={`Przyjmij odstępstwo: ${check.inci}`}>
+          <Button size="sm" variant="outline" onClick={() => actions.accept?.(deviation.inci)} aria-label={`Przyjmij odstępstwo: ${check.inci}`}>
             Przyjmij
           </Button>
           <Button size="sm" variant="outline" onClick={() => actions.reject?.(deviation.inci)} aria-label={`Odrzuć odstępstwo: ${check.inci}`}>
@@ -131,6 +132,8 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
         </span>,
       );
     }
+  } else if (check.exceeded?.kind === "legal") {
+    parts.push(<Hint key="legal">{NO_DEVIATION_FROM_LEGAL}</Hint>);
   }
   if (mayRequest) {
     parts.push(

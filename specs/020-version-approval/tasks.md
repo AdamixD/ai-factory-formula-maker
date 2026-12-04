@@ -23,7 +23,7 @@ description: "Tasks of 020 version approval"
 - [X] T002 [P] `src/domain/approval.ts` (data-model.md Deviation, Approval event, Acknowledgement; research.md R1–R3): `submissionRefusal`, `mayAuthor`, `mayReview`, `mayDecideDeviation`, `deviationState`, `approvalBlocks`, `warningsToAcknowledge`, with unit tests in `src/domain/approval.test.ts` (99,990 % and 100,010 % accepted, 99,989 % and 100,011 % refused; reviewer rights and four eyes; legal block never lifted; internal block lifted by an accepted deviation, not by a pending, rejected or lapsed one; lapse when the total rises, not when it falls; warnings of missing and text limits)
 - [X] T003 [P] Rights `formulas.review` and `deviations.decide` in `src/domain/user.ts` (research.md R5) with its tests
 - [X] T004 Version fields `editors`, `deviations`, `history`, `acknowledgements` and the summary's `deviationPending` in `src/domain/formula.ts` (research.md R4); `visibleVersions` strips them for marketing except the approval event; existing fixtures and tests updated
-- [X] T005 Seed data in `src/mocks/data/formulas.ts` (research.md R7): editors, approval events, the KR-15 v1 deviation, ŻM-04 v2 submitted 28.11.2026, ML-09 v2 submitted 25.11.2026 and returned 26.11.2026 with a comment, each marked as reconstructed for the prototype; `src/mocks/store.ts` records editors on every composition and product type change
+- [X] T005 Seed data in `src/mocks/data/formulas.ts` (research.md R7): editors, approval events, the KR-15 v1 deviation, ŻM-04 v2 submitted 28.11.2026, ML-09 v2 submitted 25.11.2026 and returned 26.11.2026 with a comment, each marked as reconstructed for the prototype; `withEditor` in `src/mocks/handlers/formulas.ts` records editors on every composition and product type change
 
 **Checkpoint**: versions carry their record and the rules are decided by the domain.
 
@@ -35,7 +35,7 @@ description: "Tasks of 020 version approval"
 
 **Independent Test**: spec.md US-1 (KN-07 v3 refused at 99,980 %, accepted after q.s., withdrawn).
 
-- [X] T006 [US1] Mock endpoints `submit` and `withdraw` with the state guard (409) in `src/mocks/handlers/formulas.ts` and the client in `src/api/formulas.ts` (research.md R6); handler tests in `src/mocks/handlers/formulas.test.ts`
+- [X] T006 [US1] Mock endpoints `submit` and `withdraw` with the state guard (409) in `src/mocks/handlers/approval.ts` and the client in `src/api/formulas.ts` (research.md R6); handler tests in `src/mocks/handlers/approval.test.ts`
 - [X] T007 [US1] `src/features/formulas/Approval.tsx`: the section "Zatwierdzanie" above "Skład" in `src/features/formulas/FormulaPage.tsx` with the state, what blocks approval, the author's actions and the refusal message (spec FR-001, FR-002, FR-014); feature tests in `src/features/formulas/Approval.test.tsx`
 
 ---
@@ -60,7 +60,7 @@ description: "Tasks of 020 version approval"
 
 - [X] T011 [US3] Mock endpoints `deviations` (request) and `deviations/:inci/decision` with tests (spec FR-008…FR-010)
 - [X] T012 [US3] The deviation cell of a row in `src/features/formulas/LimitTable.tsx` (request, pending, accepted, rejected with comment, lapsed; actions per role) and pending requests with "Przyjmij" / "Odrzuć" in `Approval.tsx`; feature tests
-- [X] T013 [US3] Badge and filter "Odstępstwo do decyzji" in `src/features/formulas/FormulasPage.tsx` and `src/features/formulas/search.ts` (spec FR-013); feature tests
+- [X] T013 [US3] Badge and filter value "Odstępstwo do decyzji" of "W toku" in `src/features/formulas/columns.tsx`, `cells.tsx` and `labels.ts` (spec FR-013, research.md R8); feature tests
 
 ---
 
