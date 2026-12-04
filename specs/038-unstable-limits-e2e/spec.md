@@ -17,6 +17,10 @@
 - Q: Retries or longer timeouts as the fix? → A: No: the test waits for the right event (the save is done), not longer for the wrong one.
 - Q: Is "Maximum update depth exceeded" in the failed run part of this defect? → A: No. It is printed by the unit tests (`src/app/bootstrap.test.tsx`, which passes), in another step of the job and another process; "The service did not answer" is the expected error of a passing unit test (`src/components/blocks/states.test.tsx`). The render loop warning gets its own follow-up issue.
 
+### Session 2026-12-05 (product owner, after the first CI run of the pull request)
+
+- Q: The pull request's CI failed on another unstable state, the page capture "TN-03 without phase B" of `web/e2e/formula-editor.spec.ts` US4 (dark, 15% of the pixels differ, passed on retry). Fix it here? → A: If it is the same class as #38 (the capture is taken before the state settles), fix it in this pull request; otherwise a separate P2 issue, a rerun and a word to the product owner before the merge. Outcome: investigated (research R4); the cause is larger – the section capture that would replace the page capture also differs between runs in its bottom row – so it stays with #43 and this pull request does not change `formula-editor.spec.ts`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The compliance flag test passes on every run (Priority: P1)
@@ -66,6 +70,7 @@ The team relies on the acceptance test of FR-25: regulatory raises the internal 
 | Source | Reference | Used for |
 |---|---|---|
 | #38 | issue, 2026-12-04 | the defect report and the failed run |
+| #43 | issue, 2026-12-05 | the second unstable state (formula-editor US4), left to its own fix |
 | FR-25 | docs/requirements/requirements.md | the behaviour the test verifies |
 | specs/017-limit-check | User Story 3 | the acceptance scenario of the test |
 | ADR-0037 (ai-factory-core) | e2e state helper | why `e2e/state.ts` is not changed |

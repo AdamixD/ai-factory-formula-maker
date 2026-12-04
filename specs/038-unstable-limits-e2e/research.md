@@ -75,3 +75,35 @@ The fixed case, unchanged application, in the pinned container
 retries (`retries: 0`, so a single failure counts):
 `npx playwright test e2e/formula-limits.spec.ts -g "raises the limit back" --repeat-each=30` –
 **60 passed, 0 failed** (30 light, 30 dark, 8.9 min). The whole file on the host: 10 passed.
+
+## R4 – The second unstable state: "TN-03 without phase B" (2026-12-05)
+
+- **Evidence**: on the pull request's first CI run (47441509266, head f5d56a2) the page capture
+  "TN-03 without phase B" of `web/e2e/formula-editor.spec.ts` US4 failed in dark with 203,131
+  pixels (15%) different and passed on its retry. The actual and the expected image show the same
+  content – phase B removed, "Dodaj fazę B", the notice "Usunięto fazę B" – with the page scrolled
+  about 525 px apart.
+- **Cause**: the scroll position at the capture is not fixed. Measured over 8 runs on the host:
+  the page is at 0 or 813 px when the phase menu is clicked (the test waits only for the
+  composition table, so the sections above "Skład" may still be loading; when the menu's button is
+  below the fold, the click scrolls to it) and at 0 or 888 px after the removal. The state is
+  right; a page capture of it is unstable by nature, like the earlier states of this file that
+  moved to `{ region }` ("phase with lines refused", the dialogs).
+- **Tried** (in the pinned container, not committed): (1) wait until no section of the page is
+  loading (no `status` named "Wczytywanie …" or "Sprawdzanie …") before the phase menu is used –
+  the scroll at the click and after the removal is then 0 every time (10 of 10) and the section
+  "Skład" starts at 331 px; (2) capture the section "Skład" after the notice has left, as the
+  state "five phases A–E" does. (2) needs a 5 s wait for the notice, which took the test past
+  Playwright's default 30 s in the emulated container (the run stopped inside the next
+  `closeToasts`, so it first looked like a notice that never leaves).
+- **Result**: still unstable. The section capture (968 × 977 px) gives two different images over
+  repeated runs, in both colour modes and with (1) in place: only its bottom row differs (968
+  pixels, up to 25 levels per channel – the next section's border at a varying sub-pixel offset),
+  far over the comparison's 25 pixels. Two renders in a row can agree and the next ten still
+  flip. The emulated container also missed the first assertion after `page.goto` (5 s) in 2 to 5
+  of 20 runs.
+- **Decision** (the product owner's rule of 2026-12-05): the cause is not the wait of #38 and its
+  fix is larger (why a section capture's edge moves by a sub-pixel; whether CI's native runner
+  shows it; possibly `checkState` of core, which rounds positions of popups only), so it stays
+  with #43, P2. This pull request leaves `formula-editor.spec.ts` unchanged; its CI run passed on
+  a rerun of the failed job (47441509266, attempt 2).
