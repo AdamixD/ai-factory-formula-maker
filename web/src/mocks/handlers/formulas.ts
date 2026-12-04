@@ -5,6 +5,7 @@ import { today } from "@/domain/change";
 import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
 import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, versionKey, visibleVersions } from "@/domain/formula";
+import { reservedRefusal } from "@/domain/draft";
 import { nextVariant, variantSources } from "@/domain/variant";
 import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
@@ -23,6 +24,13 @@ const ProductTypeInputSchema = z.object({ productType: ProductTypeSchema });
 const VariantInputSchema = z.object({ from: z.string().min(1) });
 
 const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
+
+/** Why a number cannot be given to a new formula or a copy: in use, or reserved by a discarded formula (BR-12); null when free. */
+export function numberRefusal(number: string): string | null {
+  if (findFormula(number)) return `Receptura ${number} już istnieje. Podaj inny numer.`;
+  const reservation = store.reservedNumbers.get(number);
+  return reservation ? reservedRefusal(number, reservation) : null;
+}
 
 interface Draft {
   formula: Formula;
@@ -108,7 +116,8 @@ export const formulaHandlers = [
     if (user instanceof Response) return user;
     const input = await parse(request, FormulaInputSchema);
     if (input instanceof Response) return input;
-    if (findFormula(input.number)) return refused(`Receptura ${input.number} już istnieje. Podaj inny numer.`, "number");
+    const taken = numberRefusal(input.number);
+    if (taken) return refused(taken, "number");
     const date = today();
     const formula: Formula = {
       number: input.number,

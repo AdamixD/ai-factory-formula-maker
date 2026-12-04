@@ -9,7 +9,8 @@ import { EVENT_LABEL, selectedName, sourceName } from "./labels";
 // The approval history of the chosen version, oldest first (US-05; spec FR-012; NFR-02): every
 // submission, withdrawal, return with its comment, deviation request and decision, and the
 // approval with the warnings it acknowledged; a variant's start, its closure as not selected and the
-// expiry of its pending deviation requests then (US-06, specs/029-parallel-variants research R3).
+// expiry of its pending deviation requests then (US-06, specs/029-parallel-variants research R3); a
+// take-over, a discard and the start of a copy (US-09, specs/034-copy-take-over-discard research R3).
 
 function Details({ event, formula }: { event: ApprovalEvent; formula: Formula }) {
   const format = useFormat();
@@ -44,6 +45,15 @@ function Details({ event, formula }: { event: ApprovalEvent; formula: Formula })
       return <span>zatwierdzono {selectedName(event.selected)}</span>;
     case "deviation-expired":
       return <span>{event.inci} – wariant niewybrany</span>;
+    // Names are never declined (US-09 research R4): the person follows a colon.
+    case "taken-over":
+      return <span>poprzedni autor: {event.from.name}</span>;
+    case "copied":
+      return (
+        <span>
+          z {event.formula} {event.version}
+        </span>
+      );
     case "approved":
       return event.acknowledged.length > 0 ? <span>Potwierdzone ostrzeżenia: {event.acknowledged.join(", ")}</span> : <span className="text-muted-foreground">–</span>;
     default:

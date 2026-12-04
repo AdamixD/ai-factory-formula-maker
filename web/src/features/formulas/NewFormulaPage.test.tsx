@@ -2,6 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
+import { discardVersion } from "@/api/formulas";
+import { signIn } from "@/api/session";
+import { today } from "@/domain/change";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
 
@@ -40,6 +43,20 @@ describe("create a formula", () => {
     await u.click(screen.getByRole("radio", { name: /leave-on/ }));
     await u.click(submit);
     expect(await screen.findAllByText("Receptura KN-07 już istnieje. Podaj inny numer.")).not.toHaveLength(0);
+  });
+
+  it("refuses the number of a discarded formula at the field (US-09, BR-12)", async () => {
+    await signIn("u-kamil-duda");
+    await discardVersion("TN-03", "1A", "draft");
+    const u = userEvent.setup();
+    renderApp("/formulas/new", { as: "u-anna-kowal" });
+    await u.type(await screen.findByLabelText("Numer receptury"), "TN-03");
+    await u.type(screen.getByLabelText("Nazwa"), "Tonik");
+    await u.click(screen.getByRole("radio", { name: /rinse-off/ }));
+    await u.click(screen.getByRole("button", { name: "Utwórz recepturę" }));
+    const date = new Intl.DateTimeFormat("pl", { dateStyle: "medium" }).format(new Date(`${today()}T00:00:00`));
+    expect(await screen.findAllByText(`Numer TN-03 należał do receptury odrzuconej ${date} (odrzucenie: Kamil Duda). Podaj inny numer.`)).not.toHaveLength(0);
+    expect(screen.getByLabelText("Numer receptury")).toHaveAttribute("aria-invalid", "true");
   });
 
   it("creates the formula and opens its draft v1 with empty phases A, B and C", async () => {

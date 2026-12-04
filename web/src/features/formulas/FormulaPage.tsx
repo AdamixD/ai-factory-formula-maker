@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getFormula } from "@/api/formulas";
-import { useRouteParams, useUrlState } from "@/components/blocks/navigation";
+import { useNavigateTo, useRouteParams, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
 import { type Formula, versionKey, versionName } from "@/domain/formula";
@@ -21,13 +21,15 @@ import { VersionsTable } from "./VersionsTable";
 // version's product type, newest first; "Partia" scales the chosen version to a batch (US-07);
 // "Zatwierdzanie" above "Skład" and "Historia" at the end carry its approval (US-05). The mock sends marketing only
 // versions that were approved, and no composition (the marketing view is US-08). "Wersje" chooses
-// the version, compares two and starts a variant (US-06).
+// the version, compares two and starts a variant (US-06), and copies the version shown into a new
+// formula; "Zatwierdzanie" also takes over and discards a draft variant (US-09).
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
 
 export function FormulaPage() {
   const { number = "" } = useRouteParams();
   const { user } = useSession();
+  const navigateTo = useNavigateTo();
   const withWork = user ? can(user.role, "formulas.viewWork") : false;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -61,6 +63,15 @@ export function FormulaPage() {
     load: composition.load,
     onFormulaChange: (changed) => setLoad({ status: "ready", formula: changed }),
     reloadComposition: composition.retry,
+    // After a discard the page shows the version it opens with; a discarded formula leaves for the list (US-09, FR-24).
+    onDiscarded: (changed) => {
+      if (!changed) {
+        navigateTo("/formulas");
+        return;
+      }
+      setLoad({ status: "ready", formula: changed });
+      setSearch({ version: "" });
+    },
   });
 
   if (load.status === "ready" && !load.formula) return <NotFound />;

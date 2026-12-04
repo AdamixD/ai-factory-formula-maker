@@ -2,6 +2,7 @@ import { type Composition, CompositionSchema, type PhaseLetter } from "@/domain/
 import { type Formula, type FormulaVersion, versionKey, versionName } from "@/domain/formula";
 import { type AppliedLimit, type CheckedIngredient, effectiveLimit, type Ingredient } from "@/domain/ingredient";
 import { checkLimits, type ComplianceIssue, complianceIssues, type IngredientCheck } from "@/domain/limit-check";
+import type { Reservation } from "@/domain/draft";
 import { codeNumber, type RawMaterial, type Usage } from "@/domain/raw-material";
 import { EARLIER_APPLIED_LIMITS } from "./data/applied-limits";
 import { SEED_COMPOSITIONS } from "./data/compositions";
@@ -41,6 +42,8 @@ interface State {
   highestCode: number;
   /** The highest line number ever given. */
   highestLine: number;
+  /** The numbers of discarded formulas with who discarded them and when; never used again (BR-12; specs/034-copy-take-over-discard research R2). */
+  reservedNumbers: Map<string, Reservation>;
 }
 
 function seed(): State {
@@ -78,6 +81,7 @@ function seed(): State {
     ...state,
     highestCode: Math.max(...rawMaterials.map((r) => codeNumber(r.code))),
     highestLine,
+    reservedNumbers: new Map<string, Reservation>(),
   };
 }
 

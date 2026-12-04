@@ -14,17 +14,17 @@ description: "Tasks of 034 copy, take-over and discard"
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm `npm run lint`, `npm run typecheck` and `npm test` pass in `web/` on the branch before changes
+- [X] T001 Confirm `npm run lint`, `npm run typecheck` and `npm test` pass in `web/` on the branch before changes
 
 ---
 
 ## Phase 2: Foundational
 
-- [ ] T002 `src/domain/formula.ts` (data-model.md Formula version.state, Formula version.letter): state `discarded`, refinements (a letter, no approver; at least one version not discarded); `findVersion` callers that choose or compare versions skip discarded ones; unit tests in `src/domain/formula.test.ts`
-- [ ] T003 [P] `src/domain/approval.ts` (data-model.md History events, Formula version.history): events `taken-over` (`from`), `discarded`, `copied` (`formula`, `version`); labels in `src/features/formulas/labels.ts` and details in `src/features/formulas/History.tsx` (research.md R3, R4), including "(odrzucony)" after a discarded source of `created`
-- [ ] T004 `src/domain/draft.ts` (data-model.md Rules): `mayTakeOver`, `mayDiscard`, `mayCopy`, `discardsFormula`, `reservedRefusal`; unit tests in `src/domain/draft.test.ts`
-- [ ] T005 `src/mocks/store.ts` (data-model.md Mock store.reservedNumbers) and `src/mocks/handlers/formulas.ts`: `POST /api/formulas` refuses a reserved number at the field `number` with `reservedRefusal`; summaries, the visible versions and the open-variant reads ignore discarded versions (spec FR-009); tests in `src/mocks/handlers/formulas.test.ts`
-- [ ] T006 [P] `src/features/formulas/versions.ts`, `search.ts` and `ComparisonPage.tsx`: the default and chosen version and the compared versions skip discarded ones (research.md R6); the version choice in `Composition.tsx` lists none
+- [X] T002 `src/domain/formula.ts` (data-model.md Formula version.state, Formula version.letter): state `discarded`, refinements (a letter, no approver; at least one version not discarded); `findVersion` callers that choose or compare versions skip discarded ones; unit tests in `src/domain/formula.test.ts`
+- [X] T003 [P] `src/domain/approval.ts` (data-model.md History events, Formula version.history): events `taken-over` (`from`), `discarded`, `copied` (`formula`, `version`); labels in `src/features/formulas/labels.ts` and details in `src/features/formulas/History.tsx` (research.md R3, R4), including "(odrzucony)" after a discarded source of `created`
+- [X] T004 `src/domain/draft.ts` (data-model.md Rules): `mayTakeOver`, `mayDiscard`, `mayCopy`, `discardsFormula`, `reservedRefusal`; unit tests in `src/domain/draft.test.ts`
+- [X] T005 `src/mocks/store.ts` (data-model.md Mock store.reservedNumbers) and `src/mocks/handlers/formulas.ts`: `POST /api/formulas` refuses a reserved number at the field `number` with `reservedRefusal`; summaries, the visible versions and the open-variant reads ignore discarded versions (spec FR-009); tests in `src/mocks/handlers/formulas.test.ts`
+- [X] T006 [P] `src/features/formulas/versions.ts`, `search.ts` and `ComparisonPage.tsx`: the default and chosen version and the compared versions skip discarded ones (research.md R6); the version choice in `Composition.tsx` lists none
 
 **Checkpoint**: the state exists and every reader of versions ignores it.
 
@@ -36,8 +36,8 @@ description: "Tasks of 034 copy, take-over and discard"
 
 **Independent Test**: spec.md US-1 (Kamil Duda takes over KN-07 v3 A).
 
-- [ ] T007 [US1] Mock `POST /api/formulas/:number/versions/:version/take-over` `{ state, author }` in `src/mocks/handlers/drafts.ts` (registered in `src/mocks/handlers.ts`; data-model.md Formula version.author, Formula version.editors): author and editors, event `taken-over`; refusals: rights, not a draft, stale state or author, one's own; client `takeOverVersion` in `src/api/formulas.ts`; tests in `src/mocks/handlers/drafts.test.ts`
-- [ ] T008 [US1] "Przejmij wariant" in `src/features/formulas/useApproval.tsx` and `Approval.tsx`: offered by `mayTakeOver`, a confirmation dialog "Przejąć wariant v3 A?" naming the previous author who stays among the editors, refusal in the dialog, success toast and the page updated; feature tests in `src/features/formulas/Drafts.test.tsx`
+- [X] T007 [US1] Mock `POST /api/formulas/:number/versions/:version/take-over` `{ state, author }` in `src/mocks/handlers/drafts.ts` (registered in `src/mocks/handlers.ts`; data-model.md Formula version.author, Formula version.editors): author and editors, event `taken-over`; refusals: rights, not a draft, stale state or author, one's own; client `takeOverVersion` in `src/api/formulas.ts`; tests in `src/mocks/handlers/drafts.test.ts`
+- [X] T008 [US1] "Przejmij wariant" in `src/features/formulas/useApproval.tsx` and `Approval.tsx`: offered by `mayTakeOver`, a confirmation dialog "Przejąć wariant v3 A?" naming the previous author who stays among the editors, refusal in the dialog, success toast and the page updated; feature tests in `src/features/formulas/Drafts.test.tsx`
 
 **Checkpoint**: the take-over works on its own.
 
@@ -49,10 +49,10 @@ description: "Tasks of 034 copy, take-over and discard"
 
 **Independent Test**: spec.md US-2 (KN-07 v3 C, then TN-03 v1 A).
 
-- [ ] T009 [US2] Mock `POST /api/formulas/:number/versions/:version/discard` `{ state }` in `src/mocks/handlers/drafts.ts` (data-model.md Formula version.state, Formula version.deviations, Formula version.acknowledgements, Mock store.reservedNumbers): composition removed, deviations and acknowledgements emptied, event `discarded`; when `discardsFormula`, the formula and its compositions removed and the number reserved, answer `{ formula: null }`; refusals: rights, not the author, not a draft, stale state; client `discardVersion`; tests in `src/mocks/handlers/drafts.test.ts` (including the next letter after a discard)
-- [ ] T010 [US2] "Odrzuć wariant" in `src/features/formulas/useApproval.tsx` and `Approval.tsx`: offered by `mayDiscard`, a destructive confirmation "Odrzucić v3 A? Tej operacji nie można cofnąć." with the formula warning when `discardsFormula`; after a variant, the page shows its default version; after a formula, the formula list opens with a toast; feature tests in `src/features/formulas/Drafts.test.tsx`
-- [ ] T011 [US2] The discarded row in `src/features/formulas/VersionsTable.tsx` (research.md R6): plain name, no tick box, badge "Odrzucony" with "odrzucenie: <who>, <date>", "–" in "Zatwierdzenie"; `VERSION_STATE.discarded` in `labels.ts`; feature tests in `src/features/formulas/Variants.test.tsx`
-- [ ] T012 [P] [US2] `src/features/formulas/NewFormulaPage.tsx`: the reserved-number refusal shows at the number field (as an existing number does); test in `src/features/formulas/NewFormulaPage.test.tsx`
+- [X] T009 [US2] Mock `POST /api/formulas/:number/versions/:version/discard` `{ state }` in `src/mocks/handlers/drafts.ts` (data-model.md Formula version.state, Formula version.deviations, Formula version.acknowledgements, Mock store.reservedNumbers): composition removed, deviations and acknowledgements emptied, event `discarded`; when `discardsFormula`, the formula and its compositions removed and the number reserved, answer `{ formula: null }`; refusals: rights, not the author, not a draft, stale state; client `discardVersion`; tests in `src/mocks/handlers/drafts.test.ts` (including the next letter after a discard)
+- [X] T010 [US2] "Odrzuć wariant" in `src/features/formulas/useApproval.tsx` and `Approval.tsx`: offered by `mayDiscard`, a destructive confirmation "Odrzucić v3 A? Tej operacji nie można cofnąć." with the formula warning when `discardsFormula`; after a variant, the page shows its default version; after a formula, the formula list opens with a toast; feature tests in `src/features/formulas/Drafts.test.tsx`
+- [X] T011 [US2] The discarded row in `src/features/formulas/VersionsTable.tsx` (research.md R6): plain name, no tick box, badge "Odrzucony" with "odrzucenie: <who>, <date>", "–" in "Zatwierdzenie"; `VERSION_STATE.discarded` in `labels.ts`; feature tests in `src/features/formulas/Drafts.test.tsx`
+- [X] T012 [P] [US2] `src/features/formulas/NewFormulaPage.tsx`: the reserved-number refusal shows at the number field (as an existing number does); test in `src/features/formulas/NewFormulaPage.test.tsx`
 
 **Checkpoint**: discard and the reserved number work.
 
@@ -64,8 +64,8 @@ description: "Tasks of 034 copy, take-over and discard"
 
 **Independent Test**: spec.md US-3 (KN-07 v3 B → KN-20).
 
-- [ ] T013 [US3] Mock `POST /api/formulas/:number/versions/:version/copy` `{ number, name }` in `src/mocks/handlers/drafts.ts`: new formula v1 A with the source's product type, phases and lines (new line ids), author and only editor the copier, event `copied` with the source's name; refusals: rights, discarded source, number in use or reserved (field `number`), invalid fields (`FormulaInputSchema` rules); client `copyVersion`; tests in `src/mocks/handlers/drafts.test.ts`
-- [ ] T014 [US3] `src/features/formulas/CopyDialog.tsx` and "Kopiuj recepturę" in `VersionsTable.tsx` (research.md R7): offered by `mayCopy`, dialog with the source named, number and name fields (name prefilled "Kopia – <name>"), field messages, the new formula's page opened with a toast; feature tests in `src/features/formulas/Drafts.test.tsx`
+- [X] T013 [US3] Mock `POST /api/formulas/:number/versions/:version/copy` `{ number, name }` in `src/mocks/handlers/drafts.ts`: new formula v1 A with the source's product type, phases and lines (new line ids), author and only editor the copier, event `copied` with the source's name; refusals: rights, discarded source, number in use or reserved (field `number`), invalid fields (`FormulaInputSchema` rules); client `copyVersion`; tests in `src/mocks/handlers/drafts.test.ts`
+- [X] T014 [US3] `src/features/formulas/CopyDialog.tsx` and "Kopiuj recepturę" in `VersionsTable.tsx` (research.md R7): offered by `mayCopy`, dialog with the source named, number and name fields (name prefilled "Kopia – <name>"), field messages, the new formula's page opened with a toast; feature tests in `src/features/formulas/Drafts.test.tsx`
 
 **Checkpoint**: all three stories work independently.
 

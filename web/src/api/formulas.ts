@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { type Composition, CompositionSchema, type LineInput, type MoveDirection, type PhaseLetter } from "@/domain/composition";
 import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema, type ProductType, type VersionState } from "@/domain/formula";
 import { ApiError, request } from "./client";
@@ -90,3 +91,22 @@ export const requestDeviation = (number: string, version: string, state: Version
 
 export const decideDeviation = (number: string, version: string, state: VersionState, inci: string, accept: boolean, comment?: string) =>
   act(number, version, `/deviations/${encodeURIComponent(inci)}/decision`, { state, accept, ...(comment ? { comment } : {}) });
+
+// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-24;
+// specs/034-copy-take-over-discard research R5).
+
+/** Takes over a draft variant whose author the page showed (FR-23); answers the formula. */
+export const takeOverVersion = (number: string, version: string, state: VersionState, author: string) => act(number, version, "/take-over", { state, author });
+
+const DiscardAnswerSchema = z.object({ formula: FormulaSchema.nullable() });
+
+/** Discards one's own draft variant (FR-24); answers the formula, or null when the formula was discarded with it. */
+export async function discardVersion(number: string, version: string, state: VersionState): Promise<Formula | null> {
+  const answer = DiscardAnswerSchema.parse(await request(`${versionPath(number, version)}/discard`, { method: "POST", body: JSON.stringify({ state }) }));
+  return answer.formula;
+}
+
+/** Copies a version into a new formula with draft v1 A (FR-22); answers the new formula. */
+export async function copyVersion(number: string, version: string, input: Pick<FormulaInput, "number" | "name">): Promise<Formula> {
+  return FormulaSchema.parse(await request(`${versionPath(number, version)}/copy`, { method: "POST", body: JSON.stringify(input) }));
+}
