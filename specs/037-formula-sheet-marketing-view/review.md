@@ -59,10 +59,10 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | standards | web/src/features/formulas/FormulaPage.tsx:101 | T011 | No test covers the reset of the failed-copy `Alert` when another version is chosen (the `key` on `InciList`); the end-to-end test reloads the page. | open |
-| R3-2 | P3 | ui | web/e2e/formula-sheet.spec.ts:53 | – | With an invalid batch size the quick choices "5 kg" and "250 kg" take the error colour with the field (`SizeField`, as in "Partia"). | open |
-| R3-3 | P3 | spec | web/src/features/formulas/SheetPage.tsx:219 | II | Research R1 still calls the page's settings "Ustawienia karty", a name the page no longer gives them. | open |
-| R3-4 | P3 | standards | web/src/features/formulas/SheetPage.test.tsx:107 | – | The test's `#root` element is removed only on its last line; a failed assertion would leak it into later tests. | open |
-| R3-5 | P3 | data | docs/GLOSSARY.md:61 | FR-25 | FR-25 still says "approved current version", which no glossary term covers any more. | open |
+| R3-1 | P2 | standards | web/src/features/formulas/FormulaPage.tsx:101 | T011 | No test covers the reset of the failed-copy `Alert` when another version is chosen (the `key` on `InciList`); the end-to-end test reloads the page. | deferred: #39 |
+| R3-2 | P3 | ui | web/e2e/formula-sheet.spec.ts:53 | – | With an invalid batch size the quick choices "5 kg" and "250 kg" take the error colour with the field (`SizeField`, as in "Partia"). | deferred: #39 |
+| R3-3 | P3 | spec | web/src/features/formulas/SheetPage.tsx:219 | II | Research R1 still calls the page's settings "Ustawienia karty", a name the page no longer gives them. | deferred: #39 |
+| R3-4 | P3 | standards | web/src/features/formulas/SheetPage.test.tsx:107 | – | The test's `#root` element is removed only on its last line; a failed assertion would leak it into later tests. | deferred: #39 |
+| R3-5 | P3 | data | docs/GLOSSARY.md:61 | FR-25 | FR-25 still says "approved current version", which no glossary term covers any more. | deferred: #39 |
 
 Verdict: pass with remarks
