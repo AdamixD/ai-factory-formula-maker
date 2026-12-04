@@ -15,6 +15,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | composition | The ingredients a raw material consists of, each with its composition share. | mieszanina (SRC-02@v1), skład alergenów (SRC-04@v1) |
 | composition share | The mass fraction of one ingredient in a raw material, in %. | – |
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | odstępstwo (SRC-02@v1) |
+| discarded variant | A draft variant its author discarded: its composition and deviation requests are deleted, it stays on record with who discarded it and when, and its letter is never reused; a formula whose only version was discarded is discarded too and keeps its number reserved. | – |
 | draft | A formula version its author can still edit. | – |
 | effective limit | The lower of an ingredient's legal and internal limit for a product type; the one the check applies. | – |
 | expired deviation request | A deviation request that was still waiting for a decision when its variant became not selected; it is never decided. Not the same as a lapsed deviation, which was accepted and lapsed when the ingredient's total rose. | – |
@@ -48,6 +49,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | senior technologist | A technologist who may also review and maintain raw materials. | senior technolog (SRC-01@v1) |
 | share | The mass fraction of a formula line in the product, in % w/w with 3 decimals. | udział % w/w (SRC-01@v1), udział (SRC-02@v1) |
 | submission | Handing a draft formula version over for approval; locks it for editing. | przekazanie do zatwierdzenia (SRC-02@v1) |
+| take over | Another technologist becoming the author of a draft variant; the previous author stays among its editors. | – |
 | technologist | An R&D user who creates and edits formulas and scales batches. | technolog (SRC-01@v1) |
 | to verify | The state of an ingredient that waits for regulatory: a product type with a missing limit, or a limit without a verification date. | – |
 | total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |

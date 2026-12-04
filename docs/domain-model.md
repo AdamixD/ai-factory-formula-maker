@@ -95,7 +95,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. Likewise only a head of R&D who did not edit the version decides its deviations. Its editors are its author and everyone who changed its composition or product type. | FR-13, FR-15; SRC-02@v1 §6.1; product grilling 2026-12-03; feature grilling US-05 2026-12-04 |
 | BR-10 | Each variant is a formula version of its own, identified by its formula, version number and letter; the open variants (drafts and submitted versions) of a formula all belong to its next version number, and a formula has open variants of one version number at a time, the number after its latest approved version. An approved variant becomes that version: it is named by its number alone, its letter kept only as the record of which variant it was; an open or not-selected variant is named by number and letter. Letters are never reused within a version number. | FR-32 (CR-003); SRC-01@v2 §4.4; feature grilling US-06 2026-12-04 |
 | BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-32, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
-| BR-12 | A formula number is unique and never changes. | FR-06 |
+| BR-12 | A formula number is unique, never changes and is never reused, also after its formula was discarded. | FR-06, FR-24; feature grilling US-09 2026-12-04 |
 | BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
 | BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |
 | BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-30; product grilling 2026-12-03 |
@@ -109,6 +109,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
 | BR-24 | A raw material appears at most once in a phase of a formula version (it may appear in several phases); the lines of a phase keep the order their author gives them. | FR-08; SRC-02@v1 §3.2; feature grilling US-03 2026-12-03 |
 | BR-25 | When a reviewer approves one variant of a version, every other variant of that version becomes not selected: read-only, kept in history and never approved later; its deviation requests still waiting for a decision expire and are never decided. | FR-32 (CR-003); SRC-01@v2 §4.4; feature grilling US-06 2026-12-04 |
+| BR-26 | Only a variant in draft is taken over or discarded: another technologist takes it over and becomes its author, its previous author staying among its editors; only its author discards it. A discarded variant loses its composition and deviation requests but stays on record with who discarded it and when, and its letter is never reused; discarding the only version of a formula without an approved version discards the formula, whose number stays reserved. | FR-23, FR-24; feature grilling US-09 2026-12-04 |
 
 ## Lifecycles
 
@@ -122,10 +123,12 @@ stateDiagram-v2
   submitted --> draft : author withdraws
   submitted --> draft : reviewer returns with a comment
   submitted --> approved : reviewer approves
-  draft --> [*] : author discards
+  draft --> draft : another technologist takes it over
+  draft --> discarded : author discards (BR-26)
   approved --> superseded : a newer version is approved
   draft --> not_selected : another variant of the version is approved
   submitted --> not_selected : another variant of the version is approved
+  discarded --> [*]
 ```
 
 ### deviation
