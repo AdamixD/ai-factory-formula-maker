@@ -27,6 +27,8 @@ export const DeviationSchema = z.object({
   requestedBy: PersonRefSchema,
   requestedAt: DateSchema,
   decision: DeviationDecisionSchema.nullable(),
+  /** An accepted deviation whose ingredient's total rose above `total`; it stays lapsed (spec FR-010). */
+  lapsed: z.boolean(),
 });
 export type Deviation = z.infer<typeof DeviationSchema>;
 
@@ -76,11 +78,16 @@ export const mayDecideDeviation = (user: Person | null, version: Version | undef
 
 export type DeviationState = "pending" | "rejected" | "accepted" | "lapsed";
 
-/** A deviation's state for the ingredient's current total: accepted lapses when the total rises (spec FR-010). */
+/** A deviation's state: an accepted one lapses for good when the ingredient's total rises above it (spec FR-010). */
 export function deviationState(deviation: Deviation, currentTotal: number | undefined): DeviationState {
   if (!deviation.decision) return "pending";
   if (!deviation.decision.accepted) return "rejected";
-  return currentTotal !== undefined && currentTotal > deviation.total ? "lapsed" : "accepted";
+  return deviation.lapsed || (currentTotal !== undefined && currentTotal > deviation.total) ? "lapsed" : "accepted";
+}
+
+/** The deviations after a change of the composition: an accepted one whose total rose lapses (spec FR-010). */
+export function withLapses(deviations: readonly Deviation[], totalOf: (inci: string) => number | undefined): Deviation[] {
+  return deviations.map((d) => (d.decision?.accepted && !d.lapsed && (totalOf(d.inci) ?? 0) > d.total ? { ...d, lapsed: true } : d));
 }
 
 export const deviationOf = (deviations: readonly Deviation[], inci: string): Deviation | undefined =>

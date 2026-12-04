@@ -67,6 +67,8 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
   const [comment, setComment] = useState<CommentRequest | null>(null);
   const [approval, setApproval] = useState<ApproveRequest | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  /** The refusal of the open confirm dialog, told inside it (UX-FEED-02). */
+  const [confirmRefusal, setConfirmRefusal] = useState<string | null>(null);
 
   const composition = load.status === "ready" ? load.composition : null;
   const productType = version?.productType ?? "leave-on";
@@ -97,14 +99,21 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
     setRefusal(await run(action, success));
   }
 
-  /** An action of a confirm dialog: a failure keeps the dialog open (it throws) and is told by a toast above it. */
+  /** An action of a confirm dialog: a failure keeps the dialog open (it throws) and tells its reason in it. */
   async function confirmed(action: () => Promise<Formula>, success: string) {
+    setConfirmRefusal(null);
     const message = await run(action, success);
     if (message) {
-      toast.add({ title: "Nie można wykonać działania", description: message, type: "error" });
+      setConfirmRefusal(message);
       throw new Error(message);
     }
   }
+
+  const openConfirm = (next: Confirm) => {
+    setRefusal(null);
+    setConfirmRefusal(null);
+    setConfirm(next);
+  };
 
   const submit = () => {
     const refused = total ? submissionRefusal(total) : null;
@@ -153,10 +162,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
         }
       : undefined,
     accept: may.decide
-      ? (inci) => {
-          setRefusal(null);
-          setConfirm({ kind: "accept", inci, total: checks.find((c) => inciKey(c.inci) === inciKey(inci))?.total });
-        }
+      ? (inci) => openConfirm({ kind: "accept", inci, total: checks.find((c) => inciKey(c.inci) === inciKey(inci))?.total })
       : undefined,
     reject: may.decide
       ? (inci) => {
@@ -182,7 +188,9 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
         onOpenChange={(open) => (open ? undefined : setConfirm(null))}
         title={confirm?.kind === "accept" ? `Przyjąć odstępstwo: ${confirm.inci}?` : `Wycofać v${n} do szkicu?`}
         description={
-          confirm?.kind === "accept"
+          confirmRefusal
+            ? `Nie można: ${confirmRefusal}`
+            : confirm?.kind === "accept"
             ? `Odstępstwo obejmie obecną sumę składnika${confirm.total === undefined ? "" : ` (${percentOfThousandths(confirm.total)})`} i tylko tę wersję; wygaśnie, gdy suma wzrośnie.`
             : "Wersja wróci do szkicu i znów będzie można zmieniać skład. Aby ją zatwierdzić, trzeba ją przesłać ponownie."
         }
@@ -206,10 +214,7 @@ export function useApproval({ formula, version, user, load, onFormulaChange, rel
     refusal,
     may,
     submit,
-    withdraw: () => {
-      setRefusal(null);
-      setConfirm({ kind: "withdraw" });
-    },
+    withdraw: () => openConfirm({ kind: "withdraw" }),
     approve,
     giveBack,
     deviation,

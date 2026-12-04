@@ -1,11 +1,13 @@
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
+import { withLapses } from "@/domain/approval";
 import { today } from "@/domain/change";
+import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
 import { type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, visibleVersions } from "@/domain/formula";
 import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
-import { compositionOf, keyOf, nextLineId, type StoredPhase, store, withFlags } from "../store";
+import { checkOf, compositionOf, keyOf, nextLineId, type StoredPhase, store, withFlags } from "../store";
 import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
 import { sessionUser, unauthorised } from "./session";
 
@@ -48,8 +50,15 @@ function editableDraft(params: Record<string, unknown>): Draft | Response {
 /** Stores the changed phases, sets the version's last change to today and answers the composition. */
 function saved({ formula, version, user }: Draft, phases: StoredPhase[]): Response {
   store.compositions.set(keyOf(formula.number, version), phases);
+  // An accepted deviation lapses for good when the change raises its ingredient's total (US-05 spec FR-010).
+  const lapsed = (v: FormulaVersion) => {
+    const checks = checkOf(formula.number, v);
+    return withLapses(v.deviations, (inci) => checks.find((c) => inciKey(c.inci) === inciKey(inci))?.total);
+  };
   store.formulas = store.formulas.map((f) =>
-    f.number === formula.number ? { ...f, versions: f.versions.map((v) => (v.version === version ? withEditor({ ...v, changedAt: today() }, user) : v)) } : f,
+    f.number === formula.number
+      ? { ...f, versions: f.versions.map((v) => (v.version === version ? withEditor({ ...v, changedAt: today(), deviations: lapsed(v) }, user) : v)) }
+      : f,
   );
   return HttpResponse.json(compositionOf(formula.number, version));
 }

@@ -99,6 +99,7 @@ export function seedFormulas(): Formula[] {
                 requestedBy: ref("u-tomasz-wrobel"),
                 requestedAt: "2026-09-16",
                 decision: { accepted: true, by: ref("u-piotr-nowicki"), at: "2026-09-18", comment: null },
+                lapsed: false,
               },
             ],
             history: [

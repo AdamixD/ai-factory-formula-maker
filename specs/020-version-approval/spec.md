@@ -22,6 +22,11 @@
 - Q: Sample data? → A: KN-07 v3 (draft by Tomasz Wróbel, Phenoxyethanol above the internal limit, warnings) shows the live flow: deviation request → decision by dr Piotr Nowicki → submission → approval by Anna Kowal with the warnings acknowledged. ŻM-04 v2 (submitted by Kamil Duda) waits for a reviewer. ML-09 v2 (draft by Magdalena Sowa) carries an earlier return by Anna Kowal with a comment. History entries added to the sample data are marked in the data files as reconstructed for the prototype, and their dates agree with the existing history (nothing before the version was created). Fictitious data only.
 - Q: Is the summary of decisions 1–8 and the scope the shared understanding? → A: Yes; the product owner: "Tak – to wspólne rozumienie US-05. Pisz spec, plan i zadania i buduj." Limits and deviations are checked on the total of each ingredient (INCI) over the whole version, as in US-02 and US-04.
 
+### Review round 1 (product owner, 2026-12-04)
+
+- Q: A separate list column "Odstępstwo" makes the formula list wider than the screen; may the badge sit in "W toku" and the filter become a value of the "W toku" filter, so a version waiting for a deviation decision is listed under "Odstępstwo do decyzji" rather than under "Szkic" or "Przesłana"? → A: Yes; the product owner: "zgadzam się z nową formą ustalenia 6. Znacznik w kolumnie „W toku” obok wersji i stanu oraz wartość filtra „Odstępstwo do decyzji” są OK – w tym czasie i tak nie da się zatwierdzić." This refines Clarifications 1 and 6 (research.md R8).
+- Q: Which total does an accepted deviation cover? → A: The ingredient's total when it was accepted ("Poprawka sumy z chwili przyjęcia jest zgodna z moją decyzją"); once lapsed it stays lapsed until a new request is accepted.
+
 ### Wording (2026-12-04)
 
 - The submitted state keeps its label from US-01, "Przesłana"; the author's action is "Prześlij do zatwierdzenia" and the reviewers' list filter is "W toku: Przesłana" (decision 1 named it "Złożona"; same meaning).
@@ -110,10 +115,10 @@ The author requests a deviation with a justification for an ingredient over its 
 - **FR-007**: The system MUST require a comment for a return, make the version a draft again and show the comment to the author above "Skład" until the next submission (FR-13 of the register).
 - **FR-008**: The system MUST let the author of a draft or submitted version request a deviation with a justification for an ingredient over its internal and within its legal limit, at most one pending per ingredient, recording the ingredient's total at the time (FR-15 of the register).
 - **FR-009**: The system MUST let only a head of R&D who is not an editor of the version accept a deviation request, or reject it with a mandatory comment, recording who and when (FR-15 of the register; BR-07).
-- **FR-010**: The system MUST treat an accepted deviation as lapsed once the ingredient's total in the version rises above the total it was accepted for, and as valid for that version only.
+- **FR-010**: The system MUST treat an accepted deviation as covering the ingredient's total when it was accepted, as lapsed for good once the ingredient's total in the version rises above that total (a later fall does not restore it; a new request does), and as valid for that version only.
 - **FR-011**: The system MUST record as editors of a version its author and everyone who changes its composition or product type.
 - **FR-012**: The system MUST keep, for each version, a history of submissions, withdrawals, returns with comments, deviation requests and decisions, approval and warning acknowledgements (who, when, what), and show it on the formula page (NFR-02 of the register).
-- **FR-013**: The system MUST show on the formula list a badge "Odstępstwo do decyzji" for a formula whose open version has a pending deviation request, and offer a filter of the same name, to everyone who sees work in progress (FR-05 of the register).
+- **FR-013**: The system MUST show on the formula list, in "W toku" next to the open version and its state, a badge "Odstępstwo do decyzji" for a formula whose open version has a pending deviation request, and offer the value of the same name in the filter "W toku", under which such a formula is listed instead of under its state, to everyone who sees work in progress (FR-05 of the register; Review round 1).
 - **FR-014**: The system MUST refuse an action on a version whose state changed since it was shown, with a message to reload.
 - **FR-015**: The system MUST show every text in Polish (NFR-01 of the register).
 

@@ -18,18 +18,20 @@ are thousandths of a percent (BR-03); dates are ISO dates.
 | Field | Meaning |
 |---|---|
 | `inci` | the ingredient |
-| `total` | the ingredient's total when requested (thousandths) |
+| `total` | the ingredient's total when requested, replaced by its total when accepted (thousandths) |
+| `lapsed` | the accepted deviation lapsed: the ingredient's total rose above `total`; it stays lapsed |
 | `justification` | the author's reason |
 | `requestedBy`, `requestedAt` | the author and the date |
 | `decision` | null, or `{ accepted, by, at, comment }`; a comment is required when not accepted |
 
 State (computed by `deviationState`): `pending` (no decision), `rejected`, `accepted`, `lapsed`
-(accepted and the current total above `total`).
+(accepted and either `lapsed` or the current total above `total`). The mock sets `lapsed` when a
+change of the composition raises the total above `total`, so a later fall does not restore it.
 
 ## Approval event
 
 `{ type, by, at }` with, per type: `submitted`; `withdrawn`; `returned` + `comment`;
-`deviation-requested` + `inci`, `total`, `justification`; `deviation-accepted` + `inci`;
+`deviation-requested` + `inci`, `total`, `justification`; `deviation-accepted` + `inci`, `total`;
 `deviation-rejected` + `inci`, `comment`; `approved` + `acknowledged` (INCI names).
 
 ## Acknowledgement

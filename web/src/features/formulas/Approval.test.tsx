@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { addLine, changeLine, createFormula, decideDeviation, getComposition, requestDeviation, submitVersion } from "@/api/formulas";
+import { addLine, changeLine, createFormula, decideDeviation, getComposition, requestDeviation, returnVersion, submitVersion, withdrawVersion } from "@/api/formulas";
 import { signIn, signOut } from "@/api/session";
 import { renderApp } from "@/test/render";
 
@@ -205,7 +205,7 @@ describe("deviations (US-3)", () => {
   });
 });
 
-describe("who sees the section", () => {
+describe("who sees the section and refusals inside the dialogs", () => {
   it("shows marketing no approval section", async () => {
     renderApp("/formulas/KN-07", { as: "u-julia-bak" });
     await screen.findByRole("region", { name: "Wersje" });
@@ -219,12 +219,42 @@ describe("who sees the section", () => {
     const giveBack = await dialog("Zwrócić v2 do poprawy?");
     // Kamil Duda withdraws the version while the dialog is open.
     await signIn("u-kamil-duda");
-    const { withdrawVersion } = await import("@/api/formulas");
     await withdrawVersion("ŻM-04", 2, "submitted");
     await signIn("u-anna-kowal");
     await u.type(within(giveBack).getByLabelText("Komentarz dla autora"), "Proszę obniżyć pH.");
     await u.click(within(giveBack).getByRole("button", { name: "Zwróć do poprawy" }));
     expect(await within(giveBack).findByText("Wersja zmieniła się – odśwież stronę.")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Zwrócić v2 do poprawy?" })).toBeInTheDocument();
+  }, 15_000);
+
+  it("keeps the approval dialog open with the refusal when the version changed meanwhile", async () => {
+    const u = userEvent.setup();
+    renderApp("/formulas/ŻM-04", { as: "u-anna-kowal" });
+    await u.click(await within(await section()).findByRole("button", { name: "Zatwierdź" }));
+    const approve = await dialog("Zatwierdzić wersję v2?");
+    await signIn("u-kamil-duda");
+    await withdrawVersion("ŻM-04", 2, "submitted");
+    await signIn("u-anna-kowal");
+    for (const box of within(approve).getAllByRole("checkbox")) await u.click(box);
+    await u.click(within(approve).getByRole("button", { name: "Zatwierdź wersję" }));
+    expect(await within(approve).findByText("Wersja zmieniła się – odśwież stronę.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Zatwierdzić wersję v2?" })).toBeInTheDocument();
+  }, 15_000);
+
+  it("keeps the withdrawal confirmation open with its reason when the version changed meanwhile", async () => {
+    await kn07Within();
+    await signIn("u-tomasz-wrobel");
+    await submitVersion("KN-07", 3, "draft");
+    await signOut();
+    const u = userEvent.setup();
+    renderApp("/formulas/KN-07", { as: "u-tomasz-wrobel" });
+    await u.click(await within(await section()).findByRole("button", { name: "Wycofaj" }));
+    const withdraw = await confirmation("Wycofać v3 do szkicu?");
+    await signIn("u-anna-kowal");
+    await returnVersion("KN-07", 3, "submitted", "Proszę poprawić.");
+    await signIn("u-tomasz-wrobel");
+    await u.click(within(withdraw).getByRole("button", { name: "Wycofaj do szkicu" }));
+    expect(await within(withdraw).findByText("Nie można: Wersja zmieniła się – odśwież stronę.")).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Wycofać v3 do szkicu?" })).toBeInTheDocument();
   }, 15_000);
 });

@@ -197,7 +197,7 @@ describe("deviations (FR-15)", () => {
   });
 });
 
-describe("review round 1 (specs/020-version-approval/review.md)", () => {
+describe("deviation totals, editors, applied limits and the legal refusal", () => {
   /** The S-011 line of KN-07 v3 with its phase. */
   async function phenoxyethanolLine() {
     const composition = await getComposition("KN-07", 3);
@@ -226,6 +226,18 @@ describe("review round 1 (specs/020-version-approval/review.md)", () => {
     expect((await refusal(approveVersion("KN-07", 3, "submitted", KN07_WARNINGS))).message).toBe(
       "Phenoxyethanol przekracza limit wewnętrzny 0,800 % – wymaga przyjętego odstępstwa.",
     );
+  });
+
+  it("keeps a lapsed deviation lapsed when the total falls back", async () => {
+    await signIn("u-tomasz-wrobel");
+    await requestDeviation("KN-07", 3, "draft", "Phenoxyethanol", "Konserwacja.");
+    await signIn("u-piotr-nowicki");
+    await decideDeviation("KN-07", 3, "draft", "Phenoxyethanol", true);
+    await signIn("u-tomasz-wrobel");
+    await setShare(0.95);
+    await setShare(0.9);
+    const formula = await getFormula("KN-07");
+    expect(versionOf(formula, 3)?.deviations[0]).toMatchObject({ total: 900, lapsed: true });
   });
 
   it("adds a new person to the editors once and keeps the author first", () => {

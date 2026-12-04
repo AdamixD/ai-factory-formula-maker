@@ -152,7 +152,7 @@ export const approvalHandlers = [
     if (refusal === "not-over") return refused(`${check.inci} nie wymaga odstępstwa od limitu wewnętrznego.`);
     if (refusal === "pending") return refused(`Prośba o odstępstwo dla ${check.inci} już czeka na decyzję.`);
     const at = today();
-    const deviation = { inci: check.inci, total: check.total, justification: input.justification, requestedBy: person(user), requestedAt: at, decision: null };
+    const deviation = { inci: check.inci, total: check.total, justification: input.justification, requestedBy: person(user), requestedAt: at, decision: null, lapsed: false };
     return answer(found, (v) =>
       withEvent(
         { ...v, deviations: [...v.deviations.filter((d) => inciKey(d.inci) !== inciKey(check.inci)), deviation] },

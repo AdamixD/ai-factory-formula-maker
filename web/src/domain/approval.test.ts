@@ -11,6 +11,7 @@ import {
   returnComment,
   submissionRefusal,
   warningsToAcknowledge,
+  withLapses,
 } from "./approval";
 import type { Total } from "./composition";
 import type { IngredientCheck } from "./limit-check";
@@ -41,6 +42,7 @@ const deviation = (decision: Deviation["decision"], totalValue = 900): Deviation
   requestedBy: tomasz,
   requestedAt: "2026-12-04",
   decision,
+  lapsed: false,
 });
 const accepted = { accepted: true, by: piotr, at: "2026-12-04", comment: null };
 const rejected = { accepted: false, by: piotr, at: "2026-12-04", comment: "Za wysoko." };
@@ -83,6 +85,14 @@ describe("deviations (FR-15; spec FR-010)", () => {
     expect(deviationState(deviation(accepted), 900)).toBe("accepted");
     expect(deviationState(deviation(accepted), 850)).toBe("accepted");
     expect(deviationState(deviation(accepted), 901)).toBe("lapsed");
+  });
+
+  it("keeps a lapse once the total rose, even when it falls back", () => {
+    const lapsed = withLapses([deviation(accepted)], () => 950);
+    expect(lapsed[0]?.lapsed).toBe(true);
+    expect(deviationState(lapsed[0]!, 900)).toBe("lapsed");
+    expect(withLapses([deviation(accepted)], () => 850)[0]?.lapsed).toBe(false);
+    expect(withLapses([deviation(null)], () => 950)[0]?.lapsed).toBe(false);
   });
 
   it("is requested only over an internal and within the legal limit, once at a time", () => {
