@@ -88,9 +88,9 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-04 | The limit check sums each ingredient over all lines of a version (all phases, all raw materials) and compares it with the effective limit for the version's product type. | FR-10, FR-27; SRC-02@v1 §3.2, §5.1 |
 | BR-05 | The effective limit is the lower of the legal and the internal limit. | FR-10; SRC-02@v1 §5.1 |
 | BR-06 | A version that exceeds a legal limit can never be approved; no deviation is possible. | FR-14, FR-15; product grilling 2026-12-03 |
-| BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient. | FR-14, FR-15; SRC-02@v1 §5.2 |
+| BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient; the deviation covers the ingredient's total when it was accepted and lapses when that total rises above it; after a rejection or a lapse the author may request again. | FR-14, FR-15; SRC-02@v1 §5.2; feature grilling US-05 2026-12-04 |
 | BR-08 | An ingredient of a version with a missing limit or a text condition for the product type needs a warning acknowledgement by the approver; its numeric limit, if any, is still checked; an ingredient whose limits are only not restricted needs none. | FR-29 (CR-001) |
-| BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. | FR-13; SRC-02@v1 §6.1; product grilling 2026-12-03 |
+| BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. Likewise only a head of R&D who did not edit the version decides its deviations. Its editors are its author and everyone who changed its composition or product type. | FR-13, FR-15; SRC-02@v1 §6.1; product grilling 2026-12-03; feature grilling US-05 2026-12-04 |
 | BR-10 | Each variant is a formula version of its own, identified by its formula, version number and letter; the open variants (drafts and submitted versions) of a formula all belong to its next version number, and a formula has open variants of one version number at a time. How an approved variant shows its letter is settled in US-06. | FR-32 (CR-003); SRC-01@v2 §4.4 |
 | BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-32, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
 | BR-12 | A formula number is unique and never changes. | FR-06 |
@@ -132,9 +132,13 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> requested : author requests with a justification
   requested --> accepted : head of R&D accepts
-  requested --> rejected : head of R&D rejects
+  requested --> rejected : head of R&D rejects (with a comment)
+  accepted --> lapsed : the ingredient's total rises above the accepted total
+  rejected --> requested : author requests again
+  lapsed --> requested : author requests again
   accepted --> [*]
   rejected --> [*]
+  lapsed --> [*]
 ```
 
 ### raw material

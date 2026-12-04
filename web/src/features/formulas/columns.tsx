@@ -26,7 +26,7 @@ export function rowOf(summary: FormulaSummary): FormulaRow {
     name: summary.name,
     productType: summary.productType,
     current: summary.current ? (summary.current.notCompliant ? "not-compliant" : "compliant") : "none",
-    work: summary.inProgress?.state ?? "none",
+    work: summary.deviationPending ? "deviation" : (summary.inProgress?.state ?? "none"),
     author: summary.author ?? "–",
     changedAt: summary.changedAt,
     summary,

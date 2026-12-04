@@ -25,6 +25,7 @@ import type { PickableRawMaterial } from "./RawMaterialPicker";
 import { formulaSearch } from "./search";
 import { Total } from "./Total";
 import type { CompositionState } from "./useComposition";
+import type { DeviationActions } from "./useApproval";
 import { chosenVersion } from "./versions";
 
 // "Skład" of a formula's page (US-03; FR-04, FR-07, FR-08, FR-09): the composition of the chosen
@@ -44,9 +45,11 @@ export interface CompositionProps {
   /** The composition of the chosen version, loaded by the page and shared with "Partia" (US-07). */
   state: CompositionState;
   onFormulaChange: (formula: Formula) => void;
+  /** The deviation actions of the limit table (US-05, FR-15). */
+  deviationActions?: DeviationActions;
 }
 
-export function Composition({ formula, user, state, onFormulaChange }: CompositionProps) {
+export function Composition({ formula, user, state, onFormulaChange, deviationActions }: CompositionProps) {
   const id = useId();
   const [search, setSearch] = useUrlState(formulaSearch);
   const chosen = chosenVersion(formula, search.version);
@@ -218,7 +221,7 @@ export function Composition({ formula, user, state, onFormulaChange }: Compositi
               <TriangleAlertIcon />
               <AlertTitle>Skład zawiera surowiec nieaktywny</AlertTitle>
               <AlertDescription>
-                {inactive.map((r) => `${r.code} ${r.tradeName}`).join(", ")} – zamień na aktywny surowiec. Nieaktywny surowiec nie blokuje przekazania do zatwierdzenia;
+                {inactive.map((r) => `${r.code} ${r.tradeName}`).join(", ")} – zamień na aktywny surowiec. Nieaktywny surowiec nie blokuje przesłania do zatwierdzenia;
                 decyduje recenzent.
               </AlertDescription>
             </Alert>
@@ -248,7 +251,14 @@ export function Composition({ formula, user, state, onFormulaChange }: Compositi
             <p className="text-muted-foreground">
               Suma każdego składnika ze wszystkich faz porównana z limitem dla typu produktu {productType}.
             </p>
-            <LimitTable checks={checks} state={chosen?.state ?? "draft"} deviationAccepted={chosen?.deviationAccepted ?? false} flagged={flagged} />
+            <LimitTable
+              checks={checks}
+              state={chosen?.state ?? "draft"}
+              deviationAccepted={chosen?.deviationAccepted ?? false}
+              flagged={flagged}
+              deviations={chosen?.deviations ?? []}
+              deviationActions={deviationActions}
+            />
           </section>
           <LineDialog mode={lineMode} phases={composition.phases} choice={choice} onSave={saveLine} onClose={() => setLineMode(null)} />
           <PhaseDialog

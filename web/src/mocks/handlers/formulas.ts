@@ -1,11 +1,13 @@
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
+import { withLapses } from "@/domain/approval";
 import { today } from "@/domain/change";
+import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
-import { type Formula, FormulaInputSchema, ProductTypeSchema, summaryOf, visibleVersions } from "@/domain/formula";
-import { can } from "@/domain/user";
+import { type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, visibleVersions } from "@/domain/formula";
+import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
-import { compositionOf, keyOf, nextLineId, type StoredPhase, store, withFlags } from "../store";
+import { checkOf, compositionOf, keyOf, nextLineId, type StoredPhase, store, withFlags } from "../store";
 import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
 import { sessionUser, unauthorised } from "./session";
 
@@ -24,6 +26,12 @@ interface Draft {
   formula: Formula;
   version: number;
   phases: StoredPhase[];
+  user: User;
+}
+
+/** The editors of a version with `user` added: who changes the composition or the product type edits it (US-05 spec FR-011). */
+export function withEditor(version: FormulaVersion, user: PersonRef): FormulaVersion {
+  return version.editors.some((e) => e.id === user.id) ? version : { ...version, editors: [...version.editors, { id: user.id, name: user.name }] };
 }
 
 /** The draft version whose composition the signed-in person may change, or the refusal. */
@@ -36,14 +44,21 @@ function editableDraft(params: Record<string, unknown>): Draft | Response {
   if (!formula || !version || !phases) return notFound("formula version");
   if (version.author.id !== user.id) return forbidden("Only the author of the draft changes its composition");
   if (version.state !== "draft") return refused("Wersja nie jest robocza, więc jej składu nie można zmienić.");
-  return { formula, version: version.version, phases };
+  return { formula, version: version.version, phases, user };
 }
 
 /** Stores the changed phases, sets the version's last change to today and answers the composition. */
-function saved({ formula, version }: Draft, phases: StoredPhase[]): Response {
+function saved({ formula, version, user }: Draft, phases: StoredPhase[]): Response {
   store.compositions.set(keyOf(formula.number, version), phases);
+  // An accepted deviation lapses for good when the change raises its ingredient's total (US-05 spec FR-010).
+  const lapsed = (v: FormulaVersion) => {
+    const checks = checkOf(formula.number, v);
+    return withLapses(v.deviations, (inci) => checks.find((c) => inciKey(c.inci) === inciKey(inci))?.total);
+  };
   store.formulas = store.formulas.map((f) =>
-    f.number === formula.number ? { ...f, versions: f.versions.map((v) => (v.version === version ? { ...v, changedAt: today() } : v)) } : f,
+    f.number === formula.number
+      ? { ...f, versions: f.versions.map((v) => (v.version === version ? withEditor({ ...v, changedAt: today(), deviations: lapsed(v) }, user) : v)) }
+      : f,
   );
   return HttpResponse.json(compositionOf(formula.number, version));
 }
@@ -107,6 +122,10 @@ export const formulaHandlers = [
           approvedAt: null,
           deviationAccepted: false,
           notCompliant: false,
+          editors: [{ id: user.id, name: user.name }],
+          deviations: [],
+          history: [],
+          acknowledgements: [],
         },
       ],
     };
@@ -142,7 +161,7 @@ export const formulaHandlers = [
     if (input.productType !== version.productType) {
       store.formulas = store.formulas.map((f) =>
         f.number === formula.number
-          ? { ...f, versions: f.versions.map((v) => (v.version === version.version ? { ...v, productType: input.productType, changedAt: today() } : v)) }
+          ? { ...f, versions: f.versions.map((v) => (v.version === version.version ? withEditor({ ...v, productType: input.productType, changedAt: today() }, user) : v)) }
           : f,
       );
     }

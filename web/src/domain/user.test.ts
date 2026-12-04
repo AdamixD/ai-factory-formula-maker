@@ -10,6 +10,8 @@ describe("rights per role (FR-20)", () => {
     "rawMaterials.edit": ["senior-technologist"],
     "ingredients.view": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],
     "ingredients.edit": ["regulatory"],
+    "formulas.review": ["senior-technologist", "head-of-rd"],
+    "deviations.decide": ["head-of-rd"],
   };
 
   for (const [right, roles] of Object.entries(table) as Array<[Right, string[]]>) {

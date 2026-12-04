@@ -1,4 +1,5 @@
 import type { StatusOptions } from "@/components/blocks/data-table";
+import type { ApprovalEventType, DeviationState } from "@/domain/approval";
 import type { VersionState } from "@/domain/formula";
 
 // Texts of the formulas feature, in the department's language (US-01 grilling, NFR-01).
@@ -18,10 +19,13 @@ export const CURRENT_STATUS: StatusOptions<CurrentStatus> = {
 };
 
 /** The version in progress, for its filter. */
-export type WorkStatus = "draft" | "submitted" | "none";
+// A version whose deviation request waits for the head of R&D has the value "deviation", so the
+// head of R&D filters by it (US-05 spec FR-013, research.md R8); its cell still shows its state.
+export type WorkStatus = "draft" | "submitted" | "deviation" | "none";
 export const WORK_STATUS: StatusOptions<WorkStatus> = {
   draft: VERSION_STATE.draft,
   submitted: VERSION_STATE.submitted,
+  deviation: { label: "Odstępstwo do decyzji", tone: "warning" },
   none: { label: "Brak", tone: "neutral" },
 };
 
@@ -54,3 +58,21 @@ export const LIMIT_HINT = {
 } as const;
 
 export const FIX_IS_NEW_VERSION = "Zatwierdzona wersja pozostaje bez zmian; poprawka to nowa wersja receptury.";
+
+// The approval of a version (US-05; specs/020-version-approval): the terms of the spec, one term per concept.
+export const DEVIATION_STATE: StatusOptions<DeviationState> = {
+  pending: { label: "Odstępstwo do decyzji", tone: "warning" },
+  accepted: { label: "Odstępstwo przyjęte", tone: "success" },
+  rejected: { label: "Odstępstwo odrzucone", tone: "destructive" },
+  lapsed: { label: "Odstępstwo wygasło", tone: "warning" },
+};
+
+export const EVENT_LABEL: Record<ApprovalEventType, string> = {
+  submitted: "Przesłana do zatwierdzenia",
+  withdrawn: "Wycofana do szkicu",
+  returned: "Zwrócona do poprawy",
+  "deviation-requested": "Prośba o odstępstwo",
+  "deviation-accepted": "Odstępstwo przyjęte",
+  "deviation-rejected": "Odstępstwo odrzucone",
+  approved: "Zatwierdzona",
+};
