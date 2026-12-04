@@ -91,7 +91,7 @@ A marketing user opens a formula and sees the ingredients of the version in forc
 - The sheet's address has no batch size or an invalid one: the sheet uses the default 5 kg, as "Partia" does.
 - The sheet's address has no version: the sheet is of the version in force; a formula without one (only drafts) shows that the sheet is available only for an approved version.
 - The sheet's address names a variant letter of an approved version ("?version=2B"): it is the same version (approved versions have no letter on the sheet).
-- A very large batch (10 000 kg) or a very small one (1 g): masses keep the rounding rule and the sheet stays on one A4 page width without overflowing.
+- The largest batch (1 000 kg) or the smallest one (1 g): masses keep the rounding rule and the sheet stays on one A4 page width without overflowing.
 - Loading the formula or its composition fails: the sheet page shows an error with a retry, the marketing section shows an error with a retry.
 - A formula whose approved version uses an inactive raw material: the sheet and the INCI list show it as usual (the approved version is permanent).
 - Marketing on a formula with only one approved version: "Skład INCI" shows it without the note "Wersja nieobowiązująca".
