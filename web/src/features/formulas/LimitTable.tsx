@@ -108,7 +108,7 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
   const parts = [];
   if (deviation && state) {
     const detail =
-      state === "pending"
+      state === "pending" || state === "expired"
         ? `${deviation.requestedBy.name}, ${format.date(deviation.requestedAt, "medium")}`
         : state === "lapsed"
           ? lapseText(deviation.total)
@@ -151,7 +151,8 @@ function DeviationCell({ check, deviations, actions }: { check: IngredientCheck;
 export function LimitTable({ checks, deviations = [], deviationActions, ...props }: LimitTableProps) {
   const format = useFormat();
   // The deviation of a row sits under its state, so the table keeps its width (no horizontal scroll).
-  const open = props.state === "draft" || props.state === "submitted";
+  // A variant not selected keeps its deviations to read: an expired request shows why it was never decided (US-06, BR-25).
+  const open = props.state === "draft" || props.state === "submitted" || props.state === "not_selected";
   if (checks.length === 0) return <p className="text-muted-foreground">Skład nie ma jeszcze składników do sprawdzenia.</p>;
   return (
     <Table aria-label="Limity składników">

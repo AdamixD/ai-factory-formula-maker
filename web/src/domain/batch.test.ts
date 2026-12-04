@@ -6,7 +6,7 @@ import type { Phase } from "./composition";
 // Batch scaling (FR-17; BR-17; specs/018-batch-scaling data-model.md). The sample KN-07 v3 is
 // SRC-06@v1 (total 99,980 %). The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
 
-const phasesOf = (number: string, version: number): Phase[] => {
+const phasesOf = (number: string, version: string): Phase[] => {
   const composition = compositionOf(number, version);
   if (!composition) throw new Error(`${number} v${version}`);
   return composition.phases;
@@ -41,7 +41,7 @@ describe("parseBatchSize (spec FR-002)", () => {
 });
 
 describe("batchOf (FR-17, BR-17)", () => {
-  const kn07 = phasesOf("KN-07", 3);
+  const kn07 = phasesOf("KN-07", "3A");
 
   it("scales KN-07 v3 to 5 kg in grams with 0,1 g", () => {
     const batch = batchOf(kn07, 50_000);
@@ -75,7 +75,7 @@ describe("batchOf (FR-17, BR-17)", () => {
   });
 
   it("gives a q.s. water line its computed share, and none on overflow", () => {
-    const v2 = phasesOf("KN-07", 2);
+    const v2 = phasesOf("KN-07", "2");
     const batch = batchOf(v2, 50_000);
     expect(batch.lines.find((l) => l.lineId === lineOf(v2, "S-001"))?.mass).toBe(36_175); // 72,350 %
     expect(batch.total).toBe(50_000);
@@ -88,7 +88,7 @@ describe("batchOf (FR-17, BR-17)", () => {
 
 describe("batchOf without a cost (CR-002)", () => {
   it("gives a line its mass only and the batch no cost", () => {
-    const batch = batchOf(phasesOf("KN-07", 3), 50_000);
+    const batch = batchOf(phasesOf("KN-07", "3A"), 50_000);
     for (const line of batch.lines) expect(Object.keys(line).sort()).toEqual(["lineId", "mass"]);
     expect(Object.keys(batch).sort()).toEqual(["complete", "difference", "lines", "size", "total", "unit"]);
   });

@@ -20,6 +20,7 @@ erDiagram
   FORMULA_VERSION ||--o{ WARNING_ACKNOWLEDGEMENT : has
   INGREDIENT ||--o{ WARNING_ACKNOWLEDGEMENT : "is subject of"
   FORMULA_VERSION |o--o{ FORMULA : "is the source of"
+  FORMULA_VERSION |o--o{ FORMULA_VERSION : "is the source of a variant"
   FORMULA_VERSION ||--o{ BATCH : "is scaled to"
   BATCH ||--o{ FORMULA_SHEET : "is printed as"
   USER ||--o{ FORMULA_VERSION : authors
@@ -67,6 +68,7 @@ erDiagram
 | formula version | has | warning acknowledgement | is given for | 0..n | 1 | FR-29 |
 | ingredient | is subject of | warning acknowledgement | concerns | 0..n | 1 | FR-29 |
 | formula version | is the source of | formula | is copied from | 0..n | 0..1 | FR-22 |
+| formula version | is the source of | formula version | is started from (a variant) | 0..n | 0..1 | FR-32 |
 | formula version | is scaled to | batch | scales | 0..n | 1 | FR-17 |
 | batch | is printed as | formula sheet | presents | 0..n | 1 | FR-19 |
 | user | authors | formula version | is authored by | 0..n | 1 | FR-06, FR-23 |
@@ -91,7 +93,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-07 | A version that exceeds an internal limit can be approved only with an accepted deviation for that version and that ingredient; the deviation covers the ingredient's total when it was accepted and lapses when that total rises above it; after a rejection or a lapse the author may request again. | FR-14, FR-15; SRC-02@v1 §5.2; feature grilling US-05 2026-12-04 |
 | BR-08 | An ingredient of a version with a missing limit or a text condition for the product type needs a warning acknowledgement by the approver; its numeric limit, if any, is still checked; an ingredient whose limits are only not restricted needs none. | FR-29 (CR-001) |
 | BR-09 | Only a user with reviewer rights (senior technologist or head of R&D) approves, and never one who edited that version; this departs from SRC-02@v1 §6.1, which names the head of R&D. Likewise only a head of R&D who did not edit the version decides its deviations. Its editors are its author and everyone who changed its composition or product type. | FR-13, FR-15; SRC-02@v1 §6.1; product grilling 2026-12-03; feature grilling US-05 2026-12-04 |
-| BR-10 | Each variant is a formula version of its own, identified by its formula, version number and letter; the open variants (drafts and submitted versions) of a formula all belong to its next version number, and a formula has open variants of one version number at a time. How an approved variant shows its letter is settled in US-06. | FR-32 (CR-003); SRC-01@v2 §4.4 |
+| BR-10 | Each variant is a formula version of its own, identified by its formula, version number and letter; the open variants (drafts and submitted versions) of a formula all belong to its next version number, and a formula has open variants of one version number at a time, the number after its latest approved version. An approved variant becomes that version: it is named by its number alone, its letter kept only as the record of which variant it was; an open or not-selected variant is named by number and letter. Letters are never reused within a version number. | FR-32 (CR-003); SRC-01@v2 §4.4; feature grilling US-06 2026-12-04 |
 | BR-11 | An approved version is never changed or deleted; a change, including of its product type, is a new version. | FR-32, FR-27, NFR-03; SRC-01@v1 §4.4; SRC-02@v1 §6.2 |
 | BR-12 | A formula number is unique and never changes. | FR-06 |
 | BR-13 | A formula version has phases labelled A to E, at most one of each letter, ordered by letter. | FR-07; SRC-02@v1 §3.1 |
@@ -106,7 +108,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-22 | The composition of a raw material used in any formula line never changes; a changed composition is a new raw material. | FR-30, NFR-03; feature grilling US-02 2026-12-03 |
 | BR-23 | An ingredient is renamed or deleted only while no raw material consists of it. | FR-28; feature grilling US-02 2026-12-03 |
 | BR-24 | A raw material appears at most once in a phase of a formula version (it may appear in several phases); the lines of a phase keep the order their author gives them. | FR-08; SRC-02@v1 §3.2; feature grilling US-03 2026-12-03 |
-| BR-25 | When a reviewer approves one variant of a version, every other variant of that version becomes not selected: read-only, kept in history and never approved later. | FR-32 (CR-003); SRC-01@v2 §4.4 |
+| BR-25 | When a reviewer approves one variant of a version, every other variant of that version becomes not selected: read-only, kept in history and never approved later; its deviation requests still waiting for a decision expire and are never decided. | FR-32 (CR-003); SRC-01@v2 §4.4; feature grilling US-06 2026-12-04 |
 
 ## Lifecycles
 
@@ -136,9 +138,11 @@ stateDiagram-v2
   accepted --> lapsed : the ingredient's total rises above the accepted total
   rejected --> requested : author requests again
   lapsed --> requested : author requests again
+  requested --> expired : its variant is not selected (BR-25)
   accepted --> [*]
   rejected --> [*]
   lapsed --> [*]
+  expired --> [*]
 ```
 
 ### raw material

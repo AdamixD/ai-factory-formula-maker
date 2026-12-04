@@ -19,7 +19,8 @@ export interface CompositionState {
   apply: (change: () => Promise<Composition>, options?: { rethrow?: (error: unknown) => boolean }) => Promise<boolean>;
 }
 
-export function useComposition(number: string, version: number | null): CompositionState {
+/** `version`: the key of the version ("3A"), or null when no composition is to be loaded (marketing). */
+export function useComposition(number: string, version: string | null): CompositionState {
   const [attempt, setAttempt] = useState(0);
   // The answer belongs to the version and attempt it was asked for; another key is still loading.
   const key = `${number}/${version}/${attempt}`;

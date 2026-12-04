@@ -10,7 +10,8 @@ export const PRODUCT_TYPES = ["leave-on", "rinse-off"] as const;
 export const ProductTypeSchema = z.enum(PRODUCT_TYPES);
 export type ProductType = z.infer<typeof ProductTypeSchema>;
 
-export const VERSION_STATES = ["draft", "submitted", "approved", "superseded"] as const;
+/** `not_selected`: a variant closed when another variant of its version was approved (BR-25; US-06). */
+export const VERSION_STATES = ["draft", "submitted", "approved", "superseded", "not_selected"] as const;
 export const VersionStateSchema = z.enum(VERSION_STATES);
 export type VersionState = z.infer<typeof VersionStateSchema>;
 
@@ -31,6 +32,8 @@ export type FormulaInput = z.infer<typeof FormulaInputSchema>;
 export const FormulaVersionSchema = z
   .object({
     version: z.number().int().min(1),
+    /** A…Z for every variant (US-06); null only for versions approved before variants existed (specs/029-parallel-variants research R2). */
+    letter: z.string().regex(/^[A-Z]$/).nullable(),
     state: VersionStateSchema,
     /** Selects the limits of the check; changed only on a draft by its author (FR-27, BR-11). */
     productType: ProductTypeSchema,
@@ -54,8 +57,47 @@ export const FormulaVersionSchema = z
   })
   .refine((v) => (v.state === "approved" || v.state === "superseded") === (v.approver !== null && v.approvedAt !== null), {
     message: "An approved or superseded version has an approver and an approval date; others have neither",
+  })
+  .refine((v) => v.letter !== null || v.state === "approved" || v.state === "superseded", {
+    message: "A draft, submitted or not-selected version is a variant with a letter (US-06)",
   });
 export type FormulaVersion = z.infer<typeof FormulaVersionSchema>;
+
+type Identified = Pick<FormulaVersion, "version" | "letter">;
+
+/** A version key: the number and, for a variant, its letter ("3B", "2"; research R1). */
+export const VERSION_KEY = /^(\d{1,3})([A-Z]?)$/;
+
+/** The number and letter of a version key; null for anything else. */
+export function parseVersionKey(key: string): Identified | null {
+  const match = VERSION_KEY.exec(key);
+  return match ? { version: Number(match[1]), letter: match[2] || null } : null;
+}
+
+/** A draft or submitted version: an open variant (FR-32). */
+export function isOpen(v: Pick<FormulaVersion, "state">): v is Pick<FormulaVersion, "state"> & { state: "draft" | "submitted" } {
+  return v.state === "draft" || v.state === "submitted";
+}
+
+/** The key of a version in addresses and paths: "3B", or "2" for a version without a letter (research R1). */
+export function versionKey(v: Identified): string {
+  return `${v.version}${v.letter ?? ""}`;
+}
+
+/** The name of a version: "v3" once approved or superseded, otherwise "v3 A" (spec Clarification 1). */
+export function versionName(v: Identified & Pick<FormulaVersion, "state">): string {
+  return v.letter && v.state !== "approved" && v.state !== "superseded" ? `v${v.version} ${v.letter}` : `v${v.version}`;
+}
+
+/** The variant an approved or superseded version was, for "Wersje" and "Historia": "wariant B"; null otherwise. */
+export function variantNote(v: Identified & Pick<FormulaVersion, "state">): string | null {
+  return v.letter && (v.state === "approved" || v.state === "superseded") ? `wariant ${v.letter}` : null;
+}
+
+/** The version of a formula with a key; undefined when it has none. */
+export function findVersion<V extends Identified>(formula: { versions: readonly V[] }, key: string): V | undefined {
+  return formula.versions.find((v) => versionKey(v) === key);
+}
 
 export const FormulaSchema = z
   .object({
@@ -64,49 +106,94 @@ export const FormulaSchema = z
     /** Newest first. */
     versions: z.array(FormulaVersionSchema).min(1),
   })
-  .refine((f) => f.versions.filter((v) => v.state === "draft" || v.state === "submitted").length <= 1, {
-    message: "A formula has at most one open version (BR-10)",
+  .refine((f) => new Set(f.versions.filter(isOpen).map((v) => v.version)).size <= 1, {
+    message: "A formula has open variants of one version number at a time (BR-10)",
+  })
+  .refine(
+    (f) => {
+      const approved = f.versions.filter((v) => v.state === "approved" || v.state === "superseded").map((v) => v.version);
+      return f.versions.filter(isOpen).every((o) => o.version === Math.max(0, ...approved) + 1);
+    },
+    { message: "Open variants belong to the version number after the latest approved one (BR-10, BR-25)" },
+  )
+  .refine((f) => new Set(f.versions.map(versionKey)).size === f.versions.length, {
+    message: "Each version of a formula has its own number and letter (BR-10)",
   })
   .refine((f) => f.versions.filter((v) => v.state === "approved").length <= 1, {
     message: "A formula has at most one approved current version",
   });
 export type Formula = z.infer<typeof FormulaSchema>;
 
+/** What a variant waits for on the list (US-05 research R8): a deviation decision, a reviewer, or its author. */
+export const WORK_STATES = ["deviation", "submitted", "draft"] as const;
+export type WorkState = (typeof WORK_STATES)[number];
+
 export const FormulaSummarySchema = z.object({
   number: FormulaNumberSchema,
   name: z.string(),
-  /** The product type of the version in force, otherwise of the open version (FR-27). */
+  /** The product type of the version in force, otherwise of the open variant changed last (FR-27). */
   productType: ProductTypeSchema,
   /** The version in force (the approved one). */
   current: z.object({ version: z.number().int().min(1), approvedAt: z.iso.date(), notCompliant: z.boolean() }).nullable(),
-  /** The open version; null without one, and always for marketing. */
-  inProgress: z.object({ version: z.number().int().min(1), state: z.enum(["draft", "submitted"]) }).nullable(),
-  /** Author of the open version, otherwise of the version in force; null for marketing. */
+  /**
+   * The open variants (specs/029-parallel-variants research R6): their number, the letter of a single
+   * variant, how many there are, the furthest state and every work value; null without one, and
+   * always for marketing.
+   */
+  inProgress: z
+    .object({
+      version: z.number().int().min(1),
+      letter: z.string().nullable(),
+      count: z.number().int().min(1),
+      state: z.enum(["draft", "submitted"]),
+      states: z.array(z.enum(WORK_STATES)).min(1),
+    })
+    .nullable(),
+  /** Authors of the open variants, comma-separated, otherwise of the version in force; null for marketing. */
   author: z.string().nullable(),
-  /** Last change of the open version, otherwise the approval date of the version in force. */
+  /** Last change of an open variant, otherwise the approval date of the version in force. */
   changedAt: z.iso.date().nullable(),
-  /** The open version has a deviation request waiting for the head of R&D; false for marketing (US-05 spec FR-013). */
+  /** An open variant has a deviation request waiting for the head of R&D; false for marketing (US-05 spec FR-013). */
   deviationPending: z.boolean(),
 });
 export const FormulaSummaryListSchema = z.array(FormulaSummarySchema);
 export type FormulaSummary = z.infer<typeof FormulaSummarySchema>;
 
-/** What the formula list shows for a formula (specs/006-walking-skeleton/data-model.md). */
+/** The open variants, changed last first (then the highest letter). */
+export function openVariants<V extends Pick<FormulaVersion, "state" | "changedAt" | "letter">>(versions: readonly V[]): V[] {
+  return versions.filter(isOpen).sort((a, b) => b.changedAt.localeCompare(a.changedAt) || (b.letter ?? "").localeCompare(a.letter ?? ""));
+}
+
+/** What a variant waits for: a deviation decision first, then its state (US-05 research R8). */
+export const workStateOf = (v: FormulaVersion): WorkState => (pendingDeviations(v).length > 0 ? "deviation" : v.state === "submitted" ? "submitted" : "draft");
+
+/** What the formula list shows for a formula (specs/006-walking-skeleton/data-model.md; specs/029-parallel-variants research R6). */
 export function summaryOf(formula: Formula, options: { withWork: boolean }): FormulaSummary {
   const approved = formula.versions.find((v) => v.state === "approved");
-  const openVersion = formula.versions.find((v) => v.state === "draft" || v.state === "submitted");
-  const open = options.withWork ? openVersion : undefined;
+  const allOpen = openVariants(formula.versions);
+  const open = options.withWork ? allOpen : [];
   const current = approved?.approvedAt ? { version: approved.version, approvedAt: approved.approvedAt, notCompliant: approved.notCompliant } : null;
-  const inProgress = open && (open.state === "draft" || open.state === "submitted") ? { version: open.version, state: open.state } : null;
+  const first = open[0];
+  const states = WORK_STATES.filter((state) => open.some((v) => workStateOf(v) === state));
+  const inProgress = first
+    ? {
+        version: first.version,
+        letter: open.length === 1 ? first.letter : null,
+        count: open.length,
+        state: open.some((v) => v.state === "submitted") ? ("submitted" as const) : ("draft" as const),
+        states,
+      }
+    : null;
+  const authors = [...new Set(open.map((v) => v.author.name))].join(", ");
   return {
     number: formula.number,
     name: formula.name,
-    productType: (approved ?? openVersion ?? formula.versions[0])!.productType,
+    productType: (approved ?? allOpen[0] ?? formula.versions[0])!.productType,
     current,
     inProgress,
-    author: options.withWork ? ((open ?? approved)?.author.name ?? null) : null,
-    changedAt: open?.changedAt ?? current?.approvedAt ?? null,
-    deviationPending: open ? pendingDeviations(open).length > 0 : false,
+    author: options.withWork ? authors || (approved?.author.name ?? null) : null,
+    changedAt: first?.changedAt ?? current?.approvedAt ?? null,
+    deviationPending: states.includes("deviation"),
   };
 }
 
@@ -116,5 +203,6 @@ export function visibleVersions(formula: Formula, options: { withWork: boolean }
   // Marketing sees no work in progress: no editors, deviations or acknowledgements, only the approval (US-05 research R4).
   return formula.versions
     .filter((v) => v.state === "approved" || v.state === "superseded")
-    .map((v) => ({ ...v, editors: [], deviations: [], acknowledgements: [], history: v.history.filter((e) => e.type === "approved").map((e) => ({ ...e, acknowledged: [] })) }));
+    // Nor the variants: an approved version is "v3" without "wariant B" (spec US-4 scenario 5).
+    .map((v) => ({ ...v, letter: null, editors: [], deviations: [], acknowledgements: [], history: v.history.filter((e) => e.type === "approved").map((e) => ({ ...e, acknowledged: [] })) }));
 }

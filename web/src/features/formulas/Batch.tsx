@@ -132,10 +132,10 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
   );
 }
 
-function BatchTable({ composition, total, batch }: { composition: Composition; total: TotalOf; batch: BatchOf }) {
+function BatchTable({ composition, total, batch, name }: { composition: Composition; total: TotalOf; batch: BatchOf; name: string }) {
   const format = useFormat();
   return (
-    <Table aria-label={`Partia receptury ${composition.number} v${composition.version}`}>
+    <Table aria-label={`Partia receptury ${composition.number} ${name}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Surowiec</TableHead>
@@ -171,7 +171,8 @@ function Summary({ batch }: { batch: BatchOf }) {
   );
 }
 
-export function Batch({ load, param, onParamChange }: { load: CompositionLoad; param: string; onParamChange: (param: string) => void }) {
+/** `name`: the chosen version's name, such as "v3 A" (US-06). */
+export function Batch({ load, name, param, onParamChange }: { load: CompositionLoad; name: string; param: string; onParamChange: (param: string) => void }) {
   const format = useFormat();
   const size = (batchOfParam(param) ?? DEFAULT_BATCH).size;
   const composition = load.status === "ready" ? load.composition : null;
@@ -212,7 +213,7 @@ export function Batch({ load, param, onParamChange }: { load: CompositionLoad; p
               </AlertDescription>
             </Alert>
           ) : null}
-          <BatchTable composition={composition} total={total} batch={batch} />
+          <BatchTable composition={composition} total={total} batch={batch} name={name} />
           <Summary batch={batch} />
         </>
       )}

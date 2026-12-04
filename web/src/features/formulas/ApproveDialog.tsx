@@ -1,4 +1,4 @@
-import { CircleAlertIcon } from "lucide-react";
+import { CircleAlertIcon, InfoIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,14 @@ import { Spinner } from "@/components/ui/spinner";
 // The approval of a submitted version (US-05; FR-13, FR-29; spec Clarifications 3): every
 // ingredient with a missing limit or a text condition gets its own tick box, and "Zatwierdź" is
 // enabled only when all are ticked; a version without warnings is approved after this confirmation.
-// A refusal shows in the dialog, which stays open (UX-ACT-03).
+// A refusal shows in the dialog, which stays open (UX-ACT-03). It names the other variants of the
+// version that the approval closes as not selected (US-06, Clarification 5).
 
 export interface ApproveRequest {
-  version: number;
+  /** The version's name, such as "v3 B". */
+  version: string;
+  /** The other variants the approval closes as not selected, such as "v3 A (szkic)" (US-06, BR-25). */
+  closes: string[];
   /** The ingredients whose warnings the approver acknowledges, with the warning in words. */
   warnings: Array<{ inci: string; text: string }>;
   /** Resolves null when it was approved (the dialog then closes), otherwise the refusal to show. */
@@ -60,12 +64,19 @@ export function ApproveDialog({ request, onClose }: { request: ApproveRequest | 
       <DialogContent className="sm:max-w-lg" showCloseButton={false}>
         <div className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>Zatwierdzić wersję v{request?.version}?</DialogTitle>
+            <DialogTitle>Zatwierdzić wersję {request?.version}?</DialogTitle>
             <DialogDescription>
               Zatwierdzona wersja jest tylko do odczytu, a poprzednia zatwierdzona wersja zostanie zastąpiona.
               {warnings.length > 0 ? " Potwierdź każdy składnik, którego limitu nie da się sprawdzić liczbowo." : null}
             </DialogDescription>
           </DialogHeader>
+          {request && request.closes.length > 0 ? (
+            <Alert>
+              <InfoIcon />
+              <AlertTitle>Pozostałe warianty</AlertTitle>
+              <AlertDescription>Zatwierdzenie zamknie jako niewybrane: {request.closes.join(", ")}.</AlertDescription>
+            </Alert>
+          ) : null}
           {warnings.length > 0 ? (
             <fieldset className="grid gap-3" aria-describedby={`${id}-progress`}>
               <legend className="mb-2 font-medium">Ostrzeżenia do potwierdzenia</legend>

@@ -4,6 +4,7 @@ import {
   type Deviation,
   deviationRequestRefusal,
   deviationState,
+  pendingDeviations,
   isEditor,
   mayAuthor,
   mayDecideDeviation,
@@ -85,6 +86,12 @@ describe("deviations (FR-15; spec FR-010)", () => {
     expect(deviationState(deviation(accepted), 900)).toBe("accepted");
     expect(deviationState(deviation(accepted), 850)).toBe("accepted");
     expect(deviationState(deviation(accepted), 901)).toBe("lapsed");
+  });
+
+  it("expires a request still waiting when its variant is not selected (US-06, BR-25)", () => {
+    const expired = { ...deviation(null), expired: true as const };
+    expect(deviationState(expired, 900)).toBe("expired");
+    expect(pendingDeviations({ deviations: [expired, deviation(null)] })).toHaveLength(1);
   });
 
   it("keeps a lapse once the total rose, even when it falls back", () => {

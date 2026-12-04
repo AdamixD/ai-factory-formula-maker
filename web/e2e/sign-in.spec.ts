@@ -21,7 +21,7 @@ test("a technologist signs in and sees every formula with the work in progress",
   await expect(table.locator("tbody tr")).toHaveCount(8);
   const kn07 = table.locator("tbody tr").filter({ hasText: "KN-07" });
   await expect(kn07).toContainText("v2Zatwierdzona");
-  await expect(kn07).toContainText("v3Szkic");
+  await expect(kn07).toContainText("v3: 2 wariantyPrzesłana"); // v3 A and v3 B (US-06)
   await expect(table.locator("tbody tr").filter({ hasText: "BL-05" })).toContainText("Niezgodna z aktualnym limitem");
   await checkState(page, "formula list, technologist");
 });

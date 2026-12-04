@@ -17,15 +17,21 @@ import { ref } from "./users";
 // deviation for Phenoxyethanol 0.950 % requested by Tomasz Wróbel and accepted by dr Piotr
 // Nowicki before its approval; ŻM-04 v2 was submitted by Kamil Duda on 28.11; ML-09 v2 was
 // submitted by Magdalena Sowa on 25.11 and returned by Anna Kowal on 26.11 with a comment.
+//
+// Variants (US-06, specs/029-parallel-variants research R10): the drafts made before variants are
+// variant A of their version; the approved and superseded versions have no letter. INVENTED for
+// the prototype, not in the source materials: KN-07 v3 B, started from v2 by Kamil Duda on 01.12
+// and submitted on 02.12, with less Phenoxyethanol and more Sensiva SC 50 (./compositions.ts).
 
-type Draft = Pick<FormulaVersion, "version" | "createdAt" | "changedAt"> & { author: string };
+type Draft = Pick<FormulaVersion, "version" | "createdAt" | "changedAt"> & { author: string; letter?: string };
 
 type SeedRecord = Partial<Pick<FormulaVersion, "deviations" | "history">>;
 
 type SeedVersion = Omit<FormulaVersion, "productType">;
 
-const draft = ({ author, ...v }: Draft, state: "draft" | "submitted" = "draft", record: SeedRecord = {}): SeedVersion => ({
+const draft = ({ author, letter = "A", ...v }: Draft, state: "draft" | "submitted" = "draft", record: SeedRecord = {}): SeedVersion => ({
   ...v,
+  letter,
   state,
   author: ref(author),
   approver: null,
@@ -44,6 +50,7 @@ const approved = (
   record: SeedRecord = {},
 ): SeedVersion => ({
   ...v,
+  letter: null,
   state: approval.superseded ? "superseded" : "approved",
   author: ref(author),
   approver: ref(approval.by),
@@ -57,6 +64,7 @@ const approved = (
 });
 
 const KR15_JUSTIFICATION = "Konserwacja przy pH 6,0 wymaga 0,95 %; to poniżej limitu prawnego 1,0 %.";
+const KN07_V3B_FROM = "2";
 const ML09_RETURN = "Za wysoka lepkość w próbie laboratoryjnej – proszę zmniejszyć udział zagęstnika w fazie B.";
 
 type SeedFormula = { number: string; name: string; productType: ProductType; versions: SeedVersion[] };
@@ -68,6 +76,12 @@ export function seedFormulas(): Formula[] {
       name: "Krem nawilżający 50 ml",
       productType: "leave-on",
       versions: [
+        draft({ version: 3, letter: "B", author: "u-kamil-duda", createdAt: "2026-12-01", changedAt: "2026-12-01" }, "submitted", {
+          history: [
+            { type: "created", by: ref("u-kamil-duda"), at: "2026-12-01", from: KN07_V3B_FROM },
+            { type: "submitted", by: ref("u-kamil-duda"), at: "2026-12-02" },
+          ],
+        }),
         draft({ version: 3, author: "u-tomasz-wrobel", createdAt: "2026-10-14", changedAt: "2026-10-14" }),
         approved({ version: 2, author: "u-tomasz-wrobel", createdAt: "2026-06-15", changedAt: "2026-07-01" }, { by: "u-anna-kowal", at: "2026-07-10" }),
         approved(

@@ -1,15 +1,18 @@
-import type { Formula, FormulaVersion } from "@/domain/formula";
+import { findVersion, type Formula, type FormulaVersion, openVariants } from "@/domain/formula";
 
-// Which version a formula's page shows (US-03; shared by "Skład" and "Partia", US-07).
+// Which version a formula's page shows (US-03; shared by "Skład" and "Partia", US-07; US-06
+// Clarification 7, specs/029-parallel-variants research R7).
 
-/** The version "Skład" opens with: the open one, otherwise the one in force, otherwise the newest. */
-function defaultVersion(formula: Formula): number {
-  const open = formula.versions.find((v) => v.state === "draft" || v.state === "submitted");
-  const current = formula.versions.find((v) => v.state === "approved");
-  return (open ?? current ?? formula.versions[0])?.version ?? 1;
+/**
+ * The version the page opens with: the viewer's open variant changed last, otherwise any open
+ * variant changed last, otherwise the version in force, otherwise the newest.
+ */
+export function defaultVersion(formula: Formula, userId: string | null): FormulaVersion | undefined {
+  const open = openVariants(formula.versions);
+  return open.find((v) => v.author.id === userId) ?? open[0] ?? formula.versions.find((v) => v.state === "approved") ?? formula.versions[0];
 }
 
-/** The version the page shows: the one in the address (`?version=`), otherwise the default. */
-export function chosenVersion(formula: Formula, version: number): FormulaVersion | undefined {
-  return formula.versions.find((v) => v.version === version) ?? formula.versions.find((v) => v.version === defaultVersion(formula));
+/** The version the page shows: the one whose key is in the address (`?version=3A`), otherwise the default. */
+export function chosenVersion(formula: Formula, key: string, userId: string | null): FormulaVersion | undefined {
+  return (key ? findVersion(formula, key) : undefined) ?? defaultVersion(formula, userId);
 }

@@ -4,7 +4,8 @@ import { withLapses } from "@/domain/approval";
 import { today } from "@/domain/change";
 import { inciKey } from "@/domain/limit-check";
 import { isWater, LineInputSchema, MoveInputSchema, NEW_PHASES, nextLetter, PhaseInputSchema } from "@/domain/composition";
-import { type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, visibleVersions } from "@/domain/formula";
+import { findVersion, type Formula, type FormulaVersion, FormulaInputSchema, ProductTypeSchema, summaryOf, versionKey, visibleVersions } from "@/domain/formula";
+import { nextVariant, variantSources } from "@/domain/variant";
 import { can, type PersonRef, type User } from "@/domain/user";
 import { scenarioResponse } from "../scenario";
 import { checkOf, compositionOf, keyOf, nextLineId, type StoredPhase, store, withFlags } from "../store";
@@ -19,12 +20,14 @@ import { sessionUser, unauthorised } from "./session";
 // the author of a draft changes its product type (FR-27, research R3).
 
 const ProductTypeInputSchema = z.object({ productType: ProductTypeSchema });
+const VariantInputSchema = z.object({ from: z.string().min(1) });
 
 const findFormula = (number: unknown) => store.formulas.find((f) => f.number === number);
 
 interface Draft {
   formula: Formula;
-  version: number;
+  /** The version key (specs/029-parallel-variants research R1). */
+  version: string;
   phases: StoredPhase[];
   user: User;
 }
@@ -39,12 +42,12 @@ function editableDraft(params: Record<string, unknown>): Draft | Response {
   const user = authorise("formulas.edit");
   if (user instanceof Response) return user;
   const formula = findFormula(params.number);
-  const version = formula?.versions.find((v) => v.version === Number(params.version));
-  const phases = formula && version ? store.compositions.get(keyOf(formula.number, version.version)) : undefined;
+  const version = formula ? findVersion(formula, String(params.version)) : undefined;
+  const phases = formula && version ? store.compositions.get(keyOf(formula.number, versionKey(version))) : undefined;
   if (!formula || !version || !phases) return notFound("formula version");
   if (version.author.id !== user.id) return forbidden("Only the author of the draft changes its composition");
   if (version.state !== "draft") return refused("Wersja nie jest robocza, więc jej składu nie można zmienić.");
-  return { formula, version: version.version, phases, user };
+  return { formula, version: versionKey(version), phases, user };
 }
 
 /** Stores the changed phases, sets the version's last change to today and answers the composition. */
@@ -57,7 +60,7 @@ function saved({ formula, version, user }: Draft, phases: StoredPhase[]): Respon
   };
   store.formulas = store.formulas.map((f) =>
     f.number === formula.number
-      ? { ...f, versions: f.versions.map((v) => (v.version === version ? withEditor({ ...v, changedAt: today(), deviations: lapsed(v) }, user) : v)) }
+      ? { ...f, versions: f.versions.map((v) => (versionKey(v) === version ? withEditor({ ...v, changedAt: today(), deviations: lapsed(v) }, user) : v)) }
       : f,
   );
   return HttpResponse.json(compositionOf(formula.number, version));
@@ -113,6 +116,7 @@ export const formulaHandlers = [
       versions: [
         {
           version: 1,
+          letter: "A",
           state: "draft",
           productType: input.productType,
           author: { id: user.id, name: user.name },
@@ -131,10 +135,50 @@ export const formulaHandlers = [
     };
     store.formulas = [...store.formulas, formula];
     store.compositions.set(
-      keyOf(formula.number, 1),
+      keyOf(formula.number, "1A"),
       NEW_PHASES.map((phase) => ({ ...phase, lines: [] })),
     );
     return HttpResponse.json(formula, { status: 201 });
+  }),
+  // a variant of the next version (FR-32; specs/029-parallel-variants research R4)
+  http.post("/api/formulas/:number/variants", async ({ params, request }) => {
+    const user = authorise("formulas.edit");
+    if (user instanceof Response) return user;
+    const formula = findFormula(params.number);
+    if (!formula) return notFound("formula");
+    const input = await parse(request, VariantInputSchema);
+    if (input instanceof Response) return input;
+    const source = variantSources(formula).find((v) => versionKey(v) === input.from);
+    if (!source) return refused("Nowy wariant powstaje z wersji obowiązującej, a bez niej – z otwartego wariantu. Odśwież stronę.", "from");
+    const next = nextVariant(formula);
+    if ("refusal" in next) return refused("Wersja ma już warianty A–Z.");
+    const date = today();
+    const author = { id: user.id, name: user.name };
+    const variant: FormulaVersion = {
+      version: next.version,
+      letter: next.letter,
+      state: "draft",
+      productType: source.productType,
+      author,
+      createdAt: date,
+      changedAt: date,
+      approver: null,
+      approvedAt: null,
+      deviationAccepted: false,
+      notCompliant: false,
+      editors: [author],
+      // Deviations stay with their variant (Clarification 3).
+      deviations: [],
+      history: [{ type: "created", by: author, at: date, from: versionKey(source) }],
+      acknowledgements: [],
+    };
+    const phases = store.compositions.get(keyOf(formula.number, versionKey(source))) ?? [];
+    store.compositions.set(
+      keyOf(formula.number, versionKey(variant)),
+      phases.map((phase) => ({ ...phase, lines: phase.lines.map((line) => ({ ...line, id: nextLineId() })) })),
+    );
+    store.formulas = store.formulas.map((f) => (f.number === formula.number ? { ...f, versions: [variant, ...f.versions] } : f));
+    return HttpResponse.json(withFlags(findFormula(formula.number)!), { status: 201 });
   }),
   http.get("/api/formulas/:number", async ({ params }) => {
     const scenario = await scenarioResponse("formula", {});
@@ -152,7 +196,7 @@ export const formulaHandlers = [
     const user = authorise("formulas.edit");
     if (user instanceof Response) return user;
     const formula = findFormula(params.number);
-    const version = formula?.versions.find((v) => v.version === Number(params.version));
+    const version = formula ? findVersion(formula, String(params.version)) : undefined;
     if (!formula || !version) return notFound("formula version");
     if (version.author.id !== user.id) return forbidden("Only the author of the draft changes its product type");
     if (version.state !== "draft") return refused("Wersja nie jest robocza, więc jej typu produktu nie można zmienić.");
@@ -161,7 +205,7 @@ export const formulaHandlers = [
     if (input.productType !== version.productType) {
       store.formulas = store.formulas.map((f) =>
         f.number === formula.number
-          ? { ...f, versions: f.versions.map((v) => (v.version === version.version ? withEditor({ ...v, productType: input.productType, changedAt: today() }, user) : v)) }
+          ? { ...f, versions: f.versions.map((v) => (v === version ? withEditor({ ...v, productType: input.productType, changedAt: today() }, user) : v)) }
           : f,
       );
     }
@@ -173,7 +217,7 @@ export const formulaHandlers = [
     if (scenario) return scenario;
     const user = authorise("formulas.viewWork");
     if (user instanceof Response) return user;
-    const composition = compositionOf(String(params.number), Number(params.version));
+    const composition = compositionOf(String(params.number), String(params.version));
     return composition ? HttpResponse.json(composition) : notFound("formula version");
   }),
 

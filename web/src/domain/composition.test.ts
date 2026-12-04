@@ -96,7 +96,7 @@ describe("phases (BR-13, BR-24)", () => {
     expect(nextLetter(["A", "B", "C", "D", "E"].map((letter) => ({ letter: letter as "A" })))).toBeNull();
   });
 
-  const composition = (phases: Composition["phases"]) => ({ number: "KN-07", version: 3, phases, ingredients: [], appliedLimits: null });
+  const composition = (phases: Composition["phases"]) => ({ number: "KN-07", version: "3A", phases, ingredients: [], appliedLimits: null });
 
   it("keeps phases unique and ordered, a raw material once per phase and one q.s. line", () => {
     expect(CompositionSchema.safeParse(composition([{ letter: "A", description: "", lines: [] }, { letter: "C", description: "", lines: [] }])).success).toBe(true);

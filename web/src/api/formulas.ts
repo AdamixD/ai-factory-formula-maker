@@ -23,61 +23,70 @@ export async function createFormula(input: FormulaInput): Promise<Formula> {
 }
 
 /** Changes the product type of a draft version (FR-27); answers the formula. */
-export async function changeProductType(number: string, version: number, productType: ProductType): Promise<Formula> {
+export async function changeProductType(number: string, version: string, productType: ProductType): Promise<Formula> {
   const path = `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
   return FormulaSchema.parse(await request(path, { method: "PATCH", body: JSON.stringify({ productType }) }));
 }
 
+/**
+ * Starts a variant of the formula's next version copied from the version with the key `from`
+ * (FR-32; specs/029-parallel-variants research R4); answers the formula.
+ */
+export async function startVariant(number: string, from: string): Promise<Formula> {
+  return FormulaSchema.parse(await request(`/api/formulas/${encodeURIComponent(number)}/variants`, { method: "POST", body: JSON.stringify({ from }) }));
+}
+
+// Every path names a version by its key, such as "3A" (specs/029-parallel-variants research R1).
 // The composition of one version and its changes (FR-07, FR-08, FR-09; specs/014-formula-editor
 // research.md R3): every change answers the whole composition.
 
-const compositionPath = (number: string, version: number) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}/composition`;
+const compositionPath = (number: string, version: string) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}/composition`;
 
-async function change(number: string, version: number, path: string, method: string, body?: unknown): Promise<Composition> {
+async function change(number: string, version: string, path: string, method: string, body?: unknown): Promise<Composition> {
   const init: RequestInit = body === undefined ? { method } : { method, body: JSON.stringify(body) };
   return CompositionSchema.parse(await request(`${compositionPath(number, version)}${path}`, init));
 }
 
-export async function getComposition(number: string, version: number): Promise<Composition> {
+export async function getComposition(number: string, version: string): Promise<Composition> {
   return CompositionSchema.parse(await request(compositionPath(number, version)));
 }
 
-export const addPhase = (number: string, version: number) => change(number, version, "/phases", "POST");
+export const addPhase = (number: string, version: string) => change(number, version, "/phases", "POST");
 
-export const describePhase = (number: string, version: number, letter: PhaseLetter, description: string) =>
+export const describePhase = (number: string, version: string, letter: PhaseLetter, description: string) =>
   change(number, version, `/phases/${letter}`, "PATCH", { description });
 
-export const removePhase = (number: string, version: number, letter: PhaseLetter) => change(number, version, `/phases/${letter}`, "DELETE");
+export const removePhase = (number: string, version: string, letter: PhaseLetter) => change(number, version, `/phases/${letter}`, "DELETE");
 
-export const addLine = (number: string, version: number, input: LineInput) => change(number, version, "/lines", "POST", input);
+export const addLine = (number: string, version: string, input: LineInput) => change(number, version, "/lines", "POST", input);
 
-export const changeLine = (number: string, version: number, id: string, input: LineInput) => change(number, version, `/lines/${id}`, "PUT", input);
+export const changeLine = (number: string, version: string, id: string, input: LineInput) => change(number, version, `/lines/${id}`, "PUT", input);
 
-export const removeLine = (number: string, version: number, id: string) => change(number, version, `/lines/${id}`, "DELETE");
+export const removeLine = (number: string, version: string, id: string) => change(number, version, `/lines/${id}`, "DELETE");
 
-export const moveLine = (number: string, version: number, id: string, direction: MoveDirection) =>
+export const moveLine = (number: string, version: string, id: string, direction: MoveDirection) =>
   change(number, version, `/lines/${id}/move`, "POST", { direction });
 
 // The approval of a version (US-05; FR-12…FR-15; specs/020-version-approval research.md R6): each
 // action sends the state the page showed and answers the formula.
 
-const versionPath = (number: string, version: number) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
+const versionPath = (number: string, version: string) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
 
-async function act(number: string, version: number, path: string, body: Record<string, unknown>): Promise<Formula> {
+async function act(number: string, version: string, path: string, body: Record<string, unknown>): Promise<Formula> {
   return FormulaSchema.parse(await request(`${versionPath(number, version)}${path}`, { method: "POST", body: JSON.stringify(body) }));
 }
 
-export const submitVersion = (number: string, version: number, state: VersionState) => act(number, version, "/submit", { state });
+export const submitVersion = (number: string, version: string, state: VersionState) => act(number, version, "/submit", { state });
 
-export const withdrawVersion = (number: string, version: number, state: VersionState) => act(number, version, "/withdraw", { state });
+export const withdrawVersion = (number: string, version: string, state: VersionState) => act(number, version, "/withdraw", { state });
 
-export const approveVersion = (number: string, version: number, state: VersionState, acknowledged: readonly string[]) =>
+export const approveVersion = (number: string, version: string, state: VersionState, acknowledged: readonly string[]) =>
   act(number, version, "/approve", { state, acknowledged });
 
-export const returnVersion = (number: string, version: number, state: VersionState, comment: string) => act(number, version, "/return", { state, comment });
+export const returnVersion = (number: string, version: string, state: VersionState, comment: string) => act(number, version, "/return", { state, comment });
 
-export const requestDeviation = (number: string, version: number, state: VersionState, inci: string, justification: string) =>
+export const requestDeviation = (number: string, version: string, state: VersionState, inci: string, justification: string) =>
   act(number, version, "/deviations", { state, inci, justification });
 
-export const decideDeviation = (number: string, version: number, state: VersionState, inci: string, accept: boolean, comment?: string) =>
+export const decideDeviation = (number: string, version: string, state: VersionState, inci: string, accept: boolean, comment?: string) =>
   act(number, version, `/deviations/${encodeURIComponent(inci)}/decision`, { state, accept, ...(comment ? { comment } : {}) });

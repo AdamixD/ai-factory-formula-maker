@@ -10,12 +10,14 @@ import {
   mayAuthor,
   mayDecideDeviation,
   mayReview,
+  pendingDeviations,
   submissionRefusal,
   warningsToAcknowledge,
 } from "@/domain/approval";
 import { today } from "@/domain/change";
 import { totalOf } from "@/domain/composition";
-import { type Formula, type FormulaVersion, VersionStateSchema } from "@/domain/formula";
+import { findVersion, type Formula, type FormulaVersion, VersionStateSchema, versionKey } from "@/domain/formula";
+import { closedByApproval } from "@/domain/variant";
 import { inciKey } from "@/domain/limit-check";
 import type { User } from "@/domain/user";
 import { blockText, submissionRefusalText } from "@/lib/approval-terms";
@@ -25,7 +27,8 @@ import { authorise, forbidden, invalid, notFound, parse, refused } from "./http"
 // The approval of a formula version (US-05; FR-12…FR-15, FR-29, FR-32; specs/020-version-approval
 // data-model.md › Rules the mock enforces, research.md R6). Every body carries the state the screen
 // showed; another current state answers 409 so nobody acts on a stale page (spec FR-014). Every
-// action answers the whole formula with its flags.
+// action answers the whole formula with its flags. The path names a version by its key ("3A");
+// approving one variant closes the others of its version (US-06, BR-25).
 
 const base = "/api/formulas/:number/versions/:version";
 const STALE = "Wersja zmieniła się – odśwież stronę.";
@@ -44,7 +47,7 @@ interface Target {
 /** The version of the path, provided the screen saw its current state. */
 function target(params: Record<string, unknown>, shownState: string): Target | Response {
   const formula = store.formulas.find((f) => f.number === params.number);
-  const version = formula?.versions.find((v) => v.version === Number(params.version));
+  const version = formula ? findVersion(formula, String(params.version)) : undefined;
   if (!formula || !version) return notFound("formula version");
   if (version.state !== shownState) return refused(STALE);
   return { formula, version };
@@ -54,7 +57,7 @@ const person = (user: User) => ({ id: user.id, name: user.name });
 
 /** Changes one version (and, through `others`, the rest) and answers the formula. */
 function answer({ formula, version }: Target, change: (v: FormulaVersion) => FormulaVersion, others: (v: FormulaVersion) => FormulaVersion = (v) => v): Response {
-  const changed = changeVersions(formula.number, (versions) => versions.map((v) => (v.version === version.version ? change(v) : others(v))));
+  const changed = changeVersions(formula.number, (versions) => versions.map((v) => (versionKey(v) === versionKey(version) ? change(v) : others(v))));
   return HttpResponse.json(changed);
 }
 
@@ -71,7 +74,7 @@ export const approvalHandlers = [
     if (found instanceof Response) return found;
     if (!mayAuthor(user, found.version)) return forbidden("Only the author submits a version");
     if (found.version.state !== "draft") return refused("Przesłać do zatwierdzenia można tylko szkic.");
-    const composition = compositionOf(found.formula.number, found.version.version);
+    const composition = compositionOf(found.formula.number, versionKey(found.version));
     if (!composition) return notFound("formula version");
     const refusal = submissionRefusal(totalOf(composition));
     if (refusal) return refused(submissionRefusalText(refusal.total));
@@ -106,7 +109,16 @@ export const approvalHandlers = [
     if (missing) return refused(`Potwierdź ostrzeżenie składnika ${missing}.`);
     const at = today();
     const by = person(user);
-    store.appliedLimits.set(keyOf(found.formula.number, found.version.version), appliedLimitsNow(found.formula.number, found.version));
+    store.appliedLimits.set(keyOf(found.formula.number, versionKey(found.version)), appliedLimitsNow(found.formula.number, found.version));
+    // The other variants of the version close as not selected; their pending deviation requests
+    // lapse (BR-25; specs/029-parallel-variants research R5).
+    const closed = new Set(closedByApproval(found.formula, found.version).map(versionKey));
+    const selected = versionKey(found.version);
+    const close = (v: FormulaVersion): FormulaVersion => {
+      const expired: ApprovalEvent[] = pendingDeviations(v).map((d) => ({ type: "deviation-expired", by, at, inci: d.inci }));
+      const deviations = v.deviations.map((d) => (d.decision ? d : { ...d, expired: true as const }));
+      return { ...v, state: "not_selected", deviations, history: [...v.history, ...expired, { type: "not-selected", by, at, selected }] };
+    };
     return answer(
       found,
       (v) =>
@@ -121,7 +133,7 @@ export const approvalHandlers = [
           },
           { type: "approved", by, at, acknowledged: warnings },
         ),
-      (v) => (v.state === "approved" ? { ...v, state: "superseded" } : v),
+      (v) => (v.state === "approved" ? { ...v, state: "superseded" } : closed.has(versionKey(v)) ? close(v) : v),
     );
   }),
   http.post(`${base}/return`, async ({ params, request }) => {

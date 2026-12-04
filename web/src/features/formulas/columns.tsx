@@ -1,13 +1,15 @@
+import { Fragment } from "react";
 import { type DataColumn, dateColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
-import { withCell } from "@/lib/table";
+import { withCell, withValuesFilter } from "@/lib/table";
 import type { FormulaSummary, ProductType } from "@/domain/formula";
 import { Current, Work } from "./cells";
 import { CURRENT_STATUS, type CurrentStatus, WORK_STATUS, type WorkStatus } from "./labels";
 
 // The columns of the formula list (FR-05, FR-21, FR-25; specs/006-walking-skeleton research R5).
 // A filter of the data table compares one value per row, so the version in force and the version
-// in progress have a status value each (`current`, `work`) and show the version in their cell.
+// in progress have a status value each (`current`, `work`) and show the version in their cell; the
+// "W toku" filter matches a formula by any of its open variants (US-06, research R6).
 
 export interface FormulaRow {
   number: string;
@@ -26,7 +28,8 @@ export function rowOf(summary: FormulaSummary): FormulaRow {
     name: summary.name,
     productType: summary.productType,
     current: summary.current ? (summary.current.notCompliant ? "not-compliant" : "compliant") : "none",
-    work: summary.deviationPending ? "deviation" : (summary.inProgress?.state ?? "none"),
+    // The furthest work value of the variants (deviation > submitted > draft; research R6).
+    work: summary.inProgress?.states[0] ?? "none",
     author: summary.author ?? "–",
     changedAt: summary.changedAt,
     summary,
@@ -47,8 +50,23 @@ export function formulaColumns(options: { withWork: boolean }): DataColumn<Formu
   ];
   if (options.withWork) {
     columns.push(
-      withCell(statusColumn<FormulaRow, WorkStatus>("work", "W toku", { options: WORK_STATUS }), (row) => <Work row={row} />),
-      textColumn<FormulaRow>("author", "Autor", { variant: "muted" }),
+      // A formula matches when any of its variants does (Clarification 6).
+      withValuesFilter(
+        withCell(statusColumn<FormulaRow, WorkStatus>("work", "W toku", { options: WORK_STATUS }), (row) => <Work row={row} />),
+        (row) => row.summary.inProgress?.states ?? ["none"],
+      ),
+      // The authors of several variants wrap within the column, so the list keeps to the page width (US-06).
+      withCell(textColumn<FormulaRow>("author", "Autor", { variant: "muted" }), (row) => (
+        <span className="whitespace-normal text-muted-foreground">
+          {row.author.split(", ").map((name, index) => (
+            // A line breaks only between two authors, never inside a name.
+            <Fragment key={name}>
+              {index > 0 ? ", " : null}
+              <span className="whitespace-nowrap">{name}</span>
+            </Fragment>
+          ))}
+        </span>
+      )),
     );
   }
   columns.push(dateColumn<FormulaRow>("changedAt", options.withWork ? "Ostatnia zmiana" : "Data zatwierdzenia"));

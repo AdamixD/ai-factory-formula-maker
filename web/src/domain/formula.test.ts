@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedFormulas } from "@/mocks/data/formulas";
-import { FormulaInputSchema, FormulaSchema, summaryOf, visibleVersions } from "./formula";
+import { FormulaInputSchema, FormulaSchema, summaryOf, variantNote, versionKey, versionName, visibleVersions } from "./formula";
 
 const formula = (number: string) => {
   const found = seedFormulas().find((f) => f.number === number);
@@ -9,23 +9,27 @@ const formula = (number: string) => {
 };
 
 describe("summaryOf (FR-05)", () => {
-  it("shows the version in force and the version in progress with its author and last change", () => {
+  it("shows the version in force and the variants in progress with their authors and last change (US-06)", () => {
     expect(summaryOf(formula("KN-07"), { withWork: true })).toEqual({
       number: "KN-07",
       name: "Krem nawilżający 50 ml",
       productType: "leave-on",
       current: { version: 2, approvedAt: "2026-07-10", notCompliant: false },
-      inProgress: { version: 3, state: "draft" },
-      author: "Tomasz Wróbel",
-      changedAt: "2026-10-14",
+      inProgress: { version: 3, letter: null, count: 2, state: "submitted", states: ["submitted", "draft"] },
+      author: "Kamil Duda, Tomasz Wróbel",
+      changedAt: "2026-12-01",
       deviationPending: false,
     });
+  });
+
+  it("shows one variant with its letter and state", () => {
+    expect(summaryOf(formula("ŻM-04"), { withWork: true }).inProgress).toEqual({ version: 2, letter: "A", count: 1, state: "submitted", states: ["submitted"] });
   });
 
   it("has no version in force for a formula with only a draft", () => {
     const summary = summaryOf(formula("TN-03"), { withWork: true });
     expect(summary.current).toBeNull();
-    expect(summary.inProgress).toEqual({ version: 1, state: "draft" });
+    expect(summary.inProgress).toEqual({ version: 1, letter: "A", count: 1, state: "draft", states: ["draft"] });
   });
 
   it("takes the approval date and the author of the version in force without work in progress", () => {
@@ -55,17 +59,22 @@ describe("summaryOf (FR-05)", () => {
 
 describe("visibleVersions", () => {
   it("shows marketing the version in force and the superseded ones only", () => {
-    expect(visibleVersions(formula("KN-07"), { withWork: false }).map((v) => v.version)).toEqual([2, 1]);
-    expect(visibleVersions(formula("KN-07"), { withWork: true }).map((v) => v.version)).toEqual([3, 2, 1]);
+    expect(visibleVersions(formula("KN-07"), { withWork: false }).map(versionKey)).toEqual(["2", "1"]);
+    expect(visibleVersions(formula("KN-07"), { withWork: true }).map(versionKey)).toEqual(["3B", "3A", "2", "1"]);
   });
 });
 
 describe("FormulaSchema", () => {
-  it("refuses two open versions (BR-10) and an approved version without an approver", () => {
+  it("refuses open variants of two numbers (BR-10), a repeated key and an approved version without an approver", () => {
     const kn07 = formula("KN-07");
     const open = kn07.versions[0];
     if (!open) throw new Error("no version");
     expect(FormulaSchema.safeParse({ ...kn07, versions: [open, { ...open, version: 4 }] }).success).toBe(false);
+    expect(FormulaSchema.safeParse({ ...kn07, versions: [open, { ...open }] }).success).toBe(false);
+    expect(FormulaSchema.safeParse({ ...kn07, versions: [{ ...open, letter: null }] }).success).toBe(false);
+    // Open variants take the number after the latest approved version (BR-10): v4 A next to v2 is refused.
+    expect(FormulaSchema.safeParse({ ...kn07, versions: kn07.versions.map((v) => (v.state === "draft" || v.state === "submitted" ? { ...v, version: 4 } : v)) }).success).toBe(false);
+    expect(FormulaSchema.safeParse(kn07).success).toBe(true);
     expect(FormulaSchema.safeParse({ ...kn07, versions: [{ ...open, state: "approved" }] }).success).toBe(false);
   });
 });
@@ -86,5 +95,31 @@ describe("FormulaInputSchema (FR-06, BR-12)", () => {
     }
     expect(FormulaInputSchema.safeParse({ number: "KR-16", name: " ", productType: "leave-on" }).success).toBe(false);
     expect(FormulaInputSchema.safeParse({ number: "KR-16", name: "X" }).success).toBe(false);
+  });
+});
+
+describe("version keys and names (US-06, research R1, R3)", () => {
+  it("keys a variant by number and letter and names it by its state", () => {
+    const draft = { version: 3, letter: "B", state: "draft" as const };
+    expect(versionKey(draft)).toBe("3B");
+    expect(versionName(draft)).toBe("v3 B");
+    expect(versionName({ ...draft, state: "not_selected" })).toBe("v3 B");
+    expect(variantNote(draft)).toBeNull();
+    expect(versionName({ ...draft, state: "approved" })).toBe("v3");
+    expect(variantNote({ ...draft, state: "approved" })).toBe("wariant B");
+    expect(variantNote({ ...draft, state: "superseded" })).toBe("wariant B");
+  });
+
+  it("keys and names a version approved before variants by its number alone", () => {
+    const v2 = { version: 2, letter: null, state: "approved" as const };
+    expect(versionKey(v2)).toBe("2");
+    expect(versionName(v2)).toBe("v2");
+    expect(variantNote(v2)).toBeNull();
+  });
+
+  it("hides the letters from marketing", () => {
+    const kn07 = formula("KN-07");
+    const approved = { ...kn07, versions: kn07.versions.map((v) => (v.version === 2 ? { ...v, letter: "B" } : v)) };
+    expect(visibleVersions(approved, { withWork: false }).map((v) => v.letter)).toEqual([null, null]);
   });
 });

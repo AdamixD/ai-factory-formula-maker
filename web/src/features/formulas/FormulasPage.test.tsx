@@ -25,9 +25,10 @@ describe("FormulasPage", () => {
     }
     const kn07 = rowOf(table, "KN-07");
     expect(kn07).toHaveTextContent("v2Zatwierdzona");
-    expect(kn07).toHaveTextContent("v3Szkic");
-    expect(kn07).toHaveTextContent("Tomasz Wróbel");
-    expect(rowOf(table, "TN-03")).toHaveTextContent("–v1Szkic");
+    expect(kn07).toHaveTextContent("v3: 2 wariantyPrzesłana");
+    expect(kn07).toHaveTextContent("Kamil Duda, Tomasz Wróbel");
+    expect(rowOf(table, "TN-03")).toHaveTextContent("–v1 ASzkic");
+    expect(rowOf(table, "ŻM-04")).toHaveTextContent("v2 APrzesłana");
     expect(rowOf(table, "BL-05")).toHaveTextContent("Niezgodna z aktualnym limitem");
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "BL-05", "KN-07", "KR-15", "ML-09", "SR-11", "SZ-02", "TN-03", "ŻM-04",
@@ -49,7 +50,7 @@ describe("FormulasPage", () => {
   it("restores the search and the filters from the address", async () => {
     renderApp('/formulas?work=%5B%22submitted%22%5D', { as: "u-anna-kowal" });
     const table = await loadedTable();
-    expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["ŻM-04"]);
+    expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["KN-07", "ŻM-04"]);
   });
 
   it("filters by the compliance flag", async () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FormulaNumberSchema } from "./formula";
+import { FormulaNumberSchema, VERSION_KEY } from "./formula";
 import { AppliedLimitSchema, CheckedIngredientSchema } from "./ingredient";
 import { RawMaterialCodeSchema } from "./raw-material";
 
@@ -74,7 +74,8 @@ export type Phase = z.infer<typeof PhaseSchema>;
 export const CompositionSchema = z
   .object({
     number: FormulaNumberSchema,
-    version: z.number().int().min(1),
+    /** The version key, such as "3A" (specs/029-parallel-variants research R1). */
+    version: z.string().regex(VERSION_KEY),
     phases: z.array(PhaseSchema).min(1).max(5),
     /** The ingredients of the lines with the dictionary's limits as they are now (US-04, FR-10). */
     ingredients: z.array(CheckedIngredientSchema),

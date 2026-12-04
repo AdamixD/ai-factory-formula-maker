@@ -1,6 +1,6 @@
 import type { StatusOptions } from "@/components/blocks/data-table";
 import type { ApprovalEventType, DeviationState } from "@/domain/approval";
-import type { VersionState } from "@/domain/formula";
+import { findVersion, type FormulaVersion, parseVersionKey, type VersionState, variantNote, versionName } from "@/domain/formula";
 
 // Texts of the formulas feature, in the department's language (US-01 grilling, NFR-01).
 export const VERSION_STATE: StatusOptions<VersionState> = {
@@ -8,6 +8,8 @@ export const VERSION_STATE: StatusOptions<VersionState> = {
   submitted: { label: "Przesłana", tone: "info" },
   approved: { label: "Zatwierdzona", tone: "success" },
   superseded: { label: "Zastąpiona", tone: "neutral" },
+  // A variant (masculine "wariant") closed when another variant was approved (US-06, Clarification 1).
+  not_selected: { label: "Niewybrany", tone: "neutral" },
 };
 
 /** The version in force, for its filter. */
@@ -65,6 +67,8 @@ export const DEVIATION_STATE: StatusOptions<DeviationState> = {
   accepted: { label: "Odstępstwo przyjęte", tone: "success" },
   rejected: { label: "Odstępstwo odrzucone", tone: "destructive" },
   lapsed: { label: "Odstępstwo wygasło", tone: "warning" },
+  // A request still waiting when its variant was not selected (US-06, BR-25): never decided.
+  expired: { label: "Prośba wygasła", tone: "neutral" },
 };
 
 export const EVENT_LABEL: Record<ApprovalEventType, string> = {
@@ -75,4 +79,31 @@ export const EVENT_LABEL: Record<ApprovalEventType, string> = {
   "deviation-accepted": "Odstępstwo przyjęte",
   "deviation-rejected": "Odstępstwo odrzucone",
   approved: "Zatwierdzona",
+  created: "Utworzony",
+  "not-selected": "Wariant niewybrany",
+  "deviation-expired": "Prośba o odstępstwo wygasła",
 };
+
+/** "2 warianty", "5 wariantów": the Polish plural of "wariant" (NFR-01). */
+export function variantsText(count: number): string {
+  const form = new Intl.PluralRules("pl").select(count);
+  return `${count} ${form === "one" ? "wariant" : form === "few" ? "warianty" : "wariantów"}`;
+}
+
+/** The state of an open variant in words about variants (masculine "wariant"): "v3 A (szkic)". */
+export const VARIANT_STATE: Record<"draft" | "submitted", string> = { draft: "szkic", submitted: "przesłany" };
+
+/** "v3 (wariant B)": the approved variant named in a not-selected variant's history and notice (US-06). */
+export function selectedName(key: string): string {
+  const parsed = parseVersionKey(key);
+  if (!parsed) return key;
+  const approved = { ...parsed, state: "approved" as const };
+  const note = variantNote(approved);
+  return `${versionName(approved)}${note ? ` (${note})` : ""}`;
+}
+
+/** "v2", "v1 A": the version a variant was started from (its `created` event; US-06), named as it is now. */
+export function sourceName(key: string, formula: { versions: readonly Pick<FormulaVersion, "version" | "letter" | "state">[] }): string {
+  const source = findVersion(formula, key);
+  return source ? versionName(source) : key;
+}

@@ -1,5 +1,5 @@
 import { type Composition, CompositionSchema, type PhaseLetter } from "@/domain/composition";
-import type { Formula, FormulaVersion } from "@/domain/formula";
+import { type Formula, type FormulaVersion, versionKey, versionName } from "@/domain/formula";
 import { type AppliedLimit, type CheckedIngredient, effectiveLimit, type Ingredient } from "@/domain/ingredient";
 import { checkLimits, type ComplianceIssue, complianceIssues, type IngredientCheck } from "@/domain/limit-check";
 import { codeNumber, type RawMaterial, type Usage } from "@/domain/raw-material";
@@ -31,11 +31,11 @@ export interface StoredPhase {
 
 interface State {
   formulas: Formula[];
-  /** Keyed by `${number}/${version}`. */
+  /** Keyed by `${number}/${key}`, the version key such as "3A" (specs/029-parallel-variants research R1). */
   compositions: Map<string, StoredPhase[]>;
   rawMaterials: RawMaterial[];
   ingredients: Ingredient[];
-  /** Keyed by `${number}/${version}`: the applied limits of approved and superseded versions (BR-16). */
+  /** Keyed by `${number}/${key}`: the applied limits of approved and superseded versions (BR-16). */
   appliedLimits: Map<string, AppliedLimit[]>;
   /** The highest raw material code number ever given; a deleted code is never given again. */
   highestCode: number;
@@ -49,7 +49,7 @@ function seed(): State {
   for (const [number, versions] of Object.entries(SEED_COMPOSITIONS)) {
     for (const [version, phases] of Object.entries(versions)) {
       compositions.set(
-        keyOf(number, Number(version)),
+        keyOf(number, version),
         phases.map((phase) => ({
           letter: phase.letter,
           description: phase.description,
@@ -65,7 +65,7 @@ function seed(): State {
   // Approved at the dictionary's current limits, except the invented history of ./data/applied-limits.ts.
   for (const formula of formulas) {
     for (const version of formula.versions.filter((v) => v.state === "approved" || v.state === "superseded")) {
-      const key = keyOf(formula.number, version.version);
+      const key = keyOf(formula.number, versionKey(version));
       const earlier = EARLIER_APPLIED_LIMITS[key] ?? [];
       const applied = ingredientsOfLines(state, compositions.get(key) ?? []).map((ingredient) => ({
         inci: ingredient.inci,
@@ -87,7 +87,8 @@ export function resetStore(): void {
   Object.assign(store, seed());
 }
 
-export function keyOf(number: string, version: number): string {
+/** The store key of a version: the formula number and the version key ("KN-07/3A"). */
+export function keyOf(number: string, version: string): string {
   return `${number}/${version}`;
 }
 
@@ -124,7 +125,7 @@ function catalogued(code: string): RawMaterial {
 }
 
 /** A stored composition as the API answers it: each line with its raw material as it is now. */
-export function compositionOf(number: string, version: number): Composition | undefined {
+export function compositionOf(number: string, version: string): Composition | undefined {
   const phases = store.compositions.get(keyOf(number, version));
   if (!phases) return undefined;
   return CompositionSchema.parse({
@@ -153,29 +154,29 @@ export function compositionOf(number: string, version: number): Composition | un
   });
 }
 
-/** The formulas whose versions have a line of a raw material, newest version first (FR-04). */
+/** The formulas whose versions have a line of a raw material, by version name, newest first (FR-04; specs/029-parallel-variants research R9). */
 export function usageOf(code: string): Usage[] {
   return store.formulas.flatMap((formula) => {
     const versions = formula.versions
-      .map((v) => v.version)
-      .filter((version) => store.compositions.get(keyOf(formula.number, version))?.some((phase) => phase.lines.some((line) => line.code === code)))
-      .sort((a, b) => b - a);
+      .filter((v) => store.compositions.get(keyOf(formula.number, versionKey(v)))?.some((phase) => phase.lines.some((line) => line.code === code)))
+      .sort((a, b) => b.version - a.version || (a.letter ?? "").localeCompare(b.letter ?? ""))
+      .map(versionName);
     return versions.length > 0 ? [{ number: formula.number, name: formula.name, versions }] : [];
   });
 }
 
 /** The limit check of a stored version for its product type, with the dictionary given (FR-10). */
 export function checkOf(number: string, version: FormulaVersion, ingredients: readonly Ingredient[] = store.ingredients): IngredientCheck[] {
-  const composition = compositionOf(number, version.version);
+  const composition = compositionOf(number, versionKey(version));
   if (!composition) return [];
-  const stored = store.compositions.get(keyOf(number, version.version)) ?? [];
+  const stored = store.compositions.get(keyOf(number, versionKey(version))) ?? [];
   return checkLimits(composition.phases, ingredientsOfLines({ rawMaterials: store.rawMaterials, ingredients: [...ingredients] }, stored), version.productType);
 }
 
 /** The ingredients for which the approved version exceeds a limit lowered since its approval (FR-25, BR-16). */
 export function issuesOf(number: string, version: FormulaVersion, ingredients: readonly Ingredient[] = store.ingredients): ComplianceIssue[] {
   if (version.state !== "approved") return [];
-  const applied = store.appliedLimits.get(keyOf(number, version.version)) ?? [];
+  const applied = store.appliedLimits.get(keyOf(number, versionKey(version))) ?? [];
   return complianceIssues(checkOf(number, version, ingredients), applied);
 }
 
@@ -188,7 +189,7 @@ export function withFlags(formula: Formula): Formula {
 
 /** The effective limit of each ingredient of a stored version now, recorded when it is approved (BR-16). */
 export function appliedLimitsNow(number: string, version: FormulaVersion): AppliedLimit[] {
-  const phases = store.compositions.get(keyOf(number, version.version)) ?? [];
+  const phases = store.compositions.get(keyOf(number, versionKey(version))) ?? [];
   return ingredientsOfLines(store, phases).map((ingredient) => ({ inci: ingredient.inci, limit: effectiveLimit(ingredient.limits, version.productType) }));
 }
 

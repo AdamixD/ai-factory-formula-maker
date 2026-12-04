@@ -118,12 +118,14 @@ export interface CompositionTableProps {
   /** The ingredients that carry the compliance flag (`flaggedInci`). */
   flagged: ReadonlySet<string>;
   actions?: CompositionActions;
+  /** The version's name, such as "v3 A" (US-06). */
+  name: string;
 }
 
-export function CompositionTable({ composition, total, marks, flagged, actions }: CompositionTableProps) {
+export function CompositionTable({ composition, name, total, marks, flagged, actions }: CompositionTableProps) {
   const columns = actions ? 4 : 3;
   return (
-    <Table aria-label={`Skład receptury ${composition.number} v${composition.version}`}>
+    <Table aria-label={`Skład receptury ${composition.number} ${name}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Surowiec</TableHead>

@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { inactiveRawMaterials, type LineInput, nextLetter, type Phase, shareOf, totalOf } from "@/domain/composition";
-import type { Formula, FormulaVersion, ProductType as Type } from "@/domain/formula";
+import { type Formula, type FormulaVersion, type ProductType as Type, versionKey, versionName } from "@/domain/formula";
 import { checkLimits, complianceIssues, exceededByInci, flaggedInci } from "@/domain/limit-check";
 import { can, type User } from "@/domain/user";
 import { ComplianceAlert } from "./ComplianceAlert";
@@ -22,7 +22,7 @@ import { LimitTable } from "./LimitTable";
 import { PhaseDialog } from "./PhaseDialog";
 import { ProductType } from "./ProductType";
 import type { PickableRawMaterial } from "./RawMaterialPicker";
-import { formulaSearch } from "./search";
+import { formulaSearch, paramKey, versionParam } from "./search";
 import { Total } from "./Total";
 import type { CompositionState } from "./useComposition";
 import type { DeviationActions } from "./useApproval";
@@ -34,7 +34,7 @@ import { chosenVersion } from "./versions";
 // check of the version for its product type, which the author of a draft may change; an approved
 // version that exceeds a limit lowered since its approval says so (US-04; FR-10, FR-25, FR-27).
 
-const versionLabel = (v: FormulaVersion) => `v${v.version} · ${VERSION_STATE[v.state].label} · ${v.author.name}`;
+const versionLabel = (v: FormulaVersion) => `${versionName(v)} · ${VERSION_STATE[v.state].label} · ${v.author.name}`;
 
 const mayEdit = (user: User | null, version: FormulaVersion | undefined) =>
   Boolean(user && version && version.state === "draft" && version.author.id === user.id && can(user.role, "formulas.edit"));
@@ -52,8 +52,8 @@ export interface CompositionProps {
 export function Composition({ formula, user, state, onFormulaChange, deviationActions }: CompositionProps) {
   const id = useId();
   const [search, setSearch] = useUrlState(formulaSearch);
-  const chosen = chosenVersion(formula, search.version);
-  const versionNumber = chosen?.version ?? null;
+  const chosen = chosenVersion(formula, paramKey(search.version), user?.id ?? null);
+  const chosenKey = chosen ? versionKey(chosen) : null;
   const { load, retry, apply } = state;
   const editable = mayEdit(user, chosen);
 
@@ -95,7 +95,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
   );
   const flagged = useMemo(() => flaggedInci(issues), [issues]);
   const number = formula.number;
-  const version = versionNumber ?? 1;
+  const version = chosenKey ?? "1A";
 
   /** Runs a change from the table; a refusal shows above the composition until the next action. */
   async function run(change: () => ReturnType<typeof addPhase>): Promise<boolean> {
@@ -175,7 +175,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
   async function changeType(type: Type) {
     const changed = await changeProductType(number, version, type);
     onFormulaChange(changed);
-    toast.add({ title: `Zmieniono typ produktu v${version} na ${type}`, type: "success" });
+    toast.add({ title: `Zmieniono typ produktu ${chosen ? versionName(chosen) : ""} na ${type}`, type: "success" });
   }
 
   return (
@@ -183,11 +183,11 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
       <Field className="max-w-sm">
         <FieldLabel htmlFor={`${id}-version`}>Wersja</FieldLabel>
         <Select
-          items={formula.versions.map((v) => ({ value: String(v.version), label: versionLabel(v) }))}
-          value={versionNumber === null ? null : String(versionNumber)}
+          items={formula.versions.map((v) => ({ value: versionKey(v), label: versionLabel(v) }))}
+          value={chosenKey}
           onValueChange={(value) => {
             setRefusal(null);
-            setSearch({ version: Number(value) });
+            setSearch({ version: versionParam(String(value)) });
           }}
         >
           <SelectTrigger id={`${id}-version`} className="w-full" aria-describedby={`${id}-version-hint`}>
@@ -195,7 +195,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
           </SelectTrigger>
           <SelectContent>
             {formula.versions.map((v) => (
-              <SelectItem key={v.version} value={String(v.version)}>
+              <SelectItem key={versionKey(v)} value={versionKey(v)}>
                 {versionLabel(v)}
               </SelectItem>
             ))}
@@ -209,7 +209,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
               : "Ta wersja jest tylko do odczytu."}
         </FieldDescription>
       </Field>
-      {chosen ? <ProductType type={chosen.productType} version={chosen.version} onChange={editable ? changeType : undefined} /> : null}
+      {chosen ? <ProductType type={chosen.productType} version={versionName(chosen)} onChange={editable ? changeType : undefined} /> : null}
       {load.status === "failed" ? (
         <ErrorState description="Nie udało się wczytać składu." onRetry={retry} />
       ) : !composition || !total ? (
@@ -234,7 +234,7 @@ export function Composition({ formula, user, state, onFormulaChange, deviationAc
               <AlertDescription>{refusal}</AlertDescription>
             </Alert>
           ) : null}
-          <CompositionTable composition={composition} total={total} marks={marks} flagged={flagged} actions={actions} />
+          <CompositionTable composition={composition} name={chosen ? versionName(chosen) : ""} total={total} marks={marks} flagged={flagged} actions={actions} />
           <Total total={total} />
           {actions && next ? (
             <div>

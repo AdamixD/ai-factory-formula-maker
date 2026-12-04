@@ -31,14 +31,14 @@ test("US1: KN-07 v3's limits, the internal excess first, then the legal one", as
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   await expect(row(page, "Phenoxyethanol")).toContainText("Przekroczony limit wewnętrzny o 0,100 %");
-  await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3" }).getByRole("row").filter({ hasText: "S-011" })).toContainText(
+  await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" }).getByRole("row").filter({ hasText: "S-011" })).toContainText(
     "Przekroczony limit wewnętrzny",
   );
   await checkState(page, "KN-07 v3 limits", { region: limits(page) });
 
   await changeS011(page, "0,8");
   await expect(row(page, "Phenoxyethanol")).toContainText("W limicie");
-  await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3" }).getByRole("row").filter({ hasText: "S-011" })).not.toContainText("Przekroczony");
+  await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" }).getByRole("row").filter({ hasText: "S-011" })).not.toContainText("Przekroczony");
   await closeToasts(page);
   await checkState(page, "equal to the internal limit", { region: limits(page) });
 
@@ -53,7 +53,7 @@ test("US2: the author changes KN-07 v3 to rinse-off after a confirmation", async
   await page.goto("/formulas/KN-07");
   await expect(row(page, "Phenoxyethanol")).toContainText("Przekroczony limit wewnętrzny");
   await page.getByRole("button", { name: "Zmień typ produktu" }).click();
-  const confirmation = page.getByRole("alertdialog", { name: "Zmienić typ produktu v3 na rinse-off?" });
+  const confirmation = page.getByRole("alertdialog", { name: "Zmienić typ produktu v3 A na rinse-off?" });
   await expect(confirmation).toBeVisible();
   // the dialog only: the page behind it scrolls by a varying amount when the dialog opens
   await checkState(page, "product type confirmation", { region: confirmation });
@@ -73,7 +73,7 @@ test("US2: the author changes KN-07 v3 to rinse-off after a confirmation", async
 test("US1: a submitted version keeps the approval hints", async ({ page }) => {
   await signedInAs(page, PEOPLE.head);
   await page.goto("/formulas/ŻM-04");
-  await expect(page.getByRole("table", { name: "Skład receptury ŻM-04 v2" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Skład receptury ŻM-04 v2 A" })).toBeVisible();
   await expect(row(page, "Citric Acid")).toContainText("do potwierdzenia przez zatwierdzającego");
   await checkState(page, "ŻM-04 v2 submitted limits", { region: limits(page) });
 });
@@ -115,5 +115,7 @@ test("US3: the flag disappears when regulatory raises the limit back", async ({ 
   await bl05.getByRole("link", { name: "BL-05" }).click();
   await expect(row(page, "Xanthan Gum")).toContainText("W limicie");
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // The toast of the saved limit leaves first, so the capture shows the page, not the notice (#29 review R2-1).
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
   await checkState(page, "BL-05 compliant again");
 });

@@ -13,10 +13,11 @@ import { Fragment, type ReactNode, useContext, useEffect, useState } from "react
 import { routeSearch, useCurrentPath } from "@/components/blocks/navigation";
 import { ErrorState, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { can, type Right } from "@/domain/user";
+import { ComparisonPage } from "@/features/formulas/ComparisonPage";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
 import { FormulasPage } from "@/features/formulas/FormulasPage";
 import { NewFormulaPage } from "@/features/formulas/NewFormulaPage";
-import { formulaSearch, formulasSearch } from "@/features/formulas/search";
+import { comparisonSearch, formulaSearch, formulasSearch } from "@/features/formulas/search";
 import { IngredientForm } from "@/features/ingredients/IngredientForm";
 import { IngredientPage } from "@/features/ingredients/IngredientPage";
 import { IngredientsPage } from "@/features/ingredients/IngredientsPage";
@@ -111,14 +112,26 @@ const formulaNew = createRoute({
     </RequireRight>
   ),
 });
-const formula = createRoute({
-  getParentRoute: () => formulas,
-  path: "$number",
-  staticData: { title: "Szczegóły receptury" },
+const formula = createRoute({ getParentRoute: () => formulas, path: "$number", staticData: { title: "Szczegóły receptury" } });
+const formulaDetails = createRoute({
+  getParentRoute: () => formula,
+  path: "/",
   ...routeSearch(formulaSearch),
   component: () => (
     <RequireRight right={SCREENS.formulas.right}>
       <FormulaPage />
+    </RequireRight>
+  ),
+});
+// "Porównanie" of two versions or variants (US-06, FR-33): not for marketing, like the work in progress.
+const formulaCompare = createRoute({
+  getParentRoute: () => formula,
+  path: "compare",
+  staticData: { title: "Porównanie" },
+  ...routeSearch(comparisonSearch),
+  component: () => (
+    <RequireRight right="formulas.viewWork">
+      <ComparisonPage />
     </RequireRight>
   ),
 });
@@ -224,7 +237,7 @@ const catalogue = createRoute({
 const routeTree = root.addChildren([
   signIn,
   home,
-  formulas.addChildren([formulaList, formulaNew, formula]),
+  formulas.addChildren([formulaList, formulaNew, formula.addChildren([formulaDetails, formulaCompare])]),
   rawMaterials.addChildren([rawMaterialList, rawMaterialNew, rawMaterial.addChildren([rawMaterialDetails, rawMaterialEdit])]),
   ingredients.addChildren([ingredientList, ingredientNew, ingredient.addChildren([ingredientDetails, ingredientEdit, limitEdit])]),
   catalogue,
