@@ -78,6 +78,7 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
 });
 
 test("US2: water q.s. closes the total and an overflow is an error", async ({ page }) => {
+  test.setTimeout(60_000); // the page holds "Skład", its limits and "Partia": each capture settles longer
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas/KN-07");
   await lineMenu(page, "S-001 Woda demineralizowana w fazie A", "Zmień");
@@ -109,8 +110,9 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
-  // the dialog only: the page behind it is not this state's subject and did not render alike (review #17)
-  await checkState(page, "second q.s. refused", { region: dialog.locator("form") });
+  // the dialog's box: its long message widens the form past the dialog (#15 R7-1), and a capture of
+  // the form took a strip of the page behind it (#15 R3-1)
+  await checkState(page, "second q.s. refused", { region: dialog });
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {

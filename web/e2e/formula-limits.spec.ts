@@ -79,6 +79,7 @@ test("US1: a submitted version keeps the approval hints", async ({ page }) => {
 });
 
 test("US3: BL-05's compliance flag explained; KR-15 approved with a deviation", async ({ page }) => {
+  test.setTimeout(60_000); // three pages, each with "Skład", its limits and "Partia"
   await signedInAs(page, PEOPLE.regulatory);
   await page.goto("/formulas/BL-05");
   await expect(page.getByRole("alert")).toContainText("Xanthan Gum 1,800 % – zatwierdzono przy limicie 2,000 %, aktualny limit wewnętrzny 1,500 %");
