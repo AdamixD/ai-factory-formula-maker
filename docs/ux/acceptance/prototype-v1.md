@@ -45,8 +45,12 @@
 - #30: beside "Suma mas" and "Różnica" an incomplete batch reads "niepełna – brak udziału wody
   q.s." (product owner; built with T-04).
 - #9 R4-1 and R4-4 need the UI catalogue: requested from ai-factory-core (product owner).
-- The quickstarts of US-01, US-02 and US-07 drop the screens and prices that later stories
-  removed (product owner).
+- Quickstarts out of date (product owner asked for a fix; specs are immutable, constitution II,
+  so they are listed here instead): `specs/006-walking-skeleton/quickstart.md` step 2 ("Surowce"
+  now opens the raw material catalogue of US-02, not "Ekran w przygotowaniu");
+  `specs/011-raw-material-catalogue/quickstart.md` step 3 (a new raw material has no price or
+  price date since T-01); `specs/018-batch-scaling/quickstart.md` step 2 (no batch cost since
+  T-01, CR-002).
 
 ## Changes requested
 - CR-005: the comparison of two versions or variants marks a different total, "inna suma +0,020"

@@ -15,8 +15,8 @@ npm run dev        # http://localhost:5173, mocks in the browser
 1. **Masses**: sign in as Tomasz Wróbel, open KN-07: "Partia" shows 5 kg, S-001 "3611,5 g",
    "Suma mas 4999,0 g", "Różnica −1,0 g" and the amber note; choose "250 kg" → S-001 "180,575
    kg"; type 1,5 kg → 1 500 g; type 0 → the field says why.
-2. **No cost**: the batch cost and the raw material prices were removed by T-01 (#24, CR-002, FR-18
-   withdrawn); "Partia" shows masses only.
+2. **Cost**: in the same section S-005 "2150,00" PLN/kg and "21,50 zł"; batch cost "76,39 zł",
+   "15,28 zł/kg"; "Ceny z katalogu, najstarsza z dnia 02.09.2026".
 
 ## Checks
 
