@@ -64,9 +64,9 @@ None.
 
 ## Phase 7: Polish and baselines
 
-- [ ] T013 Render the changed region baselines in the pinned container, twice (research R5)
-- [ ] T014 Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; the changed e2e files on the host
-- [ ] T015 One CI run of `react.yml` on the branch; take the changed page baselines (`npm run e2e:accept -- <run>`), look at them, commit once
+- [x] T013 Render the changed region baselines in the pinned container, twice (research R5)
+- [x] T014 Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; the changed e2e files on the host
+- [x] T015 One CI run of `react.yml` on the branch; take the changed page baselines (`npm run e2e:accept -- <run>`), look at them, commit once
 - [ ] T016 A confirming CI run: green with no rerun (SC-004)
 
 ## Dependencies

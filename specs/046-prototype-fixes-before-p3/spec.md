@@ -17,7 +17,7 @@ The scope and the wording were decided by the product owner at the P2 acceptance
 - Q: One task or four? → A: One task T-03, one branch and one pull request; #43 is closed by it (product owner, P2 acceptance).
 - Q: How is a different total marked in the comparison? → A: In the row "Suma % w/w", in the column "Różnice", as a different share is marked: "inna suma +0,020", the signed difference right minus left with three decimals (CR-005, FR-36). Equal totals leave the cell empty, as today.
 - Q: Which filter values does a variant with a pending deviation request match? → A: Its own state ("Szkic" or "Przesłana") and "Odstępstwo do decyzji"; its cell already shows both badges. A formula still matches a value when any of its open variants does (US-06 Clarification 6).
-- Q: How is the capture "TN-03 without phase B" made stable? → A: The test waits until every section of the formula page has loaded before it opens the phase menu, so the page is never scrolled by the click and the capture is always taken at the top of the page; it stays a page capture (a capture of the section "Skład" alternated on a sub-pixel bottom edge in the emulated container, specs/038-unstable-limits-e2e research R4). A change of core's `checkState` would be a request to ai-factory-core, not a product edit.
+- Q: How is the capture "TN-03 without phase B" made stable? → A: The test waits until every section of the formula page has loaded before it opens the phase menu, so the page no longer scrolls by a varying amount while sections above "Skład" grow and the capture is taken at the same position every run; it stays a page capture (a capture of the section "Skład" alternated on a sub-pixel bottom edge in the emulated container, specs/038-unstable-limits-e2e research R4). A change of core's `checkState` would be a request to ai-factory-core, not a product edit.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -80,7 +80,7 @@ The team relies on the acceptance test of the phases (formula-editor US4). Its p
 
 **Acceptance Scenarios**:
 
-1. **Given** the test of the phases of TN-03, **When** it removes phase B, **Then** it opens the phase menu only after every section of the page has loaded and the page is at its top when the capture is taken.
+1. **Given** the test of the phases of TN-03, **When** it removes phase B, **Then** it opens the phase menu only after every section of the page has loaded and the page is at the same position at every capture.
 2. **Given** the unchanged application, **When** the web pipeline runs the test, **Then** the capture matches its baseline on the first attempt, in both colour modes.
 
 ### Edge Cases

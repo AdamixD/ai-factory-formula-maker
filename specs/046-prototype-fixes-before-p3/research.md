@@ -57,11 +57,13 @@
   section "Skład" instead alternated on its bottom row (a sub-pixel edge) in the emulated
   container.
 - **Decision**: the test waits until no `status` named "Wczytywanie …"/"Sprawdzanie …" is on the
-  page before the phase menu, and keeps the page capture: at scroll 0 the page is deterministic and
-  shows "Skład" with phase B gone, "Dodaj fazę B" and the notice. The baseline changes (scroll 0
-  instead of ~890 px), so it comes from one CI run of the web pipeline (page-level baselines are
-  taken from CI, ai-factory-core spec 061), on CI's native runner; the following runs of the pull
-  request confirm it.
+  page before the phase menu, and keeps the page capture: once every section has loaded, the page
+  reaches the same position at every run and shows "Skład" with phase B gone, "Dodaj fazę B" and
+  the notice.
+- **CI evidence** (native runner, run 47493974556 of `react.yml` on this branch): the capture
+  matched the existing baseline on the first attempt in both colour modes (the baseline is the
+  scrolled position, so the earlier failures were the runs that clicked before the sections had
+  loaded); the baseline does not change. The pull request's own runs confirm it.
 - **Not changed**: `e2e/state.ts` (core); if CI still showed a sub-pixel difference, rounding the
   capture rectangle would be a request to ai-factory-core (PO folder `core-observations.md`).
 - **Rule kept**: `docs/tech.md` "End-to-end" – wait until no section is loading before a page
@@ -72,5 +74,6 @@
 - Region baselines rendered locally in the pinned container (`npm run e2e:update`), checked with a
   second identical pass: "second q.s. refused" (light, dark; the form, R2) and the comparison tables "comparison
   of v3 A and v3 B" and "comparison with swapped sides" (the new badge).
-- Page baselines from one CI run (`npm run e2e:accept -- <run>`): "TN-03 without phase B" and any
-  other page capture the run reports as changed.
+- Page baselines from one CI run (`npm run e2e:accept -- 47493974556`): "comparison page" (light,
+  dark; the footer row with "inna suma +0,020" is inside the viewport). No other page capture
+  changed; "TN-03 without phase B" kept its baseline (R4).

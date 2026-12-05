@@ -17,7 +17,7 @@ Four small changes to prototype v1, decided at the P2 acceptance (T-03 #46):
 3. **#27 R3-3** – a variant's work values are its state plus "deviation" while a request waits,
    so the formula matches "Szkic"/"Przesłana" as well as "Odstępstwo do decyzji" (R3).
 4. **#43** – formula-editor US4 waits until no section of the page is loading before it opens the
-   phase menu; the page then stays at its top and the page capture "TN-03 without phase B" is the
+   phase menu; the page then reaches the same position every run and the page capture "TN-03 without phase B" is the
    same every run (R4).
 
 ## Technical Context
