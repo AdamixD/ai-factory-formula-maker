@@ -49,9 +49,9 @@ None.
 
 **Independent Test**: quickstart step 3.
 
-- [x] T008 [P] [US3] Unit test (KN-07, request on v3 A) in `web/src/domain/formula.test.ts`, red before T009
+- [x] T008 [P] [US3] Unit tests in `web/src/domain/formula.test.ts`, red before T009: KN-07 with a request on the draft v3 A (AC US3/1); ŻM-04 with a request on its only, submitted variant (AC US3/2)
 - [x] T009 [US3] `workStatesOf` and the formula's `states` in `web/src/domain/formula.ts`
-- [x] T010 [US3] Filter "Szkic" after the request in `web/e2e/formula-approval.spec.ts` US3
+- [x] T010 [US3] Filter "Szkic" after the request and capture the list ("list filtered by drafts with a deviation to decide") in `web/e2e/formula-approval.spec.ts` US3
 
 ## Phase 6: User Story 4 – The editor's acceptance test is stable (Priority: P2)
 

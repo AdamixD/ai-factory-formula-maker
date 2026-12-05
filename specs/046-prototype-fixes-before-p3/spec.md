@@ -34,13 +34,13 @@ A technologist compares two variants of a formula whose totals differ (KN-07 v3 
 1. **Given** two variants whose totals differ, **When** a user opens their comparison, **Then** the row "Suma % w/w" shows "inna suma" with the signed difference, right minus left, in % w/w with three decimals ("inna suma +0,020").
 2. **Given** that comparison, **When** the user selects "Zamień strony", **Then** the sign of the difference turns ("inna suma −0,020").
 3. **Given** two versions with equal totals, **When** a user compares them, **Then** the row "Suma % w/w" has no marker.
-4. **Given** two versions whose totals differ, **When** they are compared, **Then** the notice "Brak różnic" is not shown, even if no line differs.
+4. **Given** two versions whose totals differ, **When** they are compared, **Then** the notice "Brak różnic" is not shown.
 
 ---
 
 ### User Story 2 - The line dialog keeps its content inside the card with the q.s. error (Priority: P1)
 
-A technologist ticks q.s. for a second water line. The dialog shows the error summary and the error at the field "q.s.". Today the summary's long message stays on one line and pushes the dialog's content about 16 px past the card's right edge, so "Dodaj surowiec" is cut off. The product owner calls it a functional defect.
+A technologist ticks q.s. for a second water line. The dialog shows the error summary and the error at the field "q.s.". Today the summary's long message stays on one line and pushes the dialog's content about 14 px past the card's right edge, so "Dodaj surowiec" is cut off. The product owner calls it a functional defect.
 
 **Why this priority**: A button cut off in a dialog blocks the user's next step.
 
@@ -88,7 +88,7 @@ The team relies on the acceptance test of the phases (formula-editor US4). Its p
 - A comparison where a q.s. line has no computable share on one side: the totals are still numbers and the marker follows them.
 - A difference smaller than the tolerance of the total (±0,01) is still marked: the comparison compares thousandths, as for shares.
 - A formula with two open variants, one draft with a pending request and one submitted: it matches "Szkic", "Przesłana" and "Odstępstwo do decyzji".
-- Marketing sees no work in progress and no filter "W toku" (FR-21): unchanged.
+- Marketing sees no work in progress and no filter "W toku" (FR-31): unchanged.
 - An error summary with two items in the line dialog: each item wraps on its own.
 
 ## Requirements *(mandatory)*

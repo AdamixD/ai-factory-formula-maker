@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|
 | E2 | P2 acceptance of prototype v1 | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36 | E1 | in-progress | #44 | – |
 | T-02 | Accept prototype v1 with the product owner (af-prototype) | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36 | E1 | done | #45 | acceptance record docs/ux/acceptance/prototype-v1.md, merged with this item |
-| T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | ready | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
+| T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | in-progress | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |

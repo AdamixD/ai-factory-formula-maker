@@ -19,8 +19,8 @@ import { comparisonSearch, paramKey, versionParam } from "./search";
 // "Porównanie" (US-06; FR-36; spec Clarification 4 and defaults, specs/029-parallel-variants
 // research R8): two versions or variants of a formula side by side in one table, rows by the left
 // side's phases, then the lines only on the right; each difference marked, a different total too
-// (T-03, CR-005). The address keeps the
-// two versions (`?left=3A&right=3B`). Not for marketing (the route needs formulas.viewWork).
+// (T-03, CR-005). The address keeps the two versions (`?left=3A&right=3B`). Not for marketing (the
+// route needs formulas.viewWork).
 
 type Load =
   | { status: "loading" }

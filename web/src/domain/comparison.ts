@@ -1,10 +1,10 @@
 import { type Composition, type LineRawMaterial, type PhaseLetter, shareOf, toThousandths, totalOf } from "./composition";
 
 // The comparison of two versions or variants of a formula (US-06; FR-36; spec Clarification 4,
-// specs/029-parallel-variants research R8; T-03 marks a different total, CR-005). Lines are matched by raw material: first in the same
-// phase, then the remaining lines of the same raw material in another phase; the rest are on one
-// side only. Shares are compared in thousandths of a percent (BR-03); a q.s. line by its computed
-// share.
+// specs/029-parallel-variants research R8; T-03 marks a different total, CR-005). Lines are
+// matched by raw material: first in the same phase, then the remaining lines of the same raw
+// material in another phase; the rest are on one side only. Shares are compared in thousandths of
+// a percent (BR-03); a q.s. line by its computed share.
 
 export type ComparisonMarker = "only-left" | "only-right" | "share" | "phase";
 

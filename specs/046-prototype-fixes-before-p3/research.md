@@ -46,7 +46,9 @@
   The old single-value `workStateOf` had no other caller and is replaced.
 - **Check**: unit test with KN-07 (v3 A draft with a request, v3 B submitted): `states` is
   `["deviation", "submitted", "draft"]`, failing before the fix (`["deviation", "submitted"]`);
-  e2e formula-approval US3 filters "Szkic" after the request and finds KN-07.
+  a second unit test with ŻM-04 (a request on its only, submitted variant): `states` is
+  `["deviation", "submitted"]`; e2e formula-approval US3 filters "Szkic" after the request, finds
+  KN-07 and captures that list.
 
 ## R4 – The unstable capture "TN-03 without phase B" (#43)
 
@@ -72,7 +74,8 @@
 ## R5 – Baselines
 
 - Region baselines rendered locally in the pinned container (`npm run e2e:update`), checked with a
-  second identical pass: "second q.s. refused" (light, dark; the form, R2) and the comparison tables "comparison
+  second identical pass: "second q.s. refused" (light, dark; the form, R2), the new "list filtered
+  by drafts with a deviation to decide" (R3) and the comparison tables "comparison
   of v3 A and v3 B" and "comparison with swapped sides" (the new badge).
 - Page baselines from one CI run (`npm run e2e:accept -- 47493974556`): "comparison page" (light,
   dark; the footer row with "inna suma +0,020" is inside the viewport). No other page capture

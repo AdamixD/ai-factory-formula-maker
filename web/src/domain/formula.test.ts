@@ -38,6 +38,15 @@ describe("summaryOf (FR-05)", () => {
     expect(summaryOf(withRequest, { withWork: true }).inProgress?.states).toEqual(["deviation", "submitted", "draft"]);
   });
 
+  it("lists a submitted variant with a pending request under its state and the deviation (T-03, #27 R3-3)", () => {
+    const zm04 = formula("ŻM-04");
+    const open = zm04.versions.find((v) => v.state === "submitted")!;
+    const pending = { inci: "Phenoxyethanol", total: 900, justification: "Wymaga 0,90 %.", requestedBy: open.author, requestedAt: "2026-12-15", decision: null, lapsed: false };
+    const withRequest = { ...zm04, versions: zm04.versions.map((v) => (v === open ? { ...v, deviations: [pending] } : v)) };
+    // its only open variant: "Przesłana" and "Odstępstwo do decyzji"
+    expect(summaryOf(withRequest, { withWork: true }).inProgress).toMatchObject({ count: 1, state: "submitted", states: ["deviation", "submitted"] });
+  });
+
   it("shows one variant with its letter and state", () => {
     expect(summaryOf(formula("ŻM-04"), { withWork: true }).inProgress).toEqual({ version: 2, letter: "A", count: 1, state: "submitted", states: ["submitted"] });
   });
