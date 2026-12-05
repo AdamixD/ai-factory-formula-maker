@@ -16,10 +16,11 @@ import { findShownVersion, type Formula, versionName } from "@/domain/formula";
 import { phaseName, shareText } from "./labels";
 import { comparisonSearch, paramKey, versionParam } from "./search";
 
-// "Porównanie" (US-06; FR-33; spec Clarification 4 and defaults, specs/029-parallel-variants
+// "Porównanie" (US-06; FR-36; spec Clarification 4 and defaults, specs/029-parallel-variants
 // research R8): two versions or variants of a formula side by side in one table, rows by the left
-// side's phases, then the lines only on the right; each difference marked. The address keeps the
-// two versions (`?left=3A&right=3B`). Not for marketing (the route needs formulas.viewWork).
+// side's phases, then the lines only on the right; each difference marked, a different total too
+// (T-03, CR-005). The address keeps the two versions (`?left=3A&right=3B`). Not for marketing (the
+// route needs formulas.viewWork).
 
 type Load =
   | { status: "loading" }
@@ -37,6 +38,11 @@ function Side({ side }: { side: ComparedSide | null }) {
   );
 }
 
+/** A difference right minus left in % w/w with its sign: "+0,020", "−0,300". */
+function signed(format: Parameters<typeof shareText>[0], difference: number) {
+  return `${difference > 0 ? "+" : "−"}${shareText(format, fromThousandths(Math.abs(difference)))}`;
+}
+
 function Markers({ row, leftName, rightName }: { row: ComparisonRow; leftName: string; rightName: string }) {
   const format = useFormat();
   if (row.markers.length === 0) return <span className="text-muted-foreground">–</span>;
@@ -52,7 +58,7 @@ function Markers({ row, leftName, rightName }: { row: ComparisonRow; leftName: s
             return <StatusBadge key={marker} label="inna faza" tone="info" />;
           case "share": {
             const d = row.difference;
-            const text = d === null ? "" : ` ${d > 0 ? "+" : "−"}${shareText(format, fromThousandths(Math.abs(d)))}`;
+            const text = d === null ? "" : ` ${signed(format, d)}`;
             return <StatusBadge key={marker} label={`inny udział${text}`} tone="info" />;
           }
         }
@@ -210,7 +216,9 @@ export function ComparisonPage() {
                 <TableCell className="text-right tabular-nums">{shareText(format, fromThousandths(comparison.totals.left))}</TableCell>
                 <TableCell />
                 <TableCell className="text-right tabular-nums">{shareText(format, fromThousandths(comparison.totals.right))}</TableCell>
-                <TableCell />
+                <TableCell className="whitespace-normal">
+                  {comparison.totals.difference === null ? null : <StatusBadge label={`inna suma ${signed(format, comparison.totals.difference)}`} tone="info" />}
+                </TableCell>
               </TableRow>
             </TableFooter>
           </Table>

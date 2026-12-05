@@ -185,8 +185,14 @@ export function openVariants<V extends Pick<FormulaVersion, "state" | "changedAt
   return versions.filter(isOpen).sort((a, b) => b.changedAt.localeCompare(a.changedAt) || (b.letter ?? "").localeCompare(a.letter ?? ""));
 }
 
-/** What a variant waits for: a deviation decision first, then its state (US-05 research R8). */
-export const workStateOf = (v: FormulaVersion): WorkState => (pendingDeviations(v).length > 0 ? "deviation" : v.state === "submitted" ? "submitted" : "draft");
+/**
+ * What a variant waits for (US-05 research R8): its state, and a deviation decision while a request
+ * waits – the variant matches both filter values (T-03, #27 R3-3).
+ */
+export const workStatesOf = (v: FormulaVersion): WorkState[] => [
+  ...(pendingDeviations(v).length > 0 ? (["deviation"] as const) : []),
+  v.state === "submitted" ? "submitted" : "draft",
+];
 
 /** What the formula list shows for a formula (specs/006-walking-skeleton/data-model.md; specs/029-parallel-variants research R6). */
 export function summaryOf(formula: Formula, options: { withWork: boolean }): FormulaSummary {
@@ -195,7 +201,7 @@ export function summaryOf(formula: Formula, options: { withWork: boolean }): For
   const open = options.withWork ? allOpen : [];
   const current = approved?.approvedAt ? { version: approved.version, approvedAt: approved.approvedAt, notCompliant: approved.notCompliant } : null;
   const first = open[0];
-  const states = WORK_STATES.filter((state) => open.some((v) => workStateOf(v) === state));
+  const states = WORK_STATES.filter((state) => open.some((v) => workStatesOf(v).includes(state)));
   const inProgress = first
     ? {
         version: first.version,

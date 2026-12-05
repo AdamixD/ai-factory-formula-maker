@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 
-// US-06 (#29) parallel variants and the comparison of two variants (FR-32, FR-33): KN-07 has v2
+// US-06 (#29) parallel variants and the comparison of two variants (FR-32, FR-36): KN-07 has v2
 // in force, v3 A (draft, Tomasz Wróbel) and v3 B (submitted, Kamil Duda). Every state captures its
 // section, table or dialog ({ region }); the pointer leaves controls before a capture.
 
@@ -55,6 +55,8 @@ test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({
   await expect(page).toHaveURL(/\/formulas\/KN-07\/compare\?left=v3A&right=v3B$/);
   const comparison = page.getByRole("table", { name: "Porównanie v3 A i v3 B" });
   await expect(comparison.getByRole("row").filter({ hasText: "S-011" })).toContainText("inny udział −0,300");
+  // v3 A 99,980 % beside v3 B 100,000 % (T-03, FR-36)
+  await expect(comparison.getByRole("row", { name: /Suma % w\/w/ })).toContainText("inna suma +0,020");
   await checkState(page, "comparison of v3 A and v3 B", { region: comparison });
   // The whole page once: header, actions and the table together (layout and density).
   await checkState(page, "comparison page");
@@ -62,6 +64,7 @@ test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({
   await page.getByRole("button", { name: "Zamień strony" }).click();
   const swapped = page.getByRole("table", { name: "Porównanie v3 B i v3 A" });
   await expect(swapped.getByRole("row").filter({ hasText: "S-011" })).toContainText("inny udział +0,300");
+  await expect(swapped.getByRole("row", { name: /Suma % w\/w/ })).toContainText("inna suma −0,020");
   await page.mouse.move(0, 0);
   await checkState(page, "comparison with swapped sides", { region: swapped });
 

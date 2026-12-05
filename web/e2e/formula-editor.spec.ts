@@ -18,6 +18,14 @@ async function closeToasts(page: Page) {
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
 }
 
+/**
+ * Waits until no section of the formula page is loading, so a click below the fold does not scroll
+ * the page while the sections above it grow (#43; specs/038-unstable-limits-e2e research R4).
+ */
+async function sectionsLoaded(page: Page) {
+  await expect(page.getByRole("status", { name: /^(Wczytywanie|Sprawdzanie)/ })).toHaveCount(0, { timeout: 15_000 });
+}
+
 async function lineMenu(page: Page, line: string, item: string) {
   await page.getByRole("button", { name: `Akcje: ${line}` }).click();
   await page.getByRole("menuitem", { name: item }).click();
@@ -110,15 +118,19 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
-  // the dialog's box: its long message widens the form past the dialog (#15 R7-1), and a capture of
-  // the form took a strip of the page behind it (#15 R3-1)
-  await checkState(page, "second q.s. refused", { region: dialog });
+  // The long message wraps within the dialog: no part of the form runs past the card (#15 R7-1, T-03).
+  const [form, card] = await Promise.all([dialog.locator("form").boundingBox(), dialog.boundingBox()]);
+  expect(form!.x + form!.width).toBeLessThanOrEqual(card!.x + card!.width);
+  // The form, like the other dialog states: the dialog's rounded corners show the page behind it,
+  // which scrolls by a varying amount (#17 R3-1).
+  await checkState(page, "second q.s. refused", { region: dialog.locator("form") });
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {
   await signedInAs(page, "u-kamil-duda");
   await page.goto("/formulas/TN-03");
   await expect(composition(page, "TN-03 v1 A")).toContainText("Faza nie ma jeszcze surowców.");
+  await sectionsLoaded(page);
   await page.getByRole("button", { name: "Akcje: faza B" }).click();
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
   await expect(composition(page, "TN-03 v1 A").getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);

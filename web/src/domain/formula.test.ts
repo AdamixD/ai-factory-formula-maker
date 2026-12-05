@@ -22,6 +22,31 @@ describe("summaryOf (FR-05)", () => {
     });
   });
 
+  it("keeps the state of a variant with a pending deviation request among its work values (T-03, #27 R3-3)", () => {
+    const kn07 = formula("KN-07");
+    const pending = {
+      inci: "Phenoxyethanol",
+      total: 900,
+      justification: "Konserwacja przy pH 6,0 wymaga 0,90 %.",
+      requestedBy: kn07.versions.find((v) => v.letter === "A")!.author,
+      requestedAt: "2026-12-15",
+      decision: null,
+      lapsed: false,
+    };
+    const withRequest = { ...kn07, versions: kn07.versions.map((v) => (v.letter === "A" && v.version === 3 ? { ...v, deviations: [pending] } : v)) };
+    // v3 A is a draft with the request, v3 B is submitted: the formula matches "Szkic" as well.
+    expect(summaryOf(withRequest, { withWork: true }).inProgress?.states).toEqual(["deviation", "submitted", "draft"]);
+  });
+
+  it("lists a submitted variant with a pending request under its state and the deviation (T-03, #27 R3-3)", () => {
+    const zm04 = formula("ŻM-04");
+    const open = zm04.versions.find((v) => v.state === "submitted")!;
+    const pending = { inci: "Phenoxyethanol", total: 900, justification: "Wymaga 0,90 %.", requestedBy: open.author, requestedAt: "2026-12-15", decision: null, lapsed: false };
+    const withRequest = { ...zm04, versions: zm04.versions.map((v) => (v === open ? { ...v, deviations: [pending] } : v)) };
+    // its only open variant: "Przesłana" and "Odstępstwo do decyzji"
+    expect(summaryOf(withRequest, { withWork: true }).inProgress).toMatchObject({ count: 1, state: "submitted", states: ["deviation", "submitted"] });
+  });
+
   it("shows one variant with its letter and state", () => {
     expect(summaryOf(formula("ŻM-04"), { withWork: true }).inProgress).toEqual({ version: 2, letter: "A", count: 1, state: "submitted", states: ["submitted"] });
   });
