@@ -1,22 +1,20 @@
 # Roadmap – formula-maker
 
 ## Stage
-- Current: P2
+- Current: P3
 - Stages: P0a, P0b, P1, P2, P3, P4, P5
-- Gate: P3 – the product owner's acceptance of prototype v1 is recorded in docs/ux/acceptance/prototype-v1.md (af-prototype)
+- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model)
 - Done when: every Now item is done
 
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E2 | P2 acceptance of prototype v1 | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36 | E1 | in-progress | #44 | – |
-| T-02 | Accept prototype v1 with the product owner (af-prototype) | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36 | E1 | done | #45 | acceptance record docs/ux/acceptance/prototype-v1.md, merged with this item |
-| T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | in-progress | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
+| E3 | P3 data model and contract 0.x | – | E2 | ready | #49 | – |
+| T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | – | E2 | ready | #50 | scope of the derivation, decided in its grilling (decide-at: P3; product owner, P2 acceptance 2026-12-05): the source of users and their roles (the company's user directory or the product); the formula-sheet payload agreed with report-service, with a raw material column (code and trade name) on the sheet (US-08 grilling); the "below 1 % in any order" rule for the marketing INCI list (US-08 grilling); the issues folded into P3: #7, #25, #32 R3-2, #35 R3-1, #39 R3-5 (the FR-25 wording through a change request) |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | P3 data model and contract 0.x | – | E2 | needs-clarification | – | where users and their roles come from (the company's user directory?); the formula-sheet payload agreed with report-service, including a raw material column (code and trade name) on the sheet (US-08 grilling); the "below 1 % in any order" rule for the marketing INCI list (US-08 grilling); folded into P3 by the product owner (P2 acceptance 2026-12-05): #7, #25, #32 R3-2, #35 R3-1, #39 R3-5 (the FR-25 wording through a change request); decide-at: P3 |
 
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
@@ -42,3 +40,6 @@
 | US-08 | Formula sheet preview and marketing view | FR-19, FR-31 | US-05 | done | #37 | – |
 | US-09 | Copy a formula, take over and discard a draft | FR-22, FR-23, FR-35 | US-06 | done | #34 | FR-24 replaced by FR-35 (CR-004) |
 | T-01 | Remove the batch cost and the raw material prices from the prototype and its sample data | FR-30 | – | done | #24 | CR-002; done before the P2 acceptance |
+| E2 | P2 acceptance of prototype v1 | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36 | E1 | done | #44 | – |
+| T-02 | Accept prototype v1 with the product owner (af-prototype) | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-19, FR-20, FR-22, FR-23, FR-25, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36 | E1 | done | #45 | acceptance record docs/ux/acceptance/prototype-v1.md, merged with this item |
+| T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | done | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
