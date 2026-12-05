@@ -105,7 +105,10 @@ test("US3: the flag disappears when regulatory raises the limit back", async ({ 
   await page.goto("/ingredients/xanthan-gum/limits/internal/leave-on");
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("2");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Xanthan Gum" })).toBeVisible();
+  // The save's own result, not the form's heading "Xanthan Gum: limit …": the test moved on before
+  // the save ended, and a notice that appears later stays through checkState (#38).
+  await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Zapisano limit: wewnętrzny Leave-on" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Xanthan Gum", exact: true })).toBeVisible();
   await closeToasts(page);
   await openFromSidebar(page, "Receptury");
   const bl05 = page.getByRole("table", { name: "Receptury" }).getByRole("row").filter({ hasText: "BL-05" });
@@ -115,7 +118,5 @@ test("US3: the flag disappears when regulatory raises the limit back", async ({ 
   await bl05.getByRole("link", { name: "BL-05" }).click();
   await expect(row(page, "Xanthan Gum")).toContainText("W limicie");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  // The toast of the saved limit leaves first, so the capture shows the page, not the notice (#29 review R2-1).
-  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
   await checkState(page, "BL-05 compliant again");
 });
