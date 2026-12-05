@@ -41,6 +41,7 @@
   of FR-25 (product owner).
 - Later, until the screen concerned next changes and at the latest before P5: the other deferred
   review findings (T-04) and the unit test warning #41 (T-05); none is dropped (product owner).
+  #27 R3-7 (the e2e time before the sample history) was already done in US-06 (PR #33).
 - #21 R2-1 and R2-4 no longer apply after T-01 (product owner).
 - #30: beside "Suma mas" and "Różnica" an incomplete batch reads "niepełna – brak udziału wody
   q.s." (product owner; built with T-04).
