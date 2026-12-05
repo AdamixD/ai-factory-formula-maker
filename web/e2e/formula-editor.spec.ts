@@ -118,8 +118,12 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
   await dialog.getByRole("checkbox", { name: /q\.s\./ }).click();
   await dialog.getByRole("button", { name: "Dodaj surowiec" }).click();
   await expect(dialog.getByText("Tylko jedna linia może być q.s. Najpierw odznacz q.s. w drugiej linii wody.")).toHaveCount(2);
-  // the dialog's box: its long message wraps within the dialog (#15 R7-1, #17 R3-1; T-03)
-  await checkState(page, "second q.s. refused", { region: dialog });
+  // The long message wraps within the dialog: no part of the form runs past the card (#15 R7-1, T-03).
+  const [form, card] = await Promise.all([dialog.locator("form").boundingBox(), dialog.boundingBox()]);
+  expect(form!.x + form!.width).toBeLessThanOrEqual(card!.x + card!.width);
+  // The form, like the other dialog states: the dialog's rounded corners show the page behind it,
+  // which scrolls by a varying amount (#17 R3-1).
+  await checkState(page, "second q.s. refused", { region: dialog.locator("form") });
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {

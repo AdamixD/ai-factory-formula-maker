@@ -25,6 +25,12 @@
 - **Decision**: in the product's `FieldMessage.tsx`, the item's classes add `whitespace-normal`,
   `text-left`, `justify-start` and `shrink`. After the fix the form is 512 px, 0 px past the card,
   and the message wraps into two lines; the item still moves the focus to its field.
+- **Test**: formula-editor US2 asserts that the form's right edge is within the dialog card
+  (red before the fix: 910.4 > 896 px; green after) and captures the form, as the file's other
+  dialog states do. A capture of the whole dialog (#17 R3-1) differed between two renders in the
+  pinned container (dark, 780 pixels up to 30 levels): its rounded corners and right edge show the
+  page behind the dialog, which scrolls by a varying amount when a dialog opens. Since the form no
+  longer overflows, its capture holds no strip of the page behind it.
 - **Alternatives considered**: changing the catalogue's button (core-owned, every button would
   wrap); widening the dialog (the PO asked for the content to fit; a longer message would overflow
   again); a plain link-styled `<a>` (loses the button semantics the summary relies on).
@@ -64,7 +70,7 @@
 ## R5 – Baselines
 
 - Region baselines rendered locally in the pinned container (`npm run e2e:update`), checked with a
-  second identical pass: "second q.s. refused" (light, dark) and the comparison tables "comparison
+  second identical pass: "second q.s. refused" (light, dark; the form, R2) and the comparison tables "comparison
   of v3 A and v3 B" and "comparison with swapped sides" (the new badge).
 - Page baselines from one CI run (`npm run e2e:accept -- <run>`): "TN-03 without phase B" and any
   other page capture the run reports as changed.

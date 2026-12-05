@@ -41,7 +41,7 @@ None.
 
 - [x] T005 [US2] Measure the overflow on the dev server (research R2: 14.4 px before)
 - [x] T006 [US2] Wrap the summary item in `web/src/features/formulas/FieldMessage.tsx`; measure again (0 px)
-- [x] T007 [US2] Update the comment of "second q.s. refused" in `web/e2e/formula-editor.spec.ts`
+- [x] T007 [US2] Assert the form within the dialog card (red before T006) and capture the form for "second q.s. refused" in `web/e2e/formula-editor.spec.ts` (research R2)
 
 ## Phase 5: User Story 3 – The "W toku" filter finds a version with a pending deviation request (Priority: P2)
 
