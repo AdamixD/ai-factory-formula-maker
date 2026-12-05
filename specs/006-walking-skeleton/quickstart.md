@@ -10,7 +10,8 @@ npm run dev        # http://localhost:5173
 ## Validate
 1. Open the app: the start screen shows "Zaloguj się"; pick Tomasz Wróbel → the formula list
    with eight formulas; KN-07 shows "v2 Zatwierdzona" and "v3 Szkic" (spec US1).
-2. Menu: Receptury, Surowce, Słownik INCI; Surowce shows "Ekran w przygotowaniu" (US2).
+2. Menu: Receptury, Surowce, Słownik INCI; Surowce opens the raw material catalogue (US2; until
+   US-02 it showed "Ekran w przygotowaniu").
 3. Account menu → switch to Julia Bąk: menu only Receptury; seven formulas without "W toku"
    and "Autor"; TN-03 absent (US1 AS5, US2 AS2).
 4. Type "KN" → KN-07 only; filter "W toku" = Przesłana → ŻM-04; "Wersja obowiązująca" =
