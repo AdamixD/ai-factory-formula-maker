@@ -10,7 +10,7 @@
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
 | E3 | P3 data model and contract 0.x | – | E2 | ready | #49 | – |
-| T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | – | E2 | ready | #50 | settles in P3 (product owner, P2 acceptance 2026-12-05): where users and their roles come from (the company's user directory?); the formula-sheet payload agreed with report-service, including a raw material column (code and trade name) on the sheet (US-08 grilling); the "below 1 % in any order" rule for the marketing INCI list (US-08 grilling); the issues folded into P3: #7, #25, #32 R3-2, #35 R3-1, #39 R3-5 (the FR-25 wording through a change request) |
+| T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | – | E2 | ready | #50 | scope of the derivation, decided in its grilling (decide-at: P3; product owner, P2 acceptance 2026-12-05): the source of users and their roles (the company's user directory or the product); the formula-sheet payload agreed with report-service, with a raw material column (code and trade name) on the sheet (US-08 grilling); the "below 1 % in any order" rule for the marketing INCI list (US-08 grilling); the issues folded into P3: #7, #25, #32 R3-2, #35 R3-1, #39 R3-5 (the FR-25 wording through a change request) |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
