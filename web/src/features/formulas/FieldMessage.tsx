@@ -38,7 +38,8 @@ export function ErrorSummary({ items, id }: { items: SummaryItem[]; id: string }
         <ul className="grid gap-1">
           {items.map((item) => (
             <li key={item.target}>
-              <Button type="button" variant="link" size="sm" className="h-auto p-0 text-destructive" onClick={() => document.getElementById(item.target)?.focus()}>
+              {/* A long message wraps within the dialog instead of widening it (#15 R7-1). */}
+              <Button type="button" variant="link" size="sm" className="h-auto shrink justify-start p-0 text-left whitespace-normal text-destructive" onClick={() => document.getElementById(item.target)?.focus()}>
                 {item.message}
               </Button>
             </li>

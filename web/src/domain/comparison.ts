@@ -1,7 +1,7 @@
 import { type Composition, type LineRawMaterial, type PhaseLetter, shareOf, toThousandths, totalOf } from "./composition";
 
-// The comparison of two versions or variants of a formula (US-06; FR-33; spec Clarification 4,
-// specs/029-parallel-variants research R8). Lines are matched by raw material: first in the same
+// The comparison of two versions or variants of a formula (US-06; FR-36; spec Clarification 4,
+// specs/029-parallel-variants research R8; T-03 marks a different total, CR-005). Lines are matched by raw material: first in the same
 // phase, then the remaining lines of the same raw material in another phase; the rest are on one
 // side only. Shares are compared in thousandths of a percent (BR-03); a q.s. line by its computed
 // share.
@@ -26,9 +26,9 @@ export interface ComparisonRow {
 
 export interface Comparison {
   rows: ComparisonRow[];
-  /** The totals of both sides in thousandths. */
-  totals: { left: number; right: number };
-  /** No row has a marker ("Brak różnic"). */
+  /** The totals of both sides in thousandths, and right minus left when they differ ("inna suma", FR-36). */
+  totals: { left: number; right: number; difference: number | null };
+  /** No row has a marker and the totals are equal ("Brak różnic"). */
   identical: boolean;
 }
 
@@ -84,9 +84,11 @@ export function compareCompositions(left: Pick<Composition, "phases">, right: Pi
     ...leftLines.map((line) => rowOf(line.rawMaterial, line.side, partner.get(line)?.side ?? null)),
     ...rightLines.filter((line) => !taken.has(line)).map((line) => rowOf(line.rawMaterial, null, line.side)),
   ];
+  const totals = { left: totalOf(left).total, right: totalOf(right).total };
+  const difference = totals.right === totals.left ? null : totals.right - totals.left;
   return {
     rows,
-    totals: { left: totalOf(left).total, right: totalOf(right).total },
-    identical: rows.every((row) => row.markers.length === 0),
+    totals: { ...totals, difference },
+    identical: difference === null && rows.every((row) => row.markers.length === 0),
   };
 }

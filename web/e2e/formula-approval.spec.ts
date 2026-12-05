@@ -163,6 +163,12 @@ test("US3: the list shows a deviation to decide; one rejected, a new one accepte
   await page.keyboard.press("Escape");
   await expect(list.getByRole("row")).toHaveCount(2);
   await checkState(page, "list filtered by a deviation to decide", { region: list });
+  // v3 A waits for the decision and is still a draft: KN-07 matches "Szkic" too (T-03, #27 R3-3).
+  await page.locator('[aria-haspopup="menu"]').filter({ hasText: "W toku" }).click();
+  await page.getByRole("menuitemcheckbox", { name: /Odstępstwo do decyzji/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: /Szkic/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("row").filter({ hasText: "KN-07" })).toHaveCount(1);
 
   await list.getByRole("link", { name: "KN-07" }).click();
   // KN-07 opens with v3 B, changed last (US-06); "Wersje" marks v3 A, which waits for the decision.
