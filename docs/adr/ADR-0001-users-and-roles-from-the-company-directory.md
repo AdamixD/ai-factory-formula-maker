@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-05
-decision-date:
+decision-date: 2026-12-05
 deciders: product owner (Marta Zielińska, maintainer decisions delegated to the PO-proxy session by the user on 2026-12-04)
 supersedes:
 superseded-by:
@@ -67,5 +67,6 @@ the pull request of T-06 (data and contract axes). The P4 backend confirms the p
 - Bad: passwords, resets and leavers handled by the product; against the company's sign-on.
 
 ## More Information
+- Accepted 2026-12-05 by the maintainer (the human user), answering the question on this ADR's status in the PO-proxy session `local_9ddb17ad-7599-4430-8568-dcffd916ec1a`, which relayed it: "Przyjmij" (issue #54).
 - Related: FR-20, FR-38, NFR-02, BR-09; T-06 #50 (spec `specs/050-data-model-contract/`
   Clarification 1); glossary user and user account.
