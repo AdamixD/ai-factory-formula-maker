@@ -12,7 +12,7 @@
 | CI | GitHub Actions: `.github/workflows/ci.yml` (process checks), `.github/workflows/review.yml` (review record and comment) and one workflow per stack, all managed by core | Document IDs, Base is current, Commit messages, Spec artefacts, Review record, Review summary, Sources, Roadmap, Contract, Data model |
 | Merge path | merge train `scripts/merge-pr.sh` (skill `af-merge`) | never the merge button |
 | Source materials | `docs/sources/`, skill `af-intake`, CI `Sources` | originals keep their language |
-| Contract | `contracts/openapi.yaml`, the only canon of the API | created at the data-model step |
+| Contract | `contracts/openapi.yaml`, the only canon of the API (OpenAPI 3.1, 0.x until the backend is accepted) | derived at P3 from the data model (T-06, 0.1.0); sign-in through the company's OpenID Connect (ADR-0001, proposed) |
 | Data model | `docs/domain-model.md` (conceptual), `docs/data-model.md` (logical), `docs/generated/schema.sql` (PostgreSQL DDL from `scripts/data_model_ddl.py`, CI `Data model`) | the logical model is the source of truth at every stage (core ADR-0038, core ADR-0039) |
 
 ## Checks

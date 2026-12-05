@@ -29,10 +29,12 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | head of R&D | The person who decides on deviations from internal limits and may also review. | Kierownik R&D (SRC-02@v1) |
 | INCI ingredient | Use *ingredient*. | – |
 | ingredient | A substance identified by its INCI name (International Nomenclature of Cosmetic Ingredients); limits belong to it. | INCI (SRC-01@v1), nazwa INCI (SRC-02@v1) |
+| ingredient total | The sum of one ingredient's shares over all lines of a formula version (all phases and raw materials, a q.s. line with its computed share); the limit check, the deviations and the marketing INCI list use it. | – |
 | internal limit | The company's maximum concentration of an ingredient, applied when lower than the legal limit. | limit wewnętrzny (SRC-02@v1), wewnętrzny (SRC-03@v1) |
 | leave-on | A product that stays on the skin; one of the two product types. | leave-on (SRC-02@v1) |
 | legal limit | The maximum concentration of an ingredient set by Regulation (EC) No 1223/2009, Annexes III and V, or by a binding industry standard such as IFRA; no deviation is possible. | limit prawny (SRC-02@v1), CosIng – zał. V (SRC-03@v1), wg IFRA (SRC-03@v1) |
 | limit | The maximum concentration of an ingredient in % w/w for a product type: a number, a text condition or not restricted, with its source and the date regulatory verified it (empty until then). | limit stężenia (SRC-01@v1), limity (SRC-03@v1), maximum concentration (SRC-05@v1) |
+| limit change | One recorded save, verification or removal of a limit, with the limit before and after, its source and verification date, who made it and when; the limit after it applies from that moment until the next change. | – |
 | marketing viewer | A user who sees only approved versions as an INCI list without shares. | viewer, marketing (SRC-01@v1) |
 | missing limit | The state of an ingredient that has neither a legal nor an internal limit for a product type; nobody has assessed it yet. | – |
 | not restricted | A limit recording that the ingredient has no maximum concentration for a product type; it raises no warning. | – |
@@ -54,9 +56,11 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | take over | Another technologist becoming the author of a draft variant; the previous author stays among its editors. | – |
 | technologist | An R&D user who creates and edits formulas and scales batches. | technolog (SRC-01@v1) |
 | to verify | The state of an ingredient that waits for regulatory: a product type with a missing limit, or a limit without a verification date. | – |
-| total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |
-| user | A person who signs in to formula-maker with one or more roles: technologist, senior technologist, head of R&D, regulatory, marketing viewer. | użytkownicy (SRC-01@v1) |
-| variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it is a draft or submitted until a reviewer approves it, and then becomes that version, or another variant is approved and it becomes not selected; its author may discard it while it is a draft. | wariant, warianty równoległe (SRC-01@v2) |
+| total | The sum of the shares of all lines of a formula version; must be 100.00 % ±0.01 %. Not the ingredient total. | suma (SRC-01@v1), reguła sumy (SRC-02@v1), SUMA (SRC-06@v1) |
+| user | A person who signs in to formula-maker with their company account and one or more roles granted in the company user directory: technologist, senior technologist, head of R&D, regulatory, marketing viewer; with several roles they have every right of each. | użytkownicy (SRC-01@v1) |
+| user account | The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. | – |
+| variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it stays a draft or submitted until a reviewer approves it, when it becomes the approved version, or approves another variant, when it becomes not selected; while it is a draft its author may also discard it. | wariant, warianty równoległe (SRC-01@v2) |
 | variant comparison | Two versions or variants of a formula shown side by side by phase with their totals, with raw materials present in only one, different shares, different phases and a different total marked. | porównuje warianty obok siebie (SRC-01@v2) |
+| version event | One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard – with who did it and when. | – |
 | version in force | The one formula version of a formula in the lifecycle state `approved`: the latest approval, not yet superseded. | – |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |
