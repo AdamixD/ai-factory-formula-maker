@@ -3,14 +3,12 @@
 ## Stage
 - Current: P3
 - Stages: P0a, P0b, P1, P2, P3, P4, P5
-- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model)
+- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model); passed 2026-12-05 (T-06, PR #52). The proof of concept stops after P3: P4 starts when the product owner starts E4
 - Done when: every Now item is done
 
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E3 | P3 data model and contract 0.x | – | E2 | in-progress | #49 | – |
-| T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | FR-39 | E2 | in-progress | #50 | scope decided in its grilling 2026-12-05 (specs/050-data-model-contract Clarifications): users and roles from the company user directory (ADR-0001, proposed); the formula sheet data with the raw materials (CR-007, FR-38); no "below 1 %" rule for the marketing INCI list; the history of limits (CR-008, FR-39) in the model and the contract, no history screen; #7, #25, #32 R3-2 and #35 R3-1 fixed, #39 R3-5 through CR-006 (FR-37) |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -43,3 +41,5 @@
 | E2 | P2 acceptance of prototype v1 | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-20, FR-22, FR-23, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36, FR-37, FR-38 | E1 | done | #44 | – |
 | T-02 | Accept prototype v1 with the product owner (af-prototype) | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-20, FR-22, FR-23, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36, FR-37, FR-38 | E1 | done | #45 | acceptance record docs/ux/acceptance/prototype-v1.md, merged with this item |
 | T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | done | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
+| E3 | P3 data model and contract 0.x | – | E2 | done | #49 | the P4 gate passed with T-06 (PR #52); the proof of concept stops after P3 (product owner, 2026-12-05): E4 waits in Later |
+| T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | FR-39 | E2 | done | #50 | scope decided in its grilling 2026-12-05 (specs/050-data-model-contract Clarifications): users and roles from the company user directory (ADR-0001, proposed); the formula sheet data with the raw materials (CR-007, FR-38); no "below 1 %" rule for the marketing INCI list; the history of limits (CR-008, FR-39) in the model and the contract, no history screen; #7, #25, #32 R3-2 and #35 R3-1 fixed, #39 R3-5 through CR-006 (FR-37) |
