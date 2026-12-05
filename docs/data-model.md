@@ -306,14 +306,14 @@ Concept: warning acknowledgement · System of record: formula-maker
 | given_at | timestamp | no | – | – | – | When the warning was acknowledged. | – |
 
 ## version_event
-**Version Event** – One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, not being selected, a take-over or a discard – with who did it and when.
+**Version Event** – One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard – with who did it and when.
 Concept: version event · System of record: formula-maker
 
 | Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
 |---|---|---|---|---|---|---|---|
 | id | uuid | no | PK | – | – | Identifier of the event. | – |
 | formula_version_id | uuid | no | FK → formula_version.id | – | – | The version the event happened to. | NFR-02 |
-| type | enum(created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, superseded, not-selected, taken-over, discarded) | no | – | – | – | What happened. | NFR-02; FR-12; FR-13; FR-15; FR-22; FR-23; FR-32; FR-35; `web/src/domain/approval.ts` |
+| type | enum(created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, superseded, not-selected, taken-over, discarded) | no | – | – | – | What happened. | NFR-02; FR-12; FR-13; FR-15; FR-22; FR-23; FR-32; FR-35; `web/src/domain/approval.ts` (superseded: NFR-02, not in the prototype) |
 | performed_by_user_account_id | uuid | no | FK → user_account.id | – | – | The user who did it; for superseded, not-selected and deviation-expired, the reviewer whose approval caused it. | NFR-02 |
 | occurred_at | timestamp | no | – | – | – | When it happened. | – |
 | comment | text | yes | – | length 1..500 | – | The return comment, the rejection comment or the deviation's justification. | FR-13; FR-15; `web/src/domain/approval.ts` |

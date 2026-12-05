@@ -41,7 +41,7 @@ From the repository root, on `feat/50-data-model-contract`.
    approver and every person in a record are `UserRef` names from `user_account` (AC US3/2);
    `approveFormulaVersion` answers 403 for an editor whatever roles they hold (BR-09, AC US3/3);
    no operation signs in or manages users.
-9. The documents agree (US4): BR-04, BR-16 and FR-31 speak of the ingredient total (AC US4/1);
+9. The documents agree (US4): BR-04 and BR-16 speak of the ingredient total, which the glossary defines, and FR-31 is unchanged (AC US4/1);
    every row of the domain model's Relationships table has its line in the diagram with the same
    label and cardinalities (AC US4/2); FR-25 is `deprecated (→ FR-37)` (AC US4/3).
 
@@ -56,5 +56,4 @@ From the repository root, on `feat/50-data-model-contract`.
 | 5 | research R8: 16 differences, each decided |
 | 7 | `SheetLine` and `FormulaSheet` require every field FR-38 lists; `getFormulaSheet` has 403 and 409 |
 | 8 | no role table; `CurrentUser.roles` is an array; `approveFormulaVersion` has 403; no sign-in or user operations |
-| 9 | BR-04, BR-16 and FR-31 use "ingredient total"; the diagram and the Relationships table agree (variant-source label, reserved formula number `\|o--\|\|`, phases `0..n`); FR-25 deprecated (→ FR-37) |
-
+| 9 | BR-04 and BR-16 use "ingredient total", the glossary defines it, FR-31 unchanged; the diagram and the Relationships table agree (variant-source label, reserved formula number `\|o--\|\|`, phases `0..n`); FR-25 deprecated (→ FR-37) |

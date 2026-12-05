@@ -84,7 +84,7 @@ Readers of the glossary, the domain model and the register meet one meaning per 
 
 **Acceptance Scenarios**:
 
-1. **Given** BR-16 and FR-31, **When** they speak of one ingredient's sum over a version, **Then** they use the glossary term "ingredient total".
+1. **Given** BR-04 and BR-16, **When** they speak of one ingredient's sum over a version, **Then** they use the glossary term "ingredient total", and the glossary defines it, so FR-31's "each ingredient's total in the version" (unchanged, the register's rows change only through a change request) reads as that term.
 2. **Given** the domain model's diagram, **When** it is read against its Relationships table, **Then** the labels and cardinalities agree.
 3. **Given** the register, **When** FR-25 is read, **Then** it is deprecated in favour of FR-37 (CR-006), which speaks of the version in force.
 

@@ -91,9 +91,10 @@ core's contract rules, except D6, which the product owner decided (Clarification
 | D14 | Phases by letter and lines under the version path | `/phases/{phaseId}`, `/formula-lines/{lineId}` | contract (rule Resources) |
 | D15 | Summary fields `current.version`, `inProgress.state`, `inProgress.states` | `versionNumber`, `status`, `workStates` | contract: "status" for lifecycle values, "version number" for the number |
 | D16 | A reserved number refused with a message; no formula status | `Formula.status` (in_use, discarded), `copiedFrom`; a reserved number refused with 409 and its `detail` | contract (formula lifecycle, BR-12, BR-26) |
+| D17 | No event when a version is superseded; the screens derive it from the next approved version | Event type `superseded` with the reviewer whose approval caused it and the superseding version | contract: NFR-02 records every state change of a version with who and when (review round 1 R1-15) |
 
 Follow-ups: D6 goes to T-04 (the sheet preview's raw material column, before P5); D1–D5 and
-D7–D16 change the web client when it moves from mocks to the API at P4 (E4).
+D7–D17 change the web client when it moves from mocks to the API at P4 (E4).
 
 ## R9 – Contract version and scope
 
@@ -110,4 +111,3 @@ D7–D16 change the web client when it moves from mocks to the API at P4 (E4).
 - **Rationale**: the contract follows the accepted prototype unless a rule says otherwise
   (af-derive-model step 8); renaming them would change every screen and mock without a gain.
 - **Alternatives**: one spelling everywhere (a breaking rename for the web client at P4).
-

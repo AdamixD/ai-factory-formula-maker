@@ -373,7 +373,7 @@ CREATE TABLE version_event (
     CONSTRAINT ck_version_event_comment CHECK (char_length(comment) BETWEEN 1 AND 500),
     CONSTRAINT ck_version_event_ingredient_total CHECK (ingredient_total >= 0)
 );
-COMMENT ON TABLE version_event IS 'Version Event: One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, not being selected, a take-over or a discard – with who did it and when.';
+COMMENT ON TABLE version_event IS 'Version Event: One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard – with who did it and when.';
 COMMENT ON COLUMN version_event.id IS 'ID: Identifier of the event.';
 COMMENT ON COLUMN version_event.formula_version_id IS 'Formula Version ID: The version the event happened to.';
 COMMENT ON COLUMN version_event.type IS 'Type: What happened.';

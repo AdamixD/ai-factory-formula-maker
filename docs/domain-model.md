@@ -65,7 +65,7 @@ erDiagram
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | formula-maker | yes | [deviation](#deviation) |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | formula-maker | yes | – |
 | user | A person who signs in to formula-maker with their company account and one or more roles granted in the company user directory: technologist, senior technologist, head of R&D, regulatory, marketing viewer; with several roles they have every right of each. | company user directory (identity and roles; feature grilling T-06 2026-12-05) | yes, as a user account: the directory's identifier and the latest name, never the roles | – |
-| version event | One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, not being selected, a take-over or a discard – with who did it and when. | formula-maker | yes | – |
+| version event | One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard – with who did it and when. | formula-maker | yes | – |
 | batch | A production quantity of a product of a given mass; a pilot batch is typically 5 kg, a production batch 250–500 kg. | formula-maker | no, computed on request | – |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | report-service (report type formula-sheet) | no, computed on request | – |
 
@@ -107,9 +107,9 @@ erDiagram
 | ingredient | is subject of | version event | concerns (a deviation event) | 0..n | 0..1 | FR-15, NFR-02 |
 | formula version | is referred to by | version event | refers to (the source of a variant or copy, the variant approved instead, the superseding version) | 0..n | 0..1 | FR-22, FR-32, BR-25, NFR-02 |
 | user | is replaced as author in | version event | replaces the author (a take-over) | 0..n | 0..1 | FR-23, BR-26 |
-| user | last changed | raw material | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none after the initial load |
-| user | last changed | ingredient | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none after the initial load |
-| user | last changed | limit | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none after the initial load |
+| user | last changed | raw material | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none for the initial load |
+| user | last changed | ingredient | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none for the initial load |
+| user | last changed | limit | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none for the initial load |
 
 Read a row as: each formula has 1..n formula versions; each formula version belongs to 1 formula.
 
