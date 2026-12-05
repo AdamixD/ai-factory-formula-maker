@@ -9,13 +9,19 @@ and completed at P3 (feature grilling T-06 2026-12-05). The logical model is
 ```mermaid
 erDiagram
   FORMULA ||--|{ FORMULA_VERSION : has
-  FORMULA_VERSION ||--|{ PHASE : "is divided into"
+  FORMULA_VERSION ||--o{ PHASE : "is divided into"
   PHASE ||--o{ FORMULA_LINE : contains
   RAW_MATERIAL ||--o{ FORMULA_LINE : "is used in"
   RAW_MATERIAL }o--|{ INGREDIENT : "consists of"
   INGREDIENT ||--o{ LIMIT : has
   INGREDIENT ||--o{ LIMIT_CHANGE : "has the history of"
   USER |o--o{ LIMIT_CHANGE : makes
+  INGREDIENT |o--o{ VERSION_EVENT : "is subject of"
+  FORMULA_VERSION |o--o{ VERSION_EVENT : "is referred to by"
+  USER |o--o{ VERSION_EVENT : "is replaced as author in"
+  USER |o--o{ RAW_MATERIAL : "last changed"
+  USER |o--o{ INGREDIENT : "last changed"
+  USER |o--o{ LIMIT : "last changed"
   FORMULA_VERSION ||--o{ APPLIED_LIMIT : records
   INGREDIENT ||--o{ APPLIED_LIMIT : "is subject of"
   FORMULA_VERSION ||--o| COMPLIANCE_FLAG : "is marked with"
@@ -47,7 +53,7 @@ erDiagram
 |---|---|---|---|---|
 | formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | formula-maker | yes | [formula](#formula) |
 | formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | formula-maker | yes | [formula version](#formula-version) |
-| reserved formula number | The number of a discarded formula with who discarded it and when; it keeps the formula's record and is never given again. | formula-maker | yes | – |
+| reserved formula number | The number of a discarded formula, kept with who discarded it and when and with the formula's record (its versions and their history); no new formula or copy may take it. | formula-maker | yes | – |
 | phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | formula-maker | yes | – |
 | formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
@@ -69,7 +75,7 @@ erDiagram
 |---|---|---|---|---|---|---|
 | formula | has | formula version | belongs to | 1..n | 1 | FR-06, FR-32 |
 | reserved formula number | keeps the record of | formula | is kept by (once discarded) | 1 | 0..1 | FR-35 (CR-004), BR-12, BR-26 |
-| formula version | is divided into | phase | belongs to | 1..n | 1 | FR-07 |
+| formula version | is divided into | phase | belongs to | 0..n | 1 | FR-06, FR-07; 1..n while the version is not discarded, none once discarded (BR-26) |
 | phase | contains | formula line | belongs to | 0..n | 1 | FR-08 |
 | raw material | is used in | formula line | uses | 0..n | 1 | FR-08 |
 | raw material | consists of | ingredient | is part of | 1..n | 0..n | FR-30 |
@@ -94,10 +100,16 @@ erDiagram
 | user | decides | deviation | is decided by | 0..n | 0..1 | FR-15 |
 | user | gives | warning acknowledgement | is given by | 0..n | 1 | FR-29 |
 | user | discards | formula version | is discarded by | 0..n | 0..1 | FR-35, BR-26 |
-| user | takes over | formula version | is taken over by | 0..n | 0..n | FR-23, BR-26 |
+| user | takes over | formula version | is taken over by | 0..n | 0..n | FR-23, BR-26; recorded as version events of type taken-over (performer and previous author) |
 | user | reserves (by discarding the formula) | reserved formula number | is reserved by | 0..n | 1 | FR-35, BR-12 |
 | formula version | records | version event | is recorded with | 0..n | 1 | NFR-02 |
 | user | performs | version event | is performed by | 0..n | 1 | NFR-02 |
+| ingredient | is subject of | version event | concerns (a deviation event) | 0..n | 0..1 | FR-15, NFR-02 |
+| formula version | is referred to by | version event | refers to (the source of a variant or copy, the variant approved instead, the superseding version) | 0..n | 0..1 | FR-22, FR-32, BR-25, NFR-02 |
+| user | is replaced as author in | version event | replaces the author (a take-over) | 0..n | 0..1 | FR-23, BR-26 |
+| user | last changed | raw material | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none after the initial load |
+| user | last changed | ingredient | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none after the initial load |
+| user | last changed | limit | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none after the initial load |
 
 Read a row as: each formula has 1..n formula versions; each formula version belongs to 1 formula.
 
@@ -131,7 +143,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-24 | A raw material appears at most once in a phase of a formula version (it may appear in several phases); the lines of a phase keep the order their author gives them. | FR-08; SRC-02@v1 §3.2; feature grilling US-03 2026-12-03 |
 | BR-25 | When a reviewer approves one variant of a version, every other variant of that version becomes not selected: read-only, kept in history and never approved later; its deviation requests still waiting for a decision expire and are never decided. | FR-32 (CR-003); SRC-01@v2 §4.4; feature grilling US-06 2026-12-04 |
 | BR-26 | Only a variant in draft is taken over or discarded: another technologist takes it over and becomes its author, its previous author staying among its editors; only its author discards it. A discarded variant loses its composition and deviation requests but stays on record with who discarded it and when, and its letter is never reused; discarding the only version of a formula without an approved version discards the formula: it leaves every screen, its record (versions and history, without compositions) stays with its reserved number, and the number is never given again. A copy records its source's formula number and version name, which outlive a later discard of the source. | FR-22, FR-23, FR-35 (CR-004), NFR-02; feature grilling US-09 2026-12-04 |
-| BR-27 | Every save, verification or removal of a limit is kept as a limit change and never changed; a limit applies from the moment regulatory saves it until its next change, so the history tells which limit applied on a given day. | FR-39 (CR-008); feature grilling T-06 2026-12-05 |
+| BR-27 | Every save, verification or removal of a limit is kept as a limit change and never changed; a limit applies from the moment regulatory saves it until its next change, so the history tells which limit applied on a given day; the history of a deleted ingredient's limits goes with it (BR-23: no raw material consists of it). | FR-39 (CR-008); feature grilling T-06 2026-12-05 |
 
 ## Lifecycles
 

@@ -101,3 +101,13 @@ D7–D16 change the web client when it moves from mocks to the API at P4 (E4).
   lists return arrays (no FR names volumes).
 - **Rationale**: core's contract rules (0.x until the backend is accepted; pagination only when
   a FR mentions volume).
+
+## R10 – Enumeration values as in prototype v1
+
+- **Decision**: enumeration values keep the prototype's spelling: version states with an
+  underscore (`not_selected`; the formula's `in_use` follows them), event types, limit forms and
+  effective-limit states with a hyphen (`not-selected`, `taken-over`, `not-restricted`).
+- **Rationale**: the contract follows the accepted prototype unless a rule says otherwise
+  (af-derive-model step 8); renaming them would change every screen and mock without a gain.
+- **Alternatives**: one spelling everywhere (a breaking rename for the web client at P4).
+

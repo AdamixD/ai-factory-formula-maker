@@ -10,7 +10,7 @@ Derive with af-derive-model (mode Derive, stage P3) the logical model `docs/data
 (16 tables, 35 relationships, 5 computed values), generate `docs/generated/schema.sql`, and write
 the first contract `contracts/openapi.yaml` 0.1.0 (41 operations) from the domain model, prototype
 v1 and the sources. Complete the domain model and the glossary (user account, version event,
-ingredient total), record CR-006 (FR-25 → FR-37) and CR-007 (FR-19 → FR-38), fold in the wording
+ingredient total), record CR-006 (FR-25 → FR-37), CR-007 (FR-19 → FR-38) and CR-008 (FR-39: the history of limits, table `limit_change`, glossary term limit change, BR-27, `GET /ingredients/{ingredientId}/limit-changes`), fold in the wording
 findings #7, #25, #32 R3-2, #35 R3-1, propose an ADR for users and roles from the company user
 directory, and move T-06 through the roadmap. No application code changes.
 
@@ -42,7 +42,7 @@ directory, and move T-06 through the roadmap. No application code changes.
 |---|---|---|
 | I. Spec-Driven | full path: issue #50, branch `feat/50-data-model-contract`, spec with Sources | pass |
 | II. Specs Are History | `docs/` changes with the feature: data model, DDL, contract, domain model, glossary, register, roadmap, tech | pass |
-| III. Stable Identifiers | FR-25 → FR-37 and FR-19 → FR-38 as new rows; CR-006, CR-007; ADR-0001 the next free number | pass |
+| III. Stable Identifiers | FR-25 → FR-37 and FR-19 → FR-38 as new rows, FR-39 added; CR-006, CR-007, CR-008; ADR-0001 the next free number | pass |
 | IV. Sources Are Evidence | sources only cited | pass |
 | V. Stages and Gates | stage P3, gate P4; the roadmap through af-roadmap | pass |
 | VI. One API Canon | first canon `contracts/openapi.yaml`; no draft in `specs/050-…/contracts/` (the canon is the deliverable) | pass |
@@ -58,7 +58,7 @@ Re-check after design: unchanged, pass.
 ```text
 specs/050-data-model-contract/
 ├── plan.md              # This file
-├── research.md          # Decisions R1–R9, prototype versus contract (R8)
+├── research.md          # Decisions R1–R10, prototype versus contract (R8)
 ├── data-model.md        # Pointer to docs/data-model.md and the change summary
 ├── quickstart.md        # How to check the deliverables
 ├── checklists/requirements.md
@@ -71,9 +71,9 @@ specs/050-data-model-contract/
 docs/
 ├── data-model.md            # new: the logical model
 ├── generated/schema.sql     # new: generated DDL
-├── domain-model.md          # user stored as a user account; version event; diagram fixes; BR-04, BR-09, BR-11, BR-16, BR-19, BR-20
-├── GLOSSARY.md              # user, user account, version event, ingredient total, total, variant
-├── requirements/            # FR-37, FR-38 (CR-006, CR-007)
+├── domain-model.md          # user stored as a user account; version event; limit change (BR-27); diagram fixes; BR-04, BR-09, BR-11, BR-16, BR-19, BR-20
+├── GLOSSARY.md              # user, user account, version event, limit change, ingredient total, total, variant
+├── requirements/            # FR-37, FR-38, FR-39 (CR-006, CR-007, CR-008); FR-31 wording
 ├── adr/                     # ADR-0001 users and roles from the company user directory (proposed)
 ├── roadmap.md               # T-06 in progress, then done (af-roadmap)
 └── tech.md                  # the contract row: derived at P3

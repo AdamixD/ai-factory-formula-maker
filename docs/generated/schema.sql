@@ -13,7 +13,7 @@ CREATE TABLE user_account (
     CONSTRAINT ck_user_account_name CHECK (char_length(name) BETWEEN 1 AND 200),
     CONSTRAINT ck_user_account_signed_in_at CHECK (signed_in_at >= created_at)
 );
-COMMENT ON TABLE user_account IS 'User Account: The record formula-maker keeps of a user of the company user directory: the directory''s identifier and the name, so that records name who acted after the person leaves.';
+COMMENT ON TABLE user_account IS 'User Account: The record formula-maker keeps of a user of the company user directory: the directory''s identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.';
 COMMENT ON COLUMN user_account.id IS 'ID: Identifier of the user account in formula-maker.';
 COMMENT ON COLUMN user_account.directory_id IS 'Directory ID: Identifier of the user in the company user directory, from the sign-in. Class: personal.';
 COMMENT ON COLUMN user_account.name IS 'Name: The user''s first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. Class: personal.';
@@ -85,7 +85,7 @@ COMMENT ON COLUMN formula_version.id IS 'ID: Identifier of the formula version.'
 COMMENT ON COLUMN formula_version.formula_id IS 'Formula ID: The formula the version belongs to.';
 COMMENT ON COLUMN formula_version.version_number IS 'Version Number: The version number, 1 for the first version. Rule: open variants of one number at a time, the number after the latest approved version (BR-10).';
 COMMENT ON COLUMN formula_version.letter IS 'Letter: The variant letter, A for the first variant of a number; shown only while the variant is not approved. Rule: never reused within a version number (BR-10).';
-COMMENT ON COLUMN formula_version.status IS 'Status: Stage of the version in its lifecycle. Rule: at most one approved version per formula (GLOSSARY version in force; BR-11, BR-25, BR-26).';
+COMMENT ON COLUMN formula_version.status IS 'Status: Stage of the version in its lifecycle. Rule: submitted only with a total of 100.00 % ±0.01 % (BR-01), at most one approved version per formula (GLOSSARY version in force; BR-11, BR-25, BR-26).';
 COMMENT ON COLUMN formula_version.product_type IS 'Product Type: Whether the product is leave-on or rinse-off; it selects the limits. Rule: changed only on a draft (FR-27, BR-11).';
 COMMENT ON COLUMN formula_version.author_user_account_id IS 'Author User Account ID: The technologist responsible for the version; changes when another technologist takes the draft over.';
 COMMENT ON COLUMN formula_version.approved_by_user_account_id IS 'Approved By User Account ID: The reviewer who approved the version; empty until it is approved. Rule: a reviewer who never edited the version (BR-09).';
@@ -142,7 +142,7 @@ COMMENT ON TABLE formula_line IS 'Formula Line: One raw material in one phase of
 COMMENT ON COLUMN formula_line.id IS 'ID: Identifier of the formula line.';
 COMMENT ON COLUMN formula_line.phase_id IS 'Phase ID: The phase the line belongs to.';
 COMMENT ON COLUMN formula_line.raw_material_id IS 'Raw Material ID: The raw material of the line. Rule: an active raw material when the line is added (FR-04, BR-14), at most once per phase (BR-24).';
-COMMENT ON COLUMN formula_line.share IS 'Share: The line''s share of the product, in % w/w with three decimals; empty for the q.s. line, whose share is computed. Rule: empty exactly when the line is q.s. (BR-02).';
+COMMENT ON COLUMN formula_line.share IS 'Share: The line''s share of the product, in % w/w with three decimals; empty for the q.s. line, whose share is computed. Class: confidential. Rule: empty exactly when the line is q.s. (BR-02).';
 COMMENT ON COLUMN formula_line.qs IS 'Qs: Whether the line is the water line whose share makes the total 100 %. Rule: at most one q.s. line per version, only for water (Aqua) (BR-02).';
 COMMENT ON COLUMN formula_line.position IS 'Position: The place of the line in its phase, in the order its author gives (BR-24).';
 
@@ -249,7 +249,7 @@ CREATE TABLE limit_change (
     new_form text,
     new_value numeric(6,3),
     new_condition text,
-    source text,
+    source text NOT NULL,
     verified_on date,
     changed_by_user_account_id uuid,
     changed_at timestamp with time zone NOT NULL,
@@ -272,11 +272,11 @@ COMMENT ON COLUMN limit_change.kind IS 'Kind: Whether the changed limit is the l
 COMMENT ON COLUMN limit_change.product_type IS 'Product Type: The product type of the changed limit.';
 COMMENT ON COLUMN limit_change.change_type IS 'Change Type: What regulatory did: saved a new or changed limit, verified it, or removed it.';
 COMMENT ON COLUMN limit_change.previous_form IS 'Previous Form: The form of the limit before the change. Rule: empty when there was no limit before.';
-COMMENT ON COLUMN limit_change.previous_value IS 'Previous Value: The numeric limit before the change, in % w/w.';
-COMMENT ON COLUMN limit_change.previous_condition IS 'Previous Condition: The text condition before the change.';
+COMMENT ON COLUMN limit_change.previous_value IS 'Previous Value: The numeric limit before the change, in % w/w. Rule: present exactly when previous_form is number.';
+COMMENT ON COLUMN limit_change.previous_condition IS 'Previous Condition: The text condition before the change. Rule: present exactly when previous_form is text.';
 COMMENT ON COLUMN limit_change.new_form IS 'New Form: The form of the limit after the change. Rule: empty exactly when the limit was removed.';
-COMMENT ON COLUMN limit_change.new_value IS 'New Value: The numeric limit after the change, in % w/w.';
-COMMENT ON COLUMN limit_change.new_condition IS 'New Condition: The text condition after the change.';
+COMMENT ON COLUMN limit_change.new_value IS 'New Value: The numeric limit after the change, in % w/w. Rule: present exactly when new_form is number.';
+COMMENT ON COLUMN limit_change.new_condition IS 'New Condition: The text condition after the change. Rule: present exactly when new_form is text.';
 COMMENT ON COLUMN limit_change.source IS 'Source: The source of the limit after the change, or of the limit removed.';
 COMMENT ON COLUMN limit_change.verified_on IS 'Verified On: The verification day of the limit after the change; empty when nobody has verified it.';
 COMMENT ON COLUMN limit_change.changed_by_user_account_id IS 'Changed By User Account ID: The regulatory user who made the change; empty for the initial load.';
@@ -333,7 +333,7 @@ COMMENT ON COLUMN deviation.id IS 'ID: Identifier of the deviation request.';
 COMMENT ON COLUMN deviation.formula_version_id IS 'Formula Version ID: The version the deviation is requested for. Rule: deleted with the composition when its variant is discarded (BR-26).';
 COMMENT ON COLUMN deviation.ingredient_id IS 'Ingredient ID: The ingredient over its internal limit. Rule: one request waiting per version and ingredient; only over an internal limit, never a legal one (BR-06, BR-07).';
 COMMENT ON COLUMN deviation.status IS 'Status: Stage of the deviation in its lifecycle. Rule: lapses when the ingredient total rises above ingredient_total (BR-07); expires when its variant is not selected (BR-25).';
-COMMENT ON COLUMN deviation.ingredient_total IS 'Ingredient Total: The ingredient total of the version when requested, then when accepted, in % w/w.';
+COMMENT ON COLUMN deviation.ingredient_total IS 'Ingredient Total: The ingredient total of the version when requested, then when accepted, in % w/w. Class: confidential.';
 COMMENT ON COLUMN deviation.justification IS 'Justification: Why the author asks for the deviation.';
 COMMENT ON COLUMN deviation.requested_by_user_account_id IS 'Requested By User Account ID: The author who requested the deviation.';
 COMMENT ON COLUMN deviation.requested_at IS 'Requested At: When the deviation was requested.';
@@ -369,20 +369,20 @@ CREATE TABLE version_event (
     related_formula_version_id uuid,
     previous_author_user_account_id uuid,
     CONSTRAINT pk_version_event PRIMARY KEY (id),
-    CONSTRAINT ck_version_event_type_enum CHECK (type IN ('created', 'copied', 'submitted', 'withdrawn', 'returned', 'deviation-requested', 'deviation-accepted', 'deviation-rejected', 'deviation-expired', 'approved', 'not-selected', 'taken-over', 'discarded')),
+    CONSTRAINT ck_version_event_type_enum CHECK (type IN ('created', 'copied', 'submitted', 'withdrawn', 'returned', 'deviation-requested', 'deviation-accepted', 'deviation-rejected', 'deviation-expired', 'approved', 'superseded', 'not-selected', 'taken-over', 'discarded')),
     CONSTRAINT ck_version_event_comment CHECK (char_length(comment) BETWEEN 1 AND 500),
     CONSTRAINT ck_version_event_ingredient_total CHECK (ingredient_total >= 0)
 );
-COMMENT ON TABLE version_event IS 'Version Event: One recorded step in the life of a formula version, such as its creation, submission, return, approval, a deviation decision, a take-over or a discard, with who and when.';
+COMMENT ON TABLE version_event IS 'Version Event: One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, not being selected, a take-over or a discard – with who did it and when.';
 COMMENT ON COLUMN version_event.id IS 'ID: Identifier of the event.';
 COMMENT ON COLUMN version_event.formula_version_id IS 'Formula Version ID: The version the event happened to.';
 COMMENT ON COLUMN version_event.type IS 'Type: What happened.';
-COMMENT ON COLUMN version_event.performed_by_user_account_id IS 'Performed By User Account ID: The user who did it; for not-selected and deviation-expired, the reviewer whose approval caused it.';
+COMMENT ON COLUMN version_event.performed_by_user_account_id IS 'Performed By User Account ID: The user who did it; for superseded, not-selected and deviation-expired, the reviewer whose approval caused it.';
 COMMENT ON COLUMN version_event.occurred_at IS 'Occurred At: When it happened.';
 COMMENT ON COLUMN version_event.comment IS 'Comment: The return comment, the rejection comment or the deviation''s justification.';
 COMMENT ON COLUMN version_event.ingredient_id IS 'Ingredient ID: The ingredient of a deviation event.';
-COMMENT ON COLUMN version_event.ingredient_total IS 'Ingredient Total: The ingredient total a deviation was requested or accepted for, in % w/w.';
-COMMENT ON COLUMN version_event.related_formula_version_id IS 'Related Formula Version ID: The version a variant was started or copied from (created, copied) or the variant approved instead (not-selected).';
+COMMENT ON COLUMN version_event.ingredient_total IS 'Ingredient Total: The ingredient total a deviation was requested or accepted for, in % w/w. Class: confidential.';
+COMMENT ON COLUMN version_event.related_formula_version_id IS 'Related Formula Version ID: The version a variant was started or copied from (created, copied), the variant approved instead (not-selected) or the version that superseded it (superseded).';
 COMMENT ON COLUMN version_event.previous_author_user_account_id IS 'Previous Author User Account ID: The author before a take-over, who stays among the editors.';
 
 ALTER TABLE formula ADD CONSTRAINT fk_formula_formula_version_source FOREIGN KEY (source_formula_version_id) REFERENCES formula_version (id) ON DELETE RESTRICT;

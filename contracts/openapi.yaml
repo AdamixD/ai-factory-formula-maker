@@ -50,7 +50,7 @@ paths:
       operationId: listFormulas
       summary: Every formula the user may see, with its version in force and its open variants
       tags: [formulas]
-      x-fr: [FR-05, FR-25, FR-31, FR-32]
+      x-fr: [FR-05, FR-31, FR-32, FR-37]
       responses:
         "200":
           description: The formulas, discarded ones left out (BR-26).
@@ -88,7 +88,7 @@ paths:
       summary: A formula with the versions the user may see
       description: Marketing viewers get only approved and superseded versions, without letters, editors, deviations, acknowledgements or work history (BR-19).
       tags: [formulas]
-      x-fr: [FR-05, FR-13, FR-25, FR-31, FR-32, FR-35]
+      x-fr: [FR-05, FR-13, FR-31, FR-32, FR-35, FR-37]
       responses:
         "200":
           description: The formula.
@@ -366,7 +366,7 @@ paths:
     post:
       operationId: approveFormulaVersion
       summary: Approve a submitted version, acknowledging its warnings
-      description: Refused while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14), or by a reviewer who edited the version (BR-09). Records the applied limits (BR-16), supersedes the previous approved version and makes the other variants not selected (BR-25).
+      description: Refused with 409 while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14); refused with 403 to a user without reviewer rights or who edited the version, whatever roles they hold (BR-09). Records the applied limits (BR-16), supersedes the previous approved version and makes the other variants not selected (BR-25).
       tags: [approval]
       x-fr: [FR-13, FR-14, FR-29, FR-32]
       requestBody:
@@ -487,7 +487,7 @@ paths:
     get:
       operationId: getFormulaSheet
       summary: The formula sheet data of an approved or superseded version for a batch size
-      description: The data formula-maker hands report-service, which produces the printable sheet (BR-20). Not for marketing viewers.
+      description: The data formula-maker hands report-service, which produces the printable sheet. A version that was never approved answers 409 (BR-20); a marketing viewer gets 403 (FR-20).
       tags: [outputs]
       x-fr: [FR-17, FR-38]
       parameters:
@@ -745,8 +745,9 @@ paths:
     put:
       operationId: saveLimit
       summary: Save the legal or internal limit of an ingredient for a product type
+      description: Records a limit change (BR-27); the versions in force are flagged against the new limit (FR-37).
       tags: [ingredients]
-      x-fr: [FR-28, FR-37]
+      x-fr: [FR-28, FR-37, FR-39]
       requestBody:
         required: true
         content:
@@ -765,8 +766,9 @@ paths:
     delete:
       operationId: deleteLimit
       summary: Remove a limit, leaving the limit for that product type missing when it was the only one
+      description: Records a limit change (BR-27).
       tags: [ingredients]
-      x-fr: [FR-28]
+      x-fr: [FR-28, FR-39]
       responses:
         "200":
           description: The ingredient without the limit.
@@ -784,8 +786,9 @@ paths:
     post:
       operationId: verifyLimit
       summary: Record that regulatory verified a limit today
+      description: Records a limit change (BR-27).
       tags: [ingredients]
-      x-fr: [FR-28]
+      x-fr: [FR-28, FR-39]
       responses:
         "200":
           description: The ingredient with the verified limit.
@@ -1137,7 +1140,7 @@ components:
       properties:
         type:
           type: string
-          enum: [created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, not-selected, taken-over, discarded]
+          enum: [created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, superseded, not-selected, taken-over, discarded]
         by: { $ref: "#/components/schemas/UserRef" }
         at: { type: string, format: date-time }
         comment: { type: ["string", "null"], maxLength: 500 }
@@ -1218,7 +1221,7 @@ components:
         tradeName: { type: string }
         inci: { type: string }
         function: { type: string }
-        status: { type: string, enum: [active, inactive] }
+        status: { $ref: "#/components/schemas/RawMaterialStatus" }
     FormulaLine:
       type: object
       description: A formula line (table formula_line).
@@ -1476,12 +1479,15 @@ components:
       required: [inci]
       properties:
         inci: { type: string, minLength: 1, maxLength: 120 }
+    LimitFormType:
+      type: string
+      enum: [number, text, not-restricted]
     LimitForm:
       type: object
       description: A number, a text condition or not restricted (FR-28).
       required: [form]
       properties:
-        form: { type: string, enum: [number, text, not-restricted] }
+        form: { $ref: "#/components/schemas/LimitFormType" }
         value:
           description: Present when the form is number; greater than 0, at most 100, three decimal places.
           oneOf:
@@ -1508,7 +1514,7 @@ components:
       properties:
         kind: { $ref: "#/components/schemas/LimitKind" }
         productType: { $ref: "#/components/schemas/ProductType" }
-        form: { type: string, enum: [number, text, not-restricted] }
+        form: { $ref: "#/components/schemas/LimitFormType" }
         value:
           oneOf:
             - type: "null"
@@ -1583,7 +1589,7 @@ components:
             required: [id, code, tradeName, status]
             properties:
               id: { type: string, format: uuid }
-              code: { type: string }
+              code: { type: string, pattern: "^S-[0-9]{3,}$" }
               tradeName: { type: string }
               status: { $ref: "#/components/schemas/RawMaterialStatus" }
     AffectedVersion:

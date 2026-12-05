@@ -63,7 +63,7 @@ unit or end-to-end tests.
 
 **Independent Test**: the findings of #7, #25, #32 R3-2, #35 R3-1 and #39 R3-5 no longer apply.
 
-- [x] T016 [US4] #7: BR-04 and BR-16 use the ingredient total (`docs/domain-model.md`)
+- [x] T016 [US4] #7: BR-04 and BR-16 use the ingredient total (`docs/domain-model.md`); FR-31's wording uses it too (a wording fix in place, `docs/requirements/requirements.md`)
 - [x] T017 [P] [US4] #25: the "variant" definition (R2-1, R2-2) in `docs/GLOSSARY.md`; BR-11's sources (R2-3)
 - [x] T018 [P] [US4] #32 R3-2 and #35 R3-1: the domain model diagram's label and cardinality
 - [x] T019 [US4] #39 R3-5: CR-006 (FR-25 → FR-37) with the product owner's acceptance quoted verbatim
@@ -79,6 +79,8 @@ unit or end-to-end tests.
 - [x] T021 Move T-06 to in progress with the roadmap's follow-ups (US-04, US-08 notes; T-04 gets the sheet's raw material column) through af-roadmap
 - [ ] T022 Run every check of quickstart and AGENTS.md "Checks"; then af-code-review
 - [ ] T023 Comment on #7, #25, #32, #35, #39 what this pull request fixed (after the merge)
+- [ ] T026 After the merge: set T-06 and E3 done through af-roadmap and record that the proof of concept stops after P3 (E4 stays deferred) (spec FR-010)
+- [x] T027 Record the checks of every user story in quickstart steps 7–9 and their results
 
 ## Dependencies
 

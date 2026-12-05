@@ -86,13 +86,13 @@ erDiagram
 | user_account | ingredient_limit | changed_by_user_account_id | last changed | was last changed by | 0..1 : 0..n | restrict |
 | user_account | limit_change | changed_by_user_account_id | makes | is made by | 0..1 : 0..n | restrict |
 
-`formula → reserved_formula_number` is 0..1 per formula: the unique key on
+A formula version that is not discarded has 1..n phases (FR-06, FR-07; the prototype's composition has at least one); a discarded variant has none (BR-26), so `formula_version → phase` is `1 : 0..n`. `formula → reserved_formula_number` is 0..1 per formula: the unique key on
 `reserved_formula_number.formula_id` holds it. A formula has 1..n versions, a raw material 1..n
 composition rows and a version 1..n editors: the application creates them together (FR-06,
 FR-30, BR-09).
 
 ## user_account
-**User Account** – The record formula-maker keeps of a user of the company user directory: the directory's identifier and the name, so that records name who acted after the person leaves.
+**User Account** – The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.
 Concept: user · System of record: company user directory (ADR-0001; formula-maker keeps the name)
 
 | Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
@@ -137,7 +137,7 @@ Concept: formula version · System of record: formula-maker
 | formula_id | uuid | no | FK → formula.id, UK(formula_id, version_number, letter) | – | – | The formula the version belongs to. | FR-06; FR-32 |
 | version_number | integer | no | UK(formula_id, version_number, letter) | >= 1, rule: open variants of one number at a time, the number after the latest approved version (BR-10) | – | The version number, 1 for the first version. | FR-32; BR-10; `web/src/domain/formula.ts` |
 | letter | text | no | UK(formula_id, version_number, letter) | pattern ^[A-Z]$, rule: never reused within a version number (BR-10) | – | The variant letter, A for the first variant of a number; shown only while the variant is not approved. | FR-32; BR-10; GLOSSARY variant |
-| status | enum(draft, submitted, approved, superseded, not_selected, discarded) | no | – | rule: at most one approved version per formula (GLOSSARY version in force; BR-11, BR-25, BR-26) | – | Stage of the version in its lifecycle. | FR-12; FR-13; FR-32; FR-35; domain-model formula version lifecycle |
+| status | enum(draft, submitted, approved, superseded, not_selected, discarded) | no | – | rule: submitted only with a total of 100.00 % ±0.01 % (BR-01), at most one approved version per formula (GLOSSARY version in force; BR-11, BR-25, BR-26) | – | Stage of the version in its lifecycle. | FR-12; FR-13; FR-32; FR-35; domain-model formula version lifecycle |
 | product_type | enum(leave-on, rinse-off) | no | – | rule: changed only on a draft (FR-27, BR-11) | – | Whether the product is leave-on or rinse-off; it selects the limits. | FR-06; FR-27; GLOSSARY product type |
 | author_user_account_id | uuid | no | FK → user_account.id | – | – | The technologist responsible for the version; changes when another technologist takes the draft over. | FR-06; FR-23; GLOSSARY author |
 | approved_by_user_account_id | uuid | yes | FK → user_account.id | rule: a reviewer who never edited the version (BR-09) | – | The reviewer who approved the version; empty until it is approved. | FR-13; BR-09 |
@@ -179,7 +179,7 @@ Concept: formula line · System of record: formula-maker
 | id | uuid | no | PK | – | – | Identifier of the formula line. | – |
 | phase_id | uuid | no | FK → phase.id, UK(phase_id, raw_material_id) | – | – | The phase the line belongs to. | FR-08 |
 | raw_material_id | uuid | no | FK → raw_material.id, UK(phase_id, raw_material_id) | rule: an active raw material when the line is added (FR-04, BR-14), at most once per phase (BR-24) | – | The raw material of the line. | FR-08; BR-24 |
-| share | decimal(6,3) | yes | – | > 0, <= 100, rule: empty exactly when the line is q.s. (BR-02) | – | The line's share of the product, in % w/w with three decimals; empty for the q.s. line, whose share is computed. | FR-08; FR-09; BR-02; BR-03; GLOSSARY share |
+| share | decimal(6,3) | yes | – | > 0, <= 100, rule: empty exactly when the line is q.s. (BR-02) | confidential | The line's share of the product, in % w/w with three decimals; empty for the q.s. line, whose share is computed. | FR-08; FR-09; BR-02; BR-03; GLOSSARY share |
 | qs | boolean | no | – | rule: at most one q.s. line per version, only for water (Aqua) (BR-02) | – | Whether the line is the water line whose share makes the total 100 %. | FR-09; BR-02; GLOSSARY q.s. |
 | position | integer | no | – | >= 1 | – | The place of the line in its phase, in the order its author gives (BR-24). | FR-08; BR-24 |
 
@@ -250,12 +250,12 @@ Concept: limit change · System of record: formula-maker
 | product_type | enum(leave-on, rinse-off) | no | – | – | – | The product type of the changed limit. | FR-39; FR-28 |
 | change_type | enum(saved, verified, removed) | no | – | – | – | What regulatory did: saved a new or changed limit, verified it, or removed it. | FR-39 |
 | previous_form | enum(number, text, not-restricted) | yes | – | rule: empty when there was no limit before | – | The form of the limit before the change. | FR-39 |
-| previous_value | decimal(6,3) | yes | – | > 0, <= 100 | – | The numeric limit before the change, in % w/w. | FR-39; BR-03 |
-| previous_condition | text | yes | – | length 1..200 | – | The text condition before the change. | FR-39 |
+| previous_value | decimal(6,3) | yes | – | > 0, <= 100, rule: present exactly when previous_form is number | – | The numeric limit before the change, in % w/w. | FR-39; BR-03 |
+| previous_condition | text | yes | – | length 1..200, rule: present exactly when previous_form is text | – | The text condition before the change. | FR-39 |
 | new_form | enum(number, text, not-restricted) | yes | – | rule: empty exactly when the limit was removed | – | The form of the limit after the change. | FR-39 |
-| new_value | decimal(6,3) | yes | – | > 0, <= 100 | – | The numeric limit after the change, in % w/w. | FR-39; BR-03 |
-| new_condition | text | yes | – | length 1..200 | – | The text condition after the change. | FR-39 |
-| source | text | yes | – | length 1..200 | – | The source of the limit after the change, or of the limit removed. | FR-39; FR-28 |
+| new_value | decimal(6,3) | yes | – | > 0, <= 100, rule: present exactly when new_form is number | – | The numeric limit after the change, in % w/w. | FR-39; BR-03 |
+| new_condition | text | yes | – | length 1..200, rule: present exactly when new_form is text | – | The text condition after the change. | FR-39 |
+| source | text | no | – | length 1..200 | – | The source of the limit after the change, or of the limit removed. | FR-39; FR-28 |
 | verified_on | date | yes | – | – | – | The verification day of the limit after the change; empty when nobody has verified it. | FR-39; FR-28 |
 | changed_by_user_account_id | uuid | yes | FK → user_account.id | – | – | The regulatory user who made the change; empty for the initial load. | FR-39; FR-03; BR-18 |
 | changed_at | timestamp | no | – | – | – | When the change was made; the limit after it applies from this moment. | – |
@@ -285,7 +285,7 @@ Concept: deviation · System of record: formula-maker
 | formula_version_id | uuid | no | FK → formula_version.id | rule: deleted with the composition when its variant is discarded (BR-26) | – | The version the deviation is requested for. | FR-15; BR-07 |
 | ingredient_id | uuid | no | FK → ingredient.id | rule: one request waiting per version and ingredient; only over an internal limit, never a legal one (BR-06, BR-07) | – | The ingredient over its internal limit. | FR-15; BR-06; BR-07 |
 | status | enum(requested, accepted, rejected, lapsed, expired) | no | – | rule: lapses when the ingredient total rises above ingredient_total (BR-07); expires when its variant is not selected (BR-25) | – | Stage of the deviation in its lifecycle. | FR-15; BR-07; BR-25; domain-model deviation lifecycle |
-| ingredient_total | decimal(6,3) | no | – | >= 0 | – | The ingredient total of the version when requested, then when accepted, in % w/w. | FR-15; BR-07; GLOSSARY ingredient total |
+| ingredient_total | decimal(6,3) | no | – | >= 0 | confidential | The ingredient total of the version when requested, then when accepted, in % w/w. | FR-15; BR-07; GLOSSARY ingredient total |
 | justification | text | no | – | length 1..500 | – | Why the author asks for the deviation. | FR-15; `web/src/domain/approval.ts` |
 | requested_by_user_account_id | uuid | no | FK → user_account.id | – | – | The author who requested the deviation. | FR-15 |
 | requested_at | timestamp | no | – | – | – | When the deviation was requested. | – |
@@ -306,20 +306,20 @@ Concept: warning acknowledgement · System of record: formula-maker
 | given_at | timestamp | no | – | – | – | When the warning was acknowledged. | – |
 
 ## version_event
-**Version Event** – One recorded step in the life of a formula version, such as its creation, submission, return, approval, a deviation decision, a take-over or a discard, with who and when.
+**Version Event** – One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, not being selected, a take-over or a discard – with who did it and when.
 Concept: version event · System of record: formula-maker
 
 | Column | Type | Null | Key | Constraint | Class | Meaning | Origin |
 |---|---|---|---|---|---|---|---|
 | id | uuid | no | PK | – | – | Identifier of the event. | – |
 | formula_version_id | uuid | no | FK → formula_version.id | – | – | The version the event happened to. | NFR-02 |
-| type | enum(created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, not-selected, taken-over, discarded) | no | – | – | – | What happened. | NFR-02; FR-12; FR-13; FR-15; FR-22; FR-23; FR-32; FR-35; `web/src/domain/approval.ts` |
-| performed_by_user_account_id | uuid | no | FK → user_account.id | – | – | The user who did it; for not-selected and deviation-expired, the reviewer whose approval caused it. | NFR-02 |
+| type | enum(created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, superseded, not-selected, taken-over, discarded) | no | – | – | – | What happened. | NFR-02; FR-12; FR-13; FR-15; FR-22; FR-23; FR-32; FR-35; `web/src/domain/approval.ts` |
+| performed_by_user_account_id | uuid | no | FK → user_account.id | – | – | The user who did it; for superseded, not-selected and deviation-expired, the reviewer whose approval caused it. | NFR-02 |
 | occurred_at | timestamp | no | – | – | – | When it happened. | – |
 | comment | text | yes | – | length 1..500 | – | The return comment, the rejection comment or the deviation's justification. | FR-13; FR-15; `web/src/domain/approval.ts` |
 | ingredient_id | uuid | yes | FK → ingredient.id | – | – | The ingredient of a deviation event. | FR-15 |
-| ingredient_total | decimal(6,3) | yes | – | >= 0 | – | The ingredient total a deviation was requested or accepted for, in % w/w. | FR-15; BR-07 |
-| related_formula_version_id | uuid | yes | FK → formula_version.id | – | – | The version a variant was started or copied from (created, copied) or the variant approved instead (not-selected). | FR-22; FR-32; BR-25; BR-26 |
+| ingredient_total | decimal(6,3) | yes | – | >= 0 | confidential | The ingredient total a deviation was requested or accepted for, in % w/w. | FR-15; BR-07 |
+| related_formula_version_id | uuid | yes | FK → formula_version.id | – | – | The version a variant was started or copied from (created, copied), the variant approved instead (not-selected) or the version that superseded it (superseded). | FR-22; FR-32; BR-25; BR-26 |
 | previous_author_user_account_id | uuid | yes | FK → user_account.id | – | – | The author before a take-over, who stays among the editors. | FR-23; BR-26 |
 
 ## Computed values
