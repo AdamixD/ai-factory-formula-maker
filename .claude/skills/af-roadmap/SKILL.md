@@ -1,15 +1,15 @@
 ---
 name: af-roadmap
-description: "Write or refresh the product's development plan docs/roadmap.md (stage, gate, the current epic and its user stories and tasks, their states) and open typed issues for the epic and its ready items. Use after product grilling, after a story merges, at a stage gate, after a change request, or when asked what to build next."
+description: "Write or refresh the development plan docs/roadmap.md of a product or of core (stage, gate, the current epic and its user stories and tasks, their states) and open typed issues for the epic and its ready items. Use after product grilling, after a story merges, at a stage gate, after a change request, or when asked what to build next."
 metadata:
   author: ai-factory-core
-  scope: "kind:product"
 ---
 
 # af-roadmap
 
-`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-26,
-core ADR-0025). The router reads the stage from it; agents read the order of work from
+`docs/roadmap.md` is the product's plan and the record of its **stage** (core FR-31,
+core ADR-0025); core keeps one too, with its own stages (see "In core" below,
+core ADR-0044). The router reads the stage from it; agents read the order of work from
 it; GitHub issues exist only for the current epic and its nearest `ready` items,
 typed and linked as sub-issues (core ADR-0040, core ADR-0043). This skill is its
 only writer. The format is in
@@ -22,9 +22,28 @@ conditions and open questions (Next), the rest as epics per area (Later); finish
 epics with their items in Done. Detail arrives just in time: a user story's specification comes from
 feature grilling when it starts, not from the roadmap.
 
+## In core
+
+`.factory/factory.yaml` with `kind: core` changes these points; everything else
+applies as written.
+- **Stages** are core's milestones `KM2, KM3, KM3b, KM4, KM5` (the table in the
+  reference). A stage moves when its evidence exists: the annotated release tag on
+  `main` (`git tag -l 'v*'`, `git cat-file -t <tag>` prints `tag`; core ADR-0021), or
+  for KM4 → KM5 the maintainer's record that the pilot ended. There are no sources,
+  prototype or data model, so step 1 reads no `docs/sources/` and step 2 checks only
+  the tag and the open deferred review findings.
+- **One epic per stage**: Now holds the current stage's epic and its items; the next
+  stage's epic and its items stand in Next, later stages' epics in Later.
+- **Notes** may carry a trace `vault: F<n>.<m>` to the maintainer's design vault;
+  core never reads the vault, and the trace is never a state nor an item's
+  context (step 3).
+- Deferred review findings block a core stage move as a product's (gate
+  `deferred-findings`, step 2; core ADR-0054, core ADR-0059).
+
 ## Steps
 
-1. **Ground.** Read `.factory/factory.yaml` (`ui` decides the stage list), the
+1. **Ground.** Read `.factory/factory.yaml` (`kind: core`, or in a product `ui`,
+   decides the stage list), the
    register `docs/requirements/requirements.md` (every FR row and its status),
    `docs/sources/README.md`, `docs/requirements/changes.md`, `docs/GLOSSARY.md`
    and `docs/domain-model.md` if they exist, the existing `docs/roadmap.md`, and
@@ -32,20 +51,50 @@ feature grilling when it starts, not from the roadmap.
    Done when you can name the current stage and every FR that is not
    `deprecated`.
 2. **Check the gate.** The plan is first written at the first gate after product
-   grilling (P0b → P1 with `ui: web`, P0b → P3 with `ui: none`): the register
+   grilling (P0b → P1 with a UI, P0b → P3 without; the stacks' `provides:` in
+   `.factory/capabilities.json`, core ADR-0047): the register
    holds accepted Must requirements. With no accepted FR rows, stop and name the
    step that is missing (`af-grilling` at product level, then `af-requirements`).
    When moving the stage, confirm the gate's "Done when" holds (for P2 → P3 an
    acceptance record from `af-prototype`; for P3 → P4 the logical model
    `docs/data-model.md` with `python3 scripts/data_model_ddl.py --check` passing and a
-   valid `contracts/openapi.yaml`, both from `af-derive-model`). Done when the stage you will
-   write is justified by evidence in the repository.
+   valid `contracts/openapi.yaml`, both from `af-derive-model`). Every stage move also
+   needs no open deferred review findings (gate `deferred-findings` of
+   `python3 scripts/factory_status.py --json`; without GitHub, list them with
+   `gh issue list --search "Deferred review findings of in:title" --state open` or stop;
+   core ADR-0054, in core too: core ADR-0059). While one is open, do not move the stage: name each issue and
+   resolve every finding in it, on the maintainer's yes, as one of:
+   - fixed: name the commit;
+   - closed with a reason (obsolete and knowingly dropped included);
+   - moved to a named roadmap item or issue of the next stage – never to another
+     deferred-findings issue; a finding that violates an FR or NFR goes through
+     `af-triage` to its own Bug.
+   Tell the maintainer all three, including that a move to another deferred-findings
+   issue does not count: a finding already marked "moved to" one is still unresolved.
+   Duplicates across issues may be consolidated into one. Write the resolution next to
+   each finding in its issue and close the issue when every finding has one.
+   Done when the stage you will write is justified by evidence in the repository.
 3. **Write or refresh** `docs/roadmap.md` in the format of the reference:
    - **States from evidence**: an item whose pull request merged into `develop`
      (`gh pr list --state merged`, `git log origin/develop`) is `done`; one with an
      open branch or pull request is `in-progress`; a `planned` item whose `after:`
-     items are all `done` and that has no open question becomes `ready`. The
-     current epic's state follows its items (the reference's table).
+     items are all `done`, that has no open question and whose context is in the
+     repository becomes `ready`. The current epic's state follows its items (the
+     reference's table).
+   - **Context in the repository** (core ADR-0044): a contributor who sees only
+     the repository must be able to start a `ready` item. With an issue, its body
+     (`gh issue view <n> --json body`) carries the sections of the reference's
+     issue layout, each with content; without one, its row cites the context: an
+     FR row (and its sources), an ADR, a spec or a file in `docs/`. A reference
+     outside the repository – a `vault:` trace, a URL, a conversation – is never
+     context. When it is missing, keep the item `planned`, name what is missing
+     (what, why, scope, decisions, open questions) and propose in step 4 an issue
+     that carries it. An item already `ready` whose issue lacks sections stays
+     `ready`: name the missing sections and propose in step 4 to add them, or, when
+     the repository holds nothing to write them from, to set the item back to
+     `planned` with the missing context in Notes. Without `gh`, promote only items
+     whose row cites context and say which issues were not read. CI `Roadmap`
+     fails on a `ready` row without an issue that cites no context.
    - **Epics**: Now starts with the current epic's row. When it is `done` and the
      gate passes, move its row and its items unchanged to Done, and move the next
      epic from Next into Now with its items: user stories for new behaviour,
@@ -61,9 +110,13 @@ feature grilling when it starts, not from the roadmap.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
-   and the nearest `ready` items without one, at most three. For each, the title
-   `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`) and a body
-   with the FR, `after:` and a link to `docs/roadmap.md`. Ask the maintainer once;
+   and the nearest items without one that are `ready` or held back in step 3 for
+   missing context (the maintainer's yes names them, core FR-31), at most three; and the sections to add to `ready` items'
+   issues that lack them (`gh issue edit <n> --body-file …`). For each new issue,
+   the title `<ID> <item>`, the type (Epic, User Story for `US-`, Task for `T-`)
+   and a body in the reference's issue layout, written from the repository and the
+   maintainer's answers; what neither holds goes under Open questions, and an item
+   with open questions stays `planned` until they are settled. Ask the maintainer once;
    on a yes, create the epic's issue first, then each item's:
    ```bash
    gh issue create --type Epic --title "E2 P2 acceptance of prototype v1" --body …

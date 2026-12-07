@@ -1,33 +1,44 @@
 #!/usr/bin/env python3
-"""Review record check (FR-25, ADR-0030, ADR-0041; spec 057 FR-014, spec 091).
+"""Review record check (FR-30, ADR-0030, ADR-0041, ADR-0056, ADR-0058; spec 057 FR-014, spec 091, spec 170, spec 188).
 
-Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-08)
+Full path – a pull request into develop that adds a spec directory specs/<name>/ (NFR-10)
 must carry specs/<name>/review.md, written by `af-code-review`, in which:
 
 - rounds `## Round <n> – <YYYY-MM-DD> – `<sha>`` are numbered 1..n in order, on distinct SHAs;
 - every round has `Axes:`, `Reviewers: <subagent|sequential>, <model>` and a `Verdict:` that
   matches its findings (any P0/P1 row: blocked; only P2/P3: pass with remarks; none: pass);
-  a round after the third has `Escalated: <the maintainer's words>`;
+- a round after the third is narrow (ADR-0056): it has `Scope: narrow`, holds no P2 other than
+  `deferred: #<issue>` and no P3 other than that or `open`; round 4 and every round after the
+  fifth have `Escalated: <the maintainer's words>` (one escalation covers rounds 4 and 5);
 - every finding row has a severity P0..P3 and a status `open`, `fixed in <sha>`,
-  `overridden: <reason>`, `carried: R<n>-<m>` or `deferred: #<issue>` (P2/P3 only);
+  `overridden: <reason>`, `carried: R<n>-<m>`, `deferred: #<issue>` (P2/P3 only) or
+  `bug: #<issue>: <the maintainer's words>` (P1 only, ADR-0056);
 - a round before the last has no open P0/P1; each `carried:` names a row of the next round
   of the same or higher severity; each `fixed in <sha>` names a commit on the branch, after
   that round's SHA, that changes more than review.md;
 - the last round has no `fixed in` or `carried:`, no open P0, P1 or P2, and is `blocked`
-  only when each of its P0/P1 findings is `overridden`;
+  only when each of its P0 findings is `overridden` and each P1 `overridden` or `bug:`;
 - the last round's SHA is on the branch, followed only by merge commits, commits of the base
   and commits that change nothing but review.md;
 - the rounds' `Axes:` together hold spec, standards and every axis the changed paths require
   by the file classes of .factory/file-classes.json (contract, data, ui); the last round
-  holds those its own delta requires.
+  holds those its own delta requires;
+- every `GR-<DOM>-NNN` in a round's `Cites` column is a `### GR-…` heading of policies/*/POLICY.md
+  at the head, or of .factory/policies.md when policies/ is absent (ADR-0058).
 
 Lean path – a pull request that adds no spec directory: the description, passed in the
 environment variable PR_BODY, has a line `Review: round <n> at <sha>, verdict <verdict>`
 whose SHA is on the branch and followed only by merge commits and commits of the base;
-`blocked` needs an `overridden: <reason>` and a round after the third an `Escalated:` line.
+`blocked` needs every P0 `overridden: <reason>` and every P1 overridden or `bug:`; a round after
+the third needs `Scope: narrow`, and round 4 and every round after the fifth an `Escalated:` line;
+a findings table in the description, whatever the verdict, cites only known `GR-` IDs (ADR-0058).
 
-Pull requests into another branch (main) are skipped, as in the spec artefacts check, and a
-sync/ head is checked like any other (core ADR-0042).
+Pull requests into another branch (main) are skipped, as in the spec artefacts check. A sync
+pull request from core is skipped when scripts/ci/sync_exemption.py finds it exempt (ADR-0064;
+the required job `Core sync` checks its content; product CI puts the merge base's helper next
+to this script, and without one nothing is exempt); any other sync/ head is checked like any
+other (core ADR-0042). The skip and the new spec directories are the rules of
+scripts/ci/process_rules.py (core ADR-0065).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]
 Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library only.
@@ -36,14 +47,19 @@ Exit code 0 = ok, 1 = problems found, 2 = usage or git error. Standard library o
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
-CHECKED_TARGET = "develop"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import process_rules  # noqa: E402
+
+CHECKED_TARGET = process_rules.INTEGRATION
 PREFIX = "Review record:"
 RECORD = "review.md"
 BODY_VARIABLE = "PR_BODY"
@@ -58,12 +74,19 @@ FIXED = re.compile(r"^fixed in `?([0-9a-f]{7,40})`?$")
 OVERRIDDEN = re.compile(r"^overridden:(.*)$")
 CARRIED = re.compile(r"^carried: (R\d+-\d+)$")
 DEFERRED = re.compile(r"^deferred: #([1-9]\d*)$")
+BUG = re.compile(r"^bug:(.*)$")
+BUG_FORM = re.compile(r"^bug: #([1-9]\d*)(?::\s*(.*))?$")  # the issue, then the maintainer's words (ADR-0056)
 REVIEWERS = re.compile(r"^Reviewers: (subagent|sequential), (\S.*)$")
 LEAN_REVIEW = re.compile(r"^Review: round ([1-9]\d*) at `?([0-9a-f]{7,40})`?, verdict (pass with remarks|pass|blocked)\s*$", re.M)
 SEPARATOR = re.compile(r"^:?-{3,}:?$")
 BLOCKING = ("P0", "P1")
-MAX_ROUNDS = 3
+NARROW_AFTER = 3  # rounds after the third are narrow (ADR-0056)
+ESCALATION_COVERS = 5  # the escalation of round 4 also covers round 5 (ADR-0056)
 CELL_BORDER = re.compile(r"(?<!\\)\|")  # a pipe not escaped as \| (GFM)
+RULE_ID = re.compile(r"\bGR-[A-Z]{2,5}-\d{3}\b")  # the grammar of generator/factory/policies.py (ADR-0058)
+RULE_HEADING = re.compile(r"^### (GR-[A-Z]{2,5}-\d{3})\s*$", re.M)
+POLICIES = "policies"
+POLICY_INDEX = ".factory/policies.md"  # a product's index, written by factory sync
 
 
 def git(*args: str) -> str:
@@ -79,10 +102,7 @@ def changed_paths(start: str, end: str) -> list[str]:
 
 
 def new_spec_dirs(merge_base: str, head: str) -> list[str]:
-    changed = changed_paths(merge_base, head)
-    existing = set(git("ls-tree", "-d", "--name-only", merge_base, "specs/").splitlines())
-    found = {"/".join(path.split("/")[:2]) for path in changed if path.startswith("specs/") and path.count("/") >= 2}
-    return sorted(found - existing)
+    return sorted(process_rules.new_spec_dirs(changed_paths(merge_base, head), process_rules.existing_spec_dirs(merge_base)))
 
 
 # --- record parsing ----------------------------------------------------------
@@ -100,7 +120,7 @@ class Round:
     number: int
     sha: str
     body: list[str]
-    lines: dict[str, str] = field(default_factory=dict)  # Axes, Reviewers, Verdict, Escalated
+    lines: dict[str, str] = field(default_factory=dict)  # Axes, Reviewers, Verdict, Escalated, Scope
 
 
 def rounds(text: str) -> list[Round]:
@@ -113,11 +133,43 @@ def rounds(text: str) -> list[Round]:
         body = lines[start + 1 : end]
         named = {}
         for line in body:
-            for name in ("Axes", "Reviewers", "Verdict", "Escalated"):
+            for name in ("Axes", "Reviewers", "Verdict", "Escalated", "Scope"):
                 if line.startswith(f"{name}:") and name not in named:
                     named[name] = line
         found.append(Round(int(match.group(1)), match.group(3), body, named))
     return found
+
+
+def escalation_needed(number: int) -> bool:
+    """Round 4 and every round after the fifth start with `Escalated:` (ADR-0041, ADR-0056)."""
+    return number == NARROW_AFTER + 1 or number > ESCALATION_COVERS
+
+
+def escalation_problem(where: str, number: int) -> str:
+    if number == NARROW_AFTER + 1:
+        return f"{where}: round {number} needs 'Escalated: <the maintainer's words>' (ADR-0041, ADR-0056)"
+    return (f"{where}: round {number} needs its own 'Escalated: <the maintainer's words>'; one escalation covers "
+            "only rounds 4 and 5 (ADR-0056)")
+
+
+def bug_problem(where: str, name: str, severity: str, status: str) -> str | None:
+    """Why a `bug:` status is malformed or misplaced, or None (ADR-0056)."""
+    form = BUG_FORM.match(status)
+    if form is None:
+        return f"{where}: {name}: 'bug:' names no issue; write 'bug: #<issue>: <the maintainer's words>'"
+    if not (form.group(2) or "").strip():
+        return f"{where}: {name}: 'bug: #{form.group(1)}' has no words after the issue number"
+    if severity != "P1":
+        return f"{where}: {name}: a bug: status is only for a P1 finding (ADR-0056)"
+    return None
+
+
+def resolved(finding: "Finding") -> bool:
+    """A P0/P1 that lets a blocked last round pass: overridden with a reason, or a P1 moved to a Bug."""
+    override = OVERRIDDEN.match(finding.status)
+    if override:
+        return bool(override.group(1).strip())
+    return BUG.match(finding.status) is not None and bug_problem("", finding.ident, finding.severity, finding.status) is None
 
 
 def last_round(text: str) -> tuple[str | None, int | None, list[str]]:
@@ -156,6 +208,43 @@ def open_blocking(body: list[str]) -> list[str]:
             if len(cells) == len(header) and cells[stat] == "open" and cells[sev] in BLOCKING]
 
 
+def cited_rules(body: list[str]) -> list[tuple[str, str]]:
+    """(finding ID or whole row, GR ID) per `GR-` ID of the Cites column; none without that column."""
+    table = findings_table(body)
+    if table is None or "cites" not in table[0]:
+        return []
+    header, data = table
+    cites, ident = header.index("cites"), header.index("id") if "id" in header else None
+    return [(cells[ident] if ident is not None else " | ".join(cells), rule) for cells in data
+            if len(cells) == len(header) for rule in RULE_ID.findall(cells[cites])]
+
+
+@functools.cache
+def known_rules(head: str) -> tuple[str, set[str]] | None:
+    """(source, IDs) of the rules at the head: policies/*/POLICY.md, else the product index; None without both."""
+    if git("ls-tree", "--name-only", head, POLICIES).strip() == POLICIES:
+        paths = [p for p in git("ls-tree", "-r", "--name-only", head, f"{POLICIES}/").splitlines()
+                 if re.fullmatch(rf"{POLICIES}/[^/]+/POLICY\.md", p)]
+        return f"{POLICIES}/", {rule for p in paths for rule in RULE_HEADING.findall(git("show", f"{head}:{p}"))}
+    if succeeds("cat-file", "-e", f"{head}:{POLICY_INDEX}"):
+        return POLICY_INDEX, set(RULE_HEADING.findall(git("show", f"{head}:{POLICY_INDEX}")))
+    return None
+
+
+def cite_problems(where: str, body: list[str], head: str) -> list[str]:
+    """Each cited `GR-` ID that no rule at the head defines (ADR-0058); the rules are read only when cited."""
+    cited = cited_rules(body)
+    if not cited:
+        return []
+    known = known_rules(head)
+    if known is None:
+        return [f"{where}: {name}: Cites {rule}, but the head has no policies (policies/ or {POLICY_INDEX}); "
+                "run factory sync (ADR-0058)" for name, rule in cited]
+    source, rules = known
+    return [f"{where}: {name}: Cites {rule}, which no rule of {source} defines (ADR-0058)"
+            for name, rule in cited if rule not in rules]
+
+
 def parse_findings(where: str, body: list[str]) -> tuple[list[Finding], list[str]]:
     """The findings of a round and the problems of its table (shape, severity, status format)."""
     table = findings_table(body)
@@ -182,9 +271,13 @@ def parse_findings(where: str, body: list[str]) -> tuple[list[Finding], list[str
         override = OVERRIDDEN.match(status)
         if override and not override.group(1).strip():
             problems.append(f"{where}: {name}: override without a reason")
+        elif BUG.match(status):
+            problem = bug_problem(where, name, severity, status)
+            if problem:
+                problems.append(problem)
         elif not (status == "open" or override or FIXED.match(status) or CARRIED.match(status) or DEFERRED.match(status)):
             problems.append(f"{where}: {name}: status {status!r} is not open, 'fixed in <sha>', 'overridden: <reason>', "
-                            "'carried: R<n>-<m>' or 'deferred: #<issue>'")
+                            "'carried: R<n>-<m>', 'deferred: #<issue>' or 'bug: #<issue>: <words>'")
         elif DEFERRED.match(status) and severity in BLOCKING:
             problems.append(f"{where}: {name}: a {severity} finding cannot be deferred (only P2 and P3, ADR-0041)")
         findings.append(Finding(name, severity, status))
@@ -282,7 +375,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
         where = f"{path} round {r.number}"
         findings, table_problems = parse_findings(where, r.body)
         parsed.append(findings)
-        problems += table_problems
+        problems += table_problems + cite_problems(where, r.body, head)
         if "Axes" not in r.lines:
             problems.append(f"{where}: no 'Axes:' line")
         else:
@@ -299,8 +392,18 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
             problems.append(f"{where}: 'Verdict:' is {verdict!r}, not one of {', '.join(VERDICTS)}")
         elif not table_problems and verdict != expected_verdict(findings):
             problems.append(f"{where}: 'Verdict: {verdict}' does not match its findings ({expected_verdict(findings)})")
-        if r.number > MAX_ROUNDS and not r.lines.get("Escalated", "").removeprefix("Escalated:").strip():
-            problems.append(f"{where}: a round after the third needs 'Escalated: <the maintainer's words>' (ADR-0041)")
+        if escalation_needed(r.number) and not r.lines.get("Escalated", "").removeprefix("Escalated:").strip():
+            problems.append(escalation_problem(where, r.number))
+        if r.number > NARROW_AFTER:
+            if r.lines.get("Scope", "").removeprefix("Scope:").strip() != "narrow":
+                problems.append(f"{where}: a round after the third needs 'Scope: narrow' (ADR-0056)")
+            for f in findings:
+                if f.severity == "P2" and not DEFERRED.match(f.status):
+                    problems.append(f"{where}: {f.ident}: a P2 finding after round 3 must be 'deferred: #<issue>', "
+                                    "not fixed in this pull request (ADR-0056)")
+                elif f.severity == "P3" and not (DEFERRED.match(f.status) or f.status == "open"):
+                    problems.append(f"{where}: {f.ident}: a P3 finding after round 3 must be 'deferred: #<issue>' or open, "
+                                    "not fixed in this pull request (ADR-0056)")
     last = len(found) - 1
     for k, (r, findings) in enumerate(zip(found, parsed)):
         where = f"{path} round {r.number}"
@@ -323,13 +426,14 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
             else:
                 if fixed or carried:
                     problems.append(f"{where}: {f.ident}: '{f.status}' in the last round; a fix after the last round needs a new round")
-                elif f.status == "open" and f.severity in ("P0", "P1", "P2"):
+                elif f.status == "open" and f.severity in ("P0", "P1", "P2") and not (f.severity == "P2" and r.number > NARROW_AFTER):
                     hint = ("fix it and review again, or record the maintainer's override" if f.severity in BLOCKING
                             else "fix it, defer it to an issue (deferred: #<issue>) or record an override")
                     problems.append(f"{where}: {f.ident}: open {f.severity} finding ({hint})")
     if found and found[-1].lines.get("Verdict", "").removeprefix("Verdict:").strip() == "blocked":
-        if not all(OVERRIDDEN.match(f.status) for f in parsed[-1] if f.severity in BLOCKING):
-            problems.append(f"{path} round {found[-1].number}: the last round is blocked; every P0 and P1 in it must be overridden")
+        if not all(resolved(f) for f in parsed[-1] if f.severity in BLOCKING):
+            problems.append(f"{path} round {found[-1].number}: the last round is blocked; every P0 in it must be overridden "
+                            "and every P1 overridden or moved to a Bug ('bug: #<issue>: <words>', ADR-0056)")
     classes = file_classes(head)
     whole = required_axes(changed_paths(merge_base, head), classes)
     ran = set().union(*(axes_of(r.lines.get("Axes")) for r in found)) if found else set()
@@ -347,7 +451,7 @@ def round_problems(path: str, found: list[Round], base: str, head: str, merge_ba
 def check_dir(directory: str, base: str, head: str, merge_base: str | None = None) -> list[str]:
     path = f"{directory}/{RECORD}"
     if not succeeds("cat-file", "-e", f"{head}:{path}"):
-        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-25)"]
+        return [f"{path}: missing; run af-code-review on the branch and commit the round (FR-30)"]
     found = rounds(git("show", f"{head}:{path}"))
     if not found:
         return [f"{path}: no round '## Round <n> – <YYYY-MM-DD> – `<sha>`'"]
@@ -379,16 +483,21 @@ def check_lean(body: str | None, base: str, head: str) -> list[str]:
         return [f"{where}: reviewed commit {sha} is not on the branch"]
     problems = [f"{where}: commit {commit[:7]} after the reviewed {sha} changes {', '.join(others[:5])}; review the new HEAD"
                 for commit, others in commits_after(sha, head, base, "")]
+    problems += cite_problems(where, body.splitlines(), head)
     if verdict == "blocked":
         findings, table_problems = parse_findings(where, body.splitlines())
         problems += table_problems
         blocking = [f for f in findings if f.severity in BLOCKING]
         if not blocking:
             problems.append(f"{where}: verdict blocked needs the findings table with every P0 and P1 'overridden: <reason>'")
-        problems += [f"{where}: {f.ident}: {f.severity} is not overridden; a blocked lean review passes only with every P0 and P1 overridden"
-                     for f in blocking if not ((m := OVERRIDDEN.match(f.status)) and m.group(1).strip())]
-    if int(number) > MAX_ROUNDS and not re.search(r"^Escalated:\s*\S", body, re.M):
-        problems.append(f"{where}: round {number} after the third needs 'Escalated: <the maintainer's words>'")
+        problems += [f"{where}: {f.ident}: {f.severity} is not overridden; a blocked lean review passes only with every P0 "
+                     "overridden and every P1 overridden or moved to a Bug"
+                     for f in blocking if not resolved(f) and not BUG.match(f.status)]
+    number = int(number)
+    if escalation_needed(number) and not re.search(r"^Escalated:\s*\S", body, re.M):
+        problems.append(escalation_problem(where, number))
+    if number > NARROW_AFTER and not re.search(r"^Scope: narrow\s*$", body, re.M):
+        problems.append(f"{where}: round {number} after the third needs 'Scope: narrow' (ADR-0056)")
     return problems
 
 
@@ -400,10 +509,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-branch", default="", help="pull request branch")
     args = parser.parse_args(argv)
 
-    if args.target_branch != CHECKED_TARGET:
-        print(f"{PREFIX} skipped (target {args.target_branch})")
-        return 0
     try:
+        reason = process_rules.skip_reason(args.base, args.head, args.target_branch, args.head_branch)
+        if reason:
+            print(f"{PREFIX} skipped ({reason})")
+            return 0
         merge_base = git("merge-base", args.base, args.head).strip()
         directories = new_spec_dirs(merge_base, args.head)
         if directories:

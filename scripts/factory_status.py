@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/factory_status.py [--json] [--offline] [--root DIR]
 
-Reads the profile (.factory/factory.yaml), the product stage and items
+Reads the profile (.factory/factory.yaml), the stage and items of a product or of core
 (docs/roadmap.md), the source register and incoming/ drop folder, the
 requirements register, the current branch and the spec directory it adds
 (the new specs/<name>/ that CI Spec artefacts sees, plus new ones in the working
@@ -17,8 +17,9 @@ Never writes. Deterministic: the same repository and the same GitHub answers
 give the same output. Exit code 0 when the state was read (closed gates are
 data, not errors), 2 when DIR is not a git repository with a profile.
 Standard library only; products receive this file as a managed copy and import
-check_roadmap.py, check_review_record.py and check_spec_artifacts.py from
-scripts/ci/ next to it (all three managed), so the router and CI share their rules.
+process_rules.py, check_roadmap.py, check_review_record.py and check_spec_artifacts.py
+from scripts/ci/ next to it (all managed), so the router and CI share their rules
+(core ADR-0065).
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Callable
 
 sys.dont_write_bytecode = True  # never leave __pycache__ in a product's scripts/ci
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
@@ -37,31 +39,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
+import process_rules  # noqa: E402
+from process_rules import ALLOWED_TYPES, BRANCH  # noqa: E402,F401  (one table with CI Issue type; BRANCH: the dashboard)
 
 SCHEMA = 1
 PROFILE = Path(".factory/factory.yaml")
 SOURCES = Path("docs/sources/README.md")
 INCOMING = Path("docs/sources/incoming")
 BOOTSTRAP = Path("docs/runbooks/bootstrap.md")  # product template; the maintainer follows it once
-BRANCH = re.compile(r"^(feat|fix|chore|docs|refactor|spike|hotfix|sync)/([1-9]\d*)-([a-z0-9][a-z0-9-]*)$")
-PROTECTED = ("develop", "main")
+PROTECTED = (process_rules.INTEGRATION, process_rules.PRODUCTION)
 ACCEPTED = ("accepted", "implemented", "verified")
 TASK = re.compile(r"^\s*- \[([ xX])\] ")
 FAILED = ("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 PASSED = ("SUCCESS", "NEUTRAL", "SKIPPED")
 GH_TIMEOUT = 20
-# Issue types a branch type may carry (core ADR-0040, core ADR-0043); an issue without a type
-# passes (the owner may lack it). One source for the router's gate and the later CI check.
-ALLOWED_TYPES = {
-    "feat": ("User Story", "Task"),
-    "fix": ("Bug",),
-    "hotfix": ("Bug",),
-    "chore": ("Task",),
-    "docs": ("Task",),
-    "refactor": ("Task",),
-    "spike": ("Task",),
-    "sync": ("Task",),
-}
+# The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
+DEFERRED_PREFIX = "Deferred review findings of"
 
 
 class NotARepository(Exception):
@@ -100,7 +93,7 @@ def read_profile() -> dict:
         "kind": values.get("kind", "product"),
         "product": values.get("product"),
         "stacks": [part.strip() for part in stacks.split(",") if part.strip()],
-        "ui": values.get("ui", "none"),
+        "provides": roadmap_rules.profile_provides(Path(".")),  # read as CI Roadmap reads it: None when unknown (ADR-0047)
     }
 
 
@@ -108,9 +101,6 @@ def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
     """(stage, roadmap facts, roadmap items); parsing and rules are those of check_roadmap.py."""
     stage = {"current": None, "done_when": None, "gate": None, "reason": None}
     roadmap = {"due": [], "epic": None, "errors": [], "present": False, "ready": []}
-    if profile["kind"] == "core":
-        stage["reason"] = "core has no product stages"
-        return stage, roadmap, []
     path = roadmap_rules.ROADMAP
     if not path.is_file():
         stage["reason"] = f"no {path}"
@@ -122,9 +112,9 @@ def read_roadmap(profile: dict) -> tuple[dict, dict, list]:
         match = re.match(r"^- (Current|Gate|Done when):\s*(.*)$", line)
         if match and match.group(2).strip():
             stage[{"Current": "current", "Gate": "gate", "Done when": "done_when"}[match.group(1)]] = match.group(2).strip()
-    stages = roadmap_rules.STAGES.get(profile["ui"], roadmap_rules.STAGES["web"])
+    basis, stages = roadmap_rules.stages_for(profile["kind"], profile["provides"])  # core's stages in core (core ADR-0044)
     if stage["current"] not in stages:
-        stage["reason"] = f"Current {stage['current']!r} is not a stage of ui: {profile['ui']}"
+        stage["reason"] = f"Current {stage['current']!r} is not a stage of {basis}"
         stage["current"] = None
     items, _ = roadmap_rules.parse_items(found)
     epic = roadmap_rules.current_epic(items)
@@ -170,6 +160,8 @@ class BranchContext:
         self.problems: list[str] = []
         self.missing: str | None = None  # why the base cannot be used, when it cannot
         self.fetch: str | None = None  # the command that makes it usable
+        self.develop_pr: tuple[int, str] | None = None  # a hotfix's open pull request into develop
+        self.develop_error: str | None = None  # why GitHub could not say whether it reached develop
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -177,13 +169,15 @@ def read_branch() -> tuple[dict, BranchContext]:
     name = symbolic.stdout.strip() if symbolic.returncode == 0 else None  # None: detached
     head = git("rev-parse", "--short", "HEAD") if git_ok("rev-parse", "--verify", "--quiet", "HEAD") else None
     branch = {"base": None, "changed": None, "head": head, "issue": None, "name": name,
-              "origin": git_ok("remote", "get-url", "origin"), "path": None, "type": None,
+              "origin": git_ok("remote", "get-url", "origin"), "path": None, "target": None, "type": None,
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
     context = BranchContext()
-    match = BRANCH.match(name or "")
-    if match:
-        branch["type"], branch["issue"] = match.group(1), int(match.group(2))
-        branch["base"] = "main" if branch["type"] == "hotfix" else "develop"
+    parsed = process_rules.parse_branch(name)  # sync/<issue>-core-vX.Y.Z is a sync branch too (ADR-0064)
+    if parsed:
+        branch["type"], branch["issue"] = parsed
+        branch["base"] = process_rules.branch_base(branch["type"])
+        if branch["type"] != "spike":  # a hotfix's first pull request goes into develop too (ADR-0065)
+            branch["target"] = process_rules.INTEGRATION
     if branch["type"] and branch["type"] not in ("spike", "sync"):
         # without a base ref or a merge base the changed paths, the path and the review are unknown:
         # say so (gate base-missing, step no-base) instead of guessing
@@ -272,7 +266,8 @@ def read_review(path: Path, base: str) -> dict:
 
 
 def read_github(branch: dict, offline: bool) -> dict:
-    github = {"available": False, "issue": None, "open_bugs": None, "open_issues": None, "open_pull_requests": None,
+    github = {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None,
+              "open_pull_requests": None,
               "pull_request": None, "reason": None}
     if offline:
         github["reason"] = "offline"
@@ -283,10 +278,10 @@ def read_github(branch: dict, offline: bool) -> dict:
 
     try:
         prs = gh("pr", "list", "--state", "open", "--json", "number", "--limit", "200")
-        issues = gh("issue", "list", "--state", "open", "--json", "number,issueType", "--limit", "200")
+        issues = gh("issue", "list", "--state", "open", "--json", "number,issueType,title", "--limit", "200")
         typed = issues.returncode == 0
         if not typed:  # a gh without issue types: count issues, leave open_bugs unknown
-            issues = gh("issue", "list", "--state", "open", "--json", "number", "--limit", "200")
+            issues = gh("issue", "list", "--state", "open", "--json", "number,title", "--limit", "200")
         for result in (prs, issues):
             if result.returncode != 0:
                 github["reason"] = first_line(result.stderr) or f"gh exited with {result.returncode}"
@@ -294,6 +289,7 @@ def read_github(branch: dict, offline: bool) -> dict:
         github["open_pull_requests"] = len(json.loads(prs.stdout or "[]"))
         listed_issues = json.loads(issues.stdout or "[]")
         github["open_issues"] = len(listed_issues)
+        github["open_deferred"] = sum(1 for issue in listed_issues if (issue.get("title") or "").startswith(DEFERRED_PREFIX))
         if typed:
             github["open_bugs"] = sum(1 for issue in listed_issues if type_name(issue) == "Bug")
         if typed and branch["issue"]:
@@ -308,27 +304,45 @@ def read_github(branch: dict, offline: bool) -> dict:
         if branch["name"] and branch["name"] not in PROTECTED:
             # the branch's latest pull request in any state; an empty list means none (no message parsing)
             found = gh("pr", "list", "--head", branch["name"], "--state", "all", "--limit", "1",
-                       "--json", "number,state,statusCheckRollup")
+                       "--json", "number,state,statusCheckRollup,baseRefName")
             if found.returncode != 0:
                 github["reason"] = first_line(found.stderr) or f"gh exited with {found.returncode}"
                 github["open_issues"] = github["open_pull_requests"] = github["open_bugs"] = github["issue"] = None
+                github["open_deferred"] = None
                 return github
             listed = json.loads(found.stdout or "[]")
             if listed:
                 data = listed[0]
-                github["pull_request"] = {"checks": checks(data.get("statusCheckRollup") or []),
+                github["pull_request"] = {"base": data.get("baseRefName"), "checks": checks(data.get("statusCheckRollup") or []),
                                           "number": data["number"], "state": data["state"].lower()}
     except FileNotFoundError:
         github["reason"] = "gh (GitHub CLI) is not installed"
         return github
     except subprocess.TimeoutExpired:
         github["reason"] = f"gh did not answer within {GH_TIMEOUT} s"
+        github["open_deferred"] = None  # a count from a run that failed later is not trusted (core ADR-0054)
         return github
     except (json.JSONDecodeError, KeyError, AttributeError, TypeError) as error:
         github["reason"] = f"unexpected gh output: {error}"
+        github["open_deferred"] = None
         return github
     github["available"] = True
     return github
+
+
+def read_hotfix(branch: dict, context: "BranchContext", offline: bool) -> None:
+    """The hotfix's pull request into develop (ADR-0006, ADR-0065), by the merge train's rule
+    (`process_rules.develop_pull_request`): merged → `branch.target` is main; open → the step names
+    it; a gh problem → the step says so. Nothing offline."""
+    if offline:
+        return
+    try:
+        if process_rules.develop_pull_request(branch["issue"], "merged", timeout=GH_TIMEOUT):
+            branch["target"] = process_rules.PRODUCTION  # the second pull request
+            return
+        context.develop_pr = process_rules.develop_pull_request(branch["issue"], "open", timeout=GH_TIMEOUT)
+    except RuntimeError as error:
+        context.develop_error = str(error)
 
 
 def type_name(issue: dict) -> str | None:
@@ -372,12 +386,17 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if branch["type"] == "docs" and context.outside and not context.new_dirs:
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/ and specs/ without a spec "
                           "directory: take the full path (core ADR-0019, CI Spec artefacts)"))
-    if state["profile"]["kind"] == "product" and branch["type"] == "feat":
+    if branch["type"] == "feat":  # products and core alike (core ADR-0044)
         if not roadmap["present"]:
             gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md: plan the feature with af-roadmap first"))
         elif branch["issue"] not in {item.issue for item in items}:
             gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
     gates += issue_gates(state, items)
+    deferred = state["github"]["open_deferred"]
+    if deferred:  # products and core (core ADR-0054, ADR-0059)
+        gates.append(gate("deferred-findings", "stage", f"{deferred} open deferred-findings issue(s): resolve each "
+                          "finding (fixed, closed with a reason, or moved to a named item of the next stage) before "
+                          "af-roadmap moves the stage (core ADR-0054, ADR-0059)"))
     if feature and feature["artefacts"]["tasks"] and feature["tasks"]["total"] and feature["tasks"]["done"] == feature["tasks"]["total"]:
         review = feature["review"]
         if not review or not review["covers_head"]:
@@ -400,7 +419,7 @@ def issue_gates(state: dict, items: list) -> list[dict]:
     if allowed and issue["type"] not in allowed:
         gates.append(gate("issue-type-mismatch", "pr", f"issue #{issue['number']} has type {issue['type']}; a "
                           f"{branch['type']}/ branch takes {' or '.join(allowed)} (gh issue edit {issue['number']} --type …)"))
-    if state["profile"]["kind"] == "product":
+    if items:  # products and core alike (core ADR-0044)
         epic = roadmap_rules.current_epic(items)
         item = next((i for i in items if i.horizon == "Now" and i.issue == issue["number"] and not roadmap_rules.is_epic(i)), None)
         if epic and epic.issue and item and issue["parent"] != epic.issue:
@@ -434,7 +453,8 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
     if pull and pull["state"] == "merged":
         return "done", [step("af-factory", f"pull request #{pull['number']} is merged; switch to develop for the next item")]
     if branch["path"] == "lean":
-        return "lean", [step("af-pr", "lean path (only docs/ changes, core ADR-0019): the pull request description is the record")]
+        return "lean", [step("af-pr", "lean path (only docs/ and the root CHANGELOG.md change, core ADR-0019, ADR-0060): "
+                                 "the pull request description is the record")]
     if feature is None:
         return "specify", [step("af-grilling", "feature level: settle the open decisions first"),
                            step("speckit-specify", f"name issue #{branch['issue']} and type {branch['type']}")]
@@ -453,24 +473,51 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
         return "review", [step("af-code-review", "every task is done and no review round covers HEAD")]
     if review["blocking"]:
         return "review", [step("af-code-review", f"fix {', '.join(review['blocking'])}, then review the new HEAD")]
+    if branch["type"] == "hotfix" and (not pull or pull["state"] == "closed"):
+        return hotfix_step(branch, review, context)
     if not pull or pull["state"] == "closed":
         return "pr", [step("af-pr", f"review round {review['round']} covers HEAD with no open P0/P1")]
     if pull["checks"] == "success":
-        return "merge", [step("af-merge", f"checks of pull request #{pull['number']} pass")]
+        hotfix = "; merge it with --hotfix (ADR-0065)" if branch["type"] == "hotfix" else ""
+        return "merge", [step("af-merge", f"checks of pull request #{pull['number']} pass{hotfix}")]
     if pull["checks"] == "failure":
         return "ci", [step("af-code-review", f"fix the failing checks of pull request #{pull['number']}, then review the new HEAD")]
     why = "checks are running" if pull["checks"] == "pending" else "no check has reported yet"
     return "ci", [step(f"gh pr checks {pull['number']} --watch", f"{why}; ask again when they finish")]
 
 
+def hotfix_step(branch: dict, review: dict, context: BranchContext) -> tuple[str, list[dict]]:
+    """A reviewed hotfix without an open pull request: develop first through fix/<N>-<slug>, then
+    main through the merge train's --hotfix (ADR-0006, ADR-0065)."""
+    if branch["target"] == process_rules.PRODUCTION:
+        return "hotfix-main", [
+            step("af-pr", f"issue #{branch['issue']} reached develop: open the pull request {branch['name']} -> main "
+                          f"(title fix: #{branch['issue']} …, Refs #{branch['issue']})"),
+            step("af-merge", "then merge it with --hotfix when its checks pass (ADR-0065)")]
+    fix = "fix/" + branch["name"].split("/", 1)[1]
+    if context.develop_pr:
+        number, head = context.develop_pr
+        return "hotfix-develop", [step("af-merge", f"the hotfix's pull request #{number} ({head}) into develop is open: "
+                                                   "merge it through the train first; then the hotfix branch goes into "
+                                                   "main (ADR-0065)")]
+    unknown = (f" (GitHub could not say whether a pull request of issue #{branch['issue']} reached develop: "
+               f"{context.develop_error})") if context.develop_error else ""
+    return "hotfix-develop", [
+        step(f"git switch -c {fix} && git merge origin/{process_rules.INTEGRATION}",
+             f"review round {review['round']} covers HEAD: the hotfix's pull request into develop comes from {fix} "
+             f"(the hotfix plus a merge of develop); the hotfix branch never takes develop (ADR-0065){unknown}"),
+        step("af-pr", f"on {fix}: the pull request into develop (title fix: #{branch['issue']} …, Closes #{branch['issue']})")]
+
+
 def start_work(state: dict) -> list[dict]:
     """Next step on develop or main: by the profile and the product's evidence."""
     profile, sources, roadmap, requirements = state["profile"], state["sources"], state["roadmap"], state["requirements"]
-    if profile["kind"] == "core":
-        return [step("af-grilling", "no feature in progress: pick an open issue and grill it at feature level")] + bugs_step(state)
-    if sources["incoming"]:
+    core = profile["kind"] == "core"  # core has no sources and no product stages (core ADR-0044)
+    if not core and sources["incoming"]:
         return [step("af-intake", "archive the files in docs/sources/incoming/ before new work")]
     if not roadmap["present"]:
+        if core:
+            return [step("af-roadmap", "core has no docs/roadmap.md: write core's plan (core ADR-0044)")]
         if not sources["registered"]:
             return [step("af-intake", "no source material is archived yet (stage P0a)")]
         if not requirements["accepted"]:
@@ -481,15 +528,30 @@ def start_work(state: dict) -> list[dict]:
         return [step("af-roadmap", "fix docs/roadmap.md first")]
     if roadmap["due"]:
         ids = ", ".join(item["id"] for item in roadmap["due"])
-        return [step("af-grilling", f"product level: settle {ids}, due at stage {state['stage']['current']}"),
+        return [step("af-grilling", f"{'epic' if core else 'product'} level: settle {ids}, due at stage {state['stage']['current']}"),
                 step("af-roadmap", "then update the items")]
     if roadmap["ready"]:
         first = roadmap["ready"][0]
         issue = f" (issue #{first['issue']})" if first["issue"] else " (no issue yet: af-roadmap proposes one)"
         if first["id"].startswith("T-") and state["stage"]["current"] == "P2":
-            return [step("af-prototype", f"acceptance of the prototype for {first['id']}{issue}, the first ready item")] + bugs_step(state)
-        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")] + bugs_step(state)
-    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")] + bugs_step(state)
+            return [step("af-prototype", f"acceptance of the prototype for {first['id']}{issue}, the first ready item")] + beside_next(state)
+        return [step("af-grilling", f"feature level for {first['id']}{issue}, the first ready item")] + beside_next(state)
+    return [step("af-roadmap", f"no ready item: refresh the plan or pass the gate ({state['stage']['gate'] or 'see Stage'})")] + beside_next(state)
+
+
+def beside_next(state: dict) -> list[dict]:
+    """What the maintainer weighs against the next work: open bugs, then open deferred findings."""
+    return bugs_step(state) + deferred_step(state)
+
+
+def deferred_step(state: dict) -> list[dict]:
+    """Open deferred review findings (core ADR-0054, ADR-0059): named beside the next work, due at the next stage move."""
+    count = state["github"]["open_deferred"]
+    if not count:
+        return []
+    return [step(f'gh issue list --search "{DEFERRED_PREFIX} in:title" --state open',
+                 f"{count} open deferred-findings issue(s): decide whether one goes before the next item; "
+                 "due at the next stage move (core ADR-0054, ADR-0059)")]
 
 
 def bugs_step(state: dict) -> list[dict]:
@@ -504,16 +566,20 @@ def bugs_step(state: dict) -> list[dict]:
 # --- output ----------------------------------------------------------------
 
 
-def collect(offline: bool) -> dict:
+def collect(offline: bool, github: Callable[[dict, bool], dict] | None = None) -> dict:
+    """The state document. `github` reads the GitHub part (default `read_github`); the dashboard's
+    local mode passes a cached reader so `gh` runs at most once a minute (core ADR-0062)."""
     if not git_ok("rev-parse", "--is-inside-work-tree"):
         raise NotARepository("not a git repository")
     profile = read_profile()
     stage, roadmap, items = read_roadmap(profile)
     branch, context = read_branch()
+    if branch["type"] == "hotfix":
+        read_hotfix(branch, context, offline)
     state = {
         "branch": branch,
         "feature": read_feature(branch, context),
-        "github": read_github(branch, offline),
+        "github": (github or read_github)(branch, offline),
         "profile": profile,
         "requirements": read_requirements(),
         "roadmap": roadmap,

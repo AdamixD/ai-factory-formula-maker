@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "provides": [
+    "ui"
+  ],
+  "stacks": {
+    "react": [
+      "ui"
+    ]
+  }
+}

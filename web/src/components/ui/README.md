@@ -12,13 +12,13 @@ from ai-factory-core, never written in the product.
 
 | Block | Import from | Use for |
 |---|---|---|
-| App shell | `@/components/blocks/app-shell` | Application frame (variant inset): sidebar with navigation groups and counters, workspace switcher and account menu, header with breadcrumbs, actions and the mode switch; AppProviders mounts the theme, locale, motion, tooltips and toasts once. |
+| App shell | `@/components/blocks/app-shell` | Application frame (variant inset): sidebar with navigation groups and counters, workspace switcher and account menu (optional: left out by an application without users), header with breadcrumbs, actions and the mode switch; AppProviders mounts the theme, locale, motion, tooltips and toasts once. |
 | Page layout | `@/components/blocks/page` | PageContainer, PageHeader (the page's h1, description, actions) and PageSection (title and description left, content right) for every screen. |
 | Page states | `@/components/blocks/states` | EmptyState, NoResults, LoadingState, ErrorState with retry, NotFound, RoutePending, RouteError and StateTransition (cross-fade between states and content). |
 | Confirm dialog | `@/components/blocks/confirm-dialog` | ConfirmDialog for irreversible or important actions: a question with the verb and the count, the consequences, a confirm button that repeats the verb, pending state. |
 | Navigation | `@/components/blocks/navigation` | Router adapters: typed Link, useUrlState and routeSearch (page state in the URL), useRouteParams, useCrumbs, useLeaveGuard; features never import the router. |
 | Locale | `@/components/blocks/i18n` | LocaleProvider (en, pl), useMessages (the blocks' texts) and useFormat (numbers, currency, percentages and dates with Intl for the locale). |
-| Data table | `@/components/blocks/data-table` | DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions. |
+| Data table | `@/components/blocks/data-table` | DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions; a short mode for up to 25 rows of one parent record with local sorting and a selection of at most N rows for one navigating action. |
 | Form page | `@/components/blocks/form-page` | FormPage and SettingsPage on react-hook-form with Zod: error summary with links and focus, inline errors, pending submit, API errors on fields, unsaved-changes guard; FormPageLoading (skeleton sections and footer while the data loads); FormSection and the fields FormInput, FormTextarea, FormSelect, FormCheckbox, FormSwitch, FormRadioGroup. |
 
 ## Components
