@@ -28,7 +28,7 @@ Checks:
 
 ## git
 
-Source: `policies/git/POLICY.md` version 0.1.2. Applies: always.
+Source: `policies/git/POLICY.md` version 0.1.3. Applies: always.
 
 ### GR-GIT-001
 
@@ -37,7 +37,7 @@ Source: `policies/git/POLICY.md` version 0.1.2. Applies: always.
 Rationale: the type drives release notes and versioning; the issue number links the change to its spec; a squash merge keeps the pull request title as the subject.
 
 Checks:
-- Title and commits follow Conventional Commits with the issue number (GR-GIT-001) – `.github/workflows/ci.yml:85`
+- Title and commits follow Conventional Commits with the issue number (GR-GIT-001) – `.github/workflows/ci.yml:80`
 
 ### GR-GIT-002
 
@@ -54,7 +54,7 @@ Checks: none – review only.
 Rationale: the type picks the base branch and the number ties the branch to its issue and spec directory.
 
 Checks:
-- The branch is named <type>/<issue>-<slug> (GR-GIT-003) – `.github/workflows/ci.yml:90`
+- The branch is named <type>/<issue>-<slug> (GR-GIT-003) – `.github/workflows/ci.yml:85`
 
 ### GR-GIT-004
 
@@ -63,11 +63,11 @@ Checks:
 Rationale: the pull request is where CI, review and the merge order are enforced.
 
 Checks:
-- Every commit pushed to develop or main came from a merged pull request (GR-GIT-004) – `.github/workflows/ci.yml:128`
+- Every commit pushed to develop or main came from a merged pull request (GR-GIT-004) – `.github/workflows/ci.yml:123`
 
 ### GR-GIT-005
 
-**MUST** – A pull request merges only when its head contains the current tip of its base branch and its checks on that head are green.
+**MUST** – A pull request merges only when its head contains the current tip of its base branch and its checks on that head are green. The release pull request `develop → main` may instead hold the base tip's content: merging the base tip into the head gives the head's tree (core ADR-0066).
 
 Rationale: green checks on an outdated head say nothing about the code that lands after merge.
 
