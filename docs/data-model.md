@@ -7,6 +7,8 @@ Clarifications). Terms: `docs/GLOSSARY.md`. Shares, totals and limits are % w/w 
 decimals (BR-03); batch sizes and masses are grams with one decimal (BR-17). People and their
 roles come from the company user directory; the product keeps the name of everyone who acted.
 
+Format: legacy – migrating in #60
+
 ```mermaid
 erDiagram
   FORMULA ||--|{ FORMULA_VERSION : has
