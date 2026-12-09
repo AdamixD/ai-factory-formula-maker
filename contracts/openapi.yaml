@@ -161,7 +161,6 @@ paths:
   /v1/me:
     get:
       operationId: getCurrentUser
-      x-planned: US-10
       summary: The signed-in user with the application roles of their directory groups
       tags: [session]
       x-fr: [FR-20]
@@ -874,7 +873,6 @@ paths:
   /v1/ingredients:
     get:
       operationId: listIngredients
-      x-planned: US-10
       summary: The ingredient dictionary with the effective limits of both product types
       tags: [ingredients]
       x-fr: [FR-28]
@@ -892,7 +890,6 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createIngredient
-      x-planned: US-10
       summary: Add an ingredient
       tags: [ingredients]
       x-fr: [FR-28]
@@ -918,7 +915,6 @@ paths:
       - $ref: "#/components/parameters/IngredientId"
     get:
       operationId: getIngredient
-      x-planned: US-10
       summary: An ingredient with its limits and the raw materials that consist of it
       tags: [ingredients]
       x-fr: [FR-28]
@@ -936,7 +932,6 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: renameIngredient
-      x-planned: US-10
       summary: Rename an ingredient that no raw material consists of
       tags: [ingredients]
       x-fr: [FR-28]
@@ -960,7 +955,6 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteIngredient
-      x-planned: US-10
       summary: Delete an ingredient that no raw material consists of
       tags: [ingredients]
       x-fr: [FR-28]
@@ -978,7 +972,6 @@ paths:
       - $ref: "#/components/parameters/IngredientId"
     get:
       operationId: listLimitChanges
-      x-planned: US-10
       summary: The history of an ingredient's limits, newest first
       description: Every save, verification and removal of a limit of the ingredient; the limit after a change applies from its moment until the next change (BR-27).
       tags: [ingredients]
@@ -1004,7 +997,6 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     put:
       operationId: saveLimit
-      x-planned: US-10
       summary: Save the legal or internal limit of an ingredient for a product type
       description: Records a limit change (BR-27); the versions in force are flagged against the new limit (FR-37).
       tags: [ingredients]
@@ -1028,7 +1020,6 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteLimit
-      x-planned: US-10
       summary: Remove a limit, leaving the limit for that product type missing when it was the only one
       description: Records a limit change (BR-27).
       tags: [ingredients]
@@ -1052,7 +1043,6 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     post:
       operationId: verifyLimit
-      x-planned: US-10
       summary: Record that regulatory verified a limit today
       description: Records a limit change (BR-27).
       tags: [ingredients]
@@ -1076,7 +1066,6 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     post:
       operationId: previewLimitImpact
-      x-planned: US-10
       summary: The versions in force that a limit change would flag as not compliant
       description: Saves nothing; regulatory sees the impact before saving (FR-37, BR-16).
       tags: [ingredients]
@@ -1580,12 +1569,14 @@ components:
         conditions:
           type: array
           description: The text conditions to acknowledge, legal first.
-          items:
-            type: object
-            required: [limitKindCode, conditionDesc]
-            properties:
-              limitKindCode: { $ref: "#/components/schemas/LimitKind" }
-              conditionDesc: { type: string, maxLength: 200 }
+          items: { $ref: "#/components/schemas/EffectiveLimitCondition" }
+    EffectiveLimitCondition:
+      type: object
+      description: A text condition of an effective limit to acknowledge (BR-08).
+      required: [limitKindCode, conditionDesc]
+      properties:
+        limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+        conditionDesc: { type: string, maxLength: 200 }
     IngredientCheck:
       type: object
       description: The limit check of one ingredient of a version (computed value limit_check).
@@ -1902,14 +1893,16 @@ components:
         rawMaterials:
           type: array
           description: The raw materials that consist of the ingredient.
-          items:
-            type: object
-            required: [id, rawMaterialCode, tradeName, rawMaterialStatusCode]
-            properties:
-              id: { type: string, format: uuid }
-              rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
-              tradeName: { type: string }
-              rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
+          items: { $ref: "#/components/schemas/IngredientRawMaterial" }
+    IngredientRawMaterial:
+      type: object
+      description: A raw material that consists of an ingredient (tables raw_material and composition).
+      required: [id, rawMaterialCode, tradeName, rawMaterialStatusCode]
+      properties:
+        id: { type: string, format: uuid }
+        rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
+        tradeName: { type: string }
+        rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
     AffectedVersion:
       type: object
       description: A version in force that a limit change would flag.

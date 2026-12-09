@@ -23,6 +23,29 @@ here. It mirrors the web's `src/domain/invariants.ts`:
 
 from __future__ import annotations
 
-from app.core.invariants import Check
+from typing import Any
 
-INVARIANTS: dict[str, Check] = {}
+from pydantic import TypeAdapter, ValidationError
+
+from app.core.invariants import Check, CheckResult, Invalid, Valid, pydantic_check
+from app.ingredients.schemas import LimitForm, PositiveSharePercent, VerificationDate
+
+VERIFICATION_DATE = TypeAdapter(VerificationDate)
+
+
+def verification_date(value: object) -> CheckResult:
+    """`verification-date`: the vector's input carries the day it counts as today (US-10)."""
+    case: dict[str, Any] = value if isinstance(value, dict) else {}
+    try:
+        VERIFICATION_DATE.validate_python(case.get("verificationDate"), context={"today": case.get("today")})
+    except ValidationError as exc:
+        return Invalid(exc.errors()[0]["type"])
+    return Valid()
+
+
+INVARIANTS: dict[str, Check] = {
+    # Each check raises the vector's code as the Pydantic error type (app/ingredients/schemas.py).
+    "share": pydantic_check(TypeAdapter(PositiveSharePercent), {}),
+    "limit-form": pydantic_check(TypeAdapter(LimitForm), {}),
+    "verification-date": verification_date,
+}
