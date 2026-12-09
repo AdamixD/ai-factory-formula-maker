@@ -20,12 +20,14 @@ than 100 %, and one with a preservative over its limit (SRC-01@v2 §1).
 | Marketing viewer | reads the INCI list of approved versions | "viewer", "marketing" (SRC-01@v1) |
 
 ## North Star and input metrics
-- North Star: the time from an empty formula to its formula sheet, from the version history
-  (creation to the approval that makes the sheet available); target at most 2 h, today about 2 days.
+- North Star: the time from an empty formula to its formula sheet; target at most 2 h, today about
+  2 days (SRC-01@v2 §2).
 - Inputs: versions approved without a total or limit error (target 100 %); formulas kept in
   formula-maker instead of Excel; variants approved without a return for correction.
 
 ## Goals
+From SRC-01@v2 §2 (G-1 to G-3) and the product owner's answers of 2026-12-09 (G-4).
+
 - G-1 A technologist goes from an empty formula to its formula sheet in at most 2 hours.
 - G-2 Zero formula versions approved with a total error or with a concentration limit exceeded.
 - G-3 One source of truth for formulas, their variants and their history, instead of Excel files.
