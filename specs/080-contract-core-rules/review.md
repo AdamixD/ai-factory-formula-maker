@@ -24,11 +24,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | docs/adr/ADR-0001-users-and-roles-from-the-company-directory.md:2 | FR-012 | The delta marks ADR-0001 superseded and edits docs/product.md, while FR-012, plan.md (Summary, Constraints) and research R8 still say ADR-0001 and docs/product.md keep their text unchanged. | open |
-| R2-2 | P1 | spec | specs/080-contract-core-rules/quickstart.md:48 | AC US3/1 | No test or recorded check proves that the changes table of `info.description` lists every change of a path, status, security declaration or schema since 0.2.0 (AC US3/1, SC-004). | open |
-| R2-3 | P3 | spec | specs/080-contract-core-rules/plan.md:49 | plan.md | Constitution Check row VIII still says "ADR-0002 stays proposed"; it is accepted. | open |
-| R2-4 | P3 | standards | specs/080-contract-core-rules/check_structure.py:32 | – | The `companySignOn` check skips the whole `info` object, looser than "outside the changes table" in quickstart.md and the message. | open |
-| R2-5 | P3 | standards | specs/080-contract-core-rules/check_structure.py:10 | – | The script is hard to read: several imports on one line, statements joined with semicolons, a one-letter helper, `open()` without `with` or encoding, packed literals. | open |
-| R2-6 | P3 | spec | docs/data-model.md:63 | II | `user_account` still cites only ADR-0001, now superseded; ADR-0002 restates the decision and is the one in force. | open |
+| R2-1 | P1 | spec | docs/adr/ADR-0001-users-and-roles-from-the-company-directory.md:2 | FR-012 | The delta marks ADR-0001 superseded and edits docs/product.md, while FR-012, plan.md (Summary, Constraints) and research R8 still say ADR-0001 and docs/product.md keep their text unchanged. | fixed in `3d143f9` |
+| R2-2 | P1 | spec | specs/080-contract-core-rules/quickstart.md:48 | AC US3/1 | No test or recorded check proves that the changes table of `info.description` lists every change of a path, status, security declaration or schema since 0.2.0 (AC US3/1, SC-004). | fixed in `3d143f9` |
+| R2-3 | P3 | spec | specs/080-contract-core-rules/plan.md:49 | plan.md | Constitution Check row VIII still says "ADR-0002 stays proposed"; it is accepted. | fixed in `3d143f9` |
+| R2-4 | P3 | standards | specs/080-contract-core-rules/check_structure.py:32 | – | The `companySignOn` check skips the whole `info` object, looser than "outside the changes table" in quickstart.md and the message. | fixed in `3d143f9` |
+| R2-5 | P3 | standards | specs/080-contract-core-rules/check_structure.py:10 | – | The script is hard to read: several imports on one line, statements joined with semicolons, a one-letter helper, `open()` without `with` or encoding, packed literals. | fixed in `3d143f9` |
+| R2-6 | P3 | spec | docs/data-model.md:63 | II | `user_account` still cites only ADR-0001, now superseded; ADR-0002 restates the decision and is the one in force. | carried: R3-1 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-09 – `3d143f9`
+
+Axes: spec, standards, contract
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | docs/data-model.md:63 | II | `user_account` still cites only ADR-0001, now superseded; FR-012 records that the citations stay because ADR-0002 restates the decision unchanged, but the file still points to a superseded ADR. | open |
+| R3-2 | P3 | standards | specs/080-contract-core-rules/check_structure.py:242 | – | `check_changes_table` reads `old_ops[op_id]` without a guard, so an operation new since the earlier canon stops the script with a `KeyError`; the "operation security" message repeats per operation; `[p for p in old["paths"]]` is a redundant comprehension. | open |
+
+Verdict: pass with remarks
