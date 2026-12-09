@@ -124,7 +124,7 @@ In T-08 the prototype's domain schemas and mocks move to the canon. The team nee
 
 ## Assumptions
 
-- ADR-0002 is still proposed; this contract follows it as the decision of the grilling. Should the maintainer reject it, the canon changes in a follow-up.
+- ADR-0002 was proposed when this spec was written; the maintainer accepted it on 2026-12-09 during review round 1 (R1-1), so ADR-0001 is superseded.
 - No consumer follows the canon yet; the prototype stays on its own schemas and mocks until T-08.
 - The stack's request validation answers 422, as core v0.3.4's `app/core/problems.py` does; formula-maker keeps the default status for a malformed body (422).
 - The marketing view is decided by `Formula.Reader` in the backend's logic; it is not a separate operation.
@@ -135,8 +135,8 @@ In T-08 the prototype's domain schemas and mocks move to the canon. The team nee
 |---|---|---|
 | #80 | issue body, 2026-12-09 | scope, decisions Q1–Q4, acceptance |
 | #79 | E4 epic grilling P2, P3, P7 | T-10 before the stack; application roles as permissions; web on mocks |
-| ADR-0002 | proposed 2026-12-09 | the nine application roles, each operation's role, the groups |
-| ADR-0001 | accepted 2026-12-05 | what ADR-0002 keeps: company sign-in, `user_account`, no role table |
+| ADR-0002 | proposed and accepted 2026-12-09 | the nine application roles, each operation's role, the groups |
+| ADR-0001 | accepted 2026-12-05, superseded by ADR-0002 2026-12-09 | what ADR-0002 keeps: company sign-in, `user_account`, no role table |
 | FR-20 | `docs/requirements/requirements.md` | the rights of each business role |
 | BR-09, BR-19 | `docs/domain-model.md` | who acted; the marketing view |
 | T-10, T-11, T-09, T-08 | `docs/roadmap.md` (E4) | scope and what is left out |
