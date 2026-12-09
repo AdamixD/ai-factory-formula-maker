@@ -28,6 +28,8 @@ Settled from core v0.3.4's `fastapi` stack (`docs/tech.md`, "Stack fastapi", aft
 - The identity provider manifest names the application `formula-maker` with the audience `api://formula-maker`; its redirect URIs stay empty until user sign-in in the browser (T-12, core v0.4.0), and it declares no client of its own until US-14.
 - The application exposes no `/v1` operation yet: each story of US-10 to US-14 builds its operations and removes their `x-planned` markers in the same pull request (core T-29).
 - The baseline migration is not committed here: core's `af-fastapi` ("From the contract to the backend") has the first P4 story that touches the database (US-10) write it together with a model of every table, because the database checks compare the models with the migrations and fail on a migration without models. T-11 makes the data model fit the baseline script and proves it on a scratch database (found while implementing; issue #81 listed the baseline in its scope).
+- The manifest records ADR-0002's directory groups of each role in the role's `description`; its `members` stays `[users]`, because core's manifest schema (`.factory/schemas/idp.schema.json`) allows only `users` and `applications` there and names who holds a role by kind, not by group. ADR-0002's "records the groups as the members of each role" is met in the one place the schema leaves for it; no other decision of ADR-0002 changes (review R1-6).
+- An account the API shows always has a name, as the contract's `UserRef.userName` and `CurrentUser.userName` require: the name is empty only within the request that creates the account, which fills it from the sign-in, and the System user is named `System`; US-10 builds both (review R1-3). The contract does not change.
 - The pull request says `Not breaking: <reason>`: the contract is unchanged, and no database holds data yet.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -45,7 +47,7 @@ The backend team builds the 41 operations of the contract in five stories. Each 
 **Acceptance Scenarios**:
 
 1. **Given** the branch, **When** CI runs, **Then** the jobs `API lint`, `API test`, `API database`, `API image` and `Contract` pass.
-2. **Given** an empty database, **When** the migrations run, **Then** the database equals the data model's generated schema, and the comparison of the two passes.
+2. **Given** an empty database, **When** the database checks run, **Then** they pass with the notice that the data model runs ahead of the code (no migration and no model table yet: US-10 writes the baseline migration and the models), and the stack's baseline script accepts the data model (User Story 2).
 3. **Given** the contract, **When** the contract gates run, **Then** every operation is waiting for the story named on it and none fails.
 
 ---
@@ -92,9 +94,9 @@ IT keeps granting the five business roles as directory groups. To configure form
 
 - **FR-001**: The product MUST list the `fastapi` stack in its profile and hold the stack's files as core v0.3.4 writes them, with no local change to a file core manages.
 - **FR-002**: The user account of the data model MUST be identified by the subject of the sign-in (`subject_id`, unique), and its full name and last sign-in MUST be allowed to be empty; the generated schema and model package MUST follow, and the contract MUST stay unchanged.
-- **FR-003**: The stack's baseline script MUST accept the changed data model and write the "System" user's row; the database checks MUST pass (no migration and no model table yet, as core's sequence has it), and `api/app/core/db.py` MUST name the user table `user_account`.
+- **FR-003**: The stack's baseline script MUST accept the changed data model and write the "System" user's row, and a test MUST keep it so until US-10 commits the migration; the database checks MUST pass (no migration and no model table yet, as core's sequence has it), and `api/app/core/db.py` MUST name the user table `user_account`.
 - **FR-004**: `contracts/idp.yaml` MUST declare the application `formula-maker`, its audience, and the nine application roles of ADR-0002, each held by users, each described with what it opens and its directory groups; it MUST declare no client and no redirect URI.
-- **FR-005**: The local identity provider MUST have five test people, one per business role, each with exactly the application roles of that role's directory group in ADR-0002.
+- **FR-005**: The local identity provider MUST have five test people, one per business role, each with exactly the application roles of that role's directory group in ADR-0002, in both of its issuers, checked by a test.
 - **FR-006**: Every operation of `contracts/openapi.yaml` MUST carry `x-planned` naming the roadmap item that builds it, per the split in Clarifications; the contract MUST otherwise stay unchanged, its version moving from 0.3.0 to 0.3.1 (a change that is not breaking, contract rules "Version").
 - **FR-007**: The product documents (`docs/tech.md`, `docs/structure.md`, the local development runbook) MUST describe the stack as core writes them, and the domain model, glossary and ADR-0002 MUST not contradict the changed user account.
 - **FR-008**: The roadmap MUST show T-10 done, E4 and T-11 in progress and T-09 ready.

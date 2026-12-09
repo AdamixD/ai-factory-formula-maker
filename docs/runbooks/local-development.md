@@ -39,5 +39,5 @@ every request with it. Leave it empty in development: the mocks match same-origi
 
 The API validates bearer tokens (ai-factory-core US-15, ADR-0045). The local OIDC issuer is the
 service `idp` of `api/compose.yaml`, included by the root `compose.yaml`; a persona's token:
-`cd api && uv run python -m scripts.dev_token viewer` (personas in `api/idp/local.json`). Sign-in
+`cd api && uv run python -m scripts.dev_token technologist` (personas in `api/idp/local.json`: one per business role; `viewer` and `service` serve the stack's smoke test and hold no formula-maker role). Sign-in
 in the browser through a backend for frontend arrives with ai-factory-core US-28.

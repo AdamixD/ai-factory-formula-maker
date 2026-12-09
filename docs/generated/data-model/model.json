@@ -407,7 +407,7 @@
       "physical": "user_account",
       "name": "User Account",
       "kind": "master",
-      "definition": "The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. The first row is the System user (subject `system`), which signs the changes no person makes, such as the initial load of the catalogue and limits; a user's row is created at their first action from the subject alone.",
+      "definition": "The record formula-maker keeps of a user of the company user directory: the directory's identifier (the subject of their sign-in) and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. The System user is the account that signs the changes no person makes, such as the initial load of the catalogue and limits.",
       "concept": "user",
       "system_of_record": "company user directory (ADR-0002; formula-maker keeps the user's account, GLOSSARY user account, with the name)",
       "subject_areas": [
@@ -496,7 +496,7 @@
             "length 1..200"
           ],
           "data_class": "personal",
-          "definition": "The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets; empty until the first sign-in fills it, and for the System user.",
+          "definition": "The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. Empty only within the request that creates the account (the stack's audit trail creates it from the subject alone), which fills it from the sign-in, so every account the API shows has a name; `System` for the System user (both from US-10).",
           "origin": "FR-38; NFR-02; ADR-0002; `web/src/domain/user.ts`; feature grilling T-11 2026-12-09",
           "audit": false,
           "generated": null
@@ -516,7 +516,7 @@
             "check: last_sign_in_ts >= audit_create_ts"
           ],
           "data_class": "–",
-          "definition": "When the user last signed in and the name was refreshed; empty until the first sign-in, and for the System user.",
+          "definition": "When the user last signed in and the name was refreshed; empty for the System user, which never signs in, and only within the request that creates a user's account.",
           "origin": "ADR-0002; feature grilling T-11 2026-12-09",
           "audit": false,
           "generated": null

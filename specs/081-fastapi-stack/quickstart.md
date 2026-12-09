@@ -19,7 +19,7 @@ uv run python -m scripts.check_licenses
 docker compose -f compose.yaml up -d --wait db idp
 uv run pytest                                   # incl. tests/test_audit.py, tests/test_idp_manifest.py
 OIDC_SMOKE=1 uv run pytest tests/test_oidc_smoke.py
-uv run python -m scripts.db_checks              # schema comparison: migrations == docs/generated/schema.sql
+uv run python -m scripts.db_checks              # no migration and no model table yet: passes with a notice
 uv run python -m scripts.gates all              # 41 operations planned, none fails
 docker build -f Dockerfile -t api-smoke:local ..
 uv run python -m scripts.image_smoke --image api-smoke:local

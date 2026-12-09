@@ -38,7 +38,7 @@ httpx2 – exact versions from core's `api/uv.lock` (v0.3.4); no dependency is a
 except `x-planned` and its version (VI); the generated schema only from `docs/data-model.md`
 (GR-DATA-012).
 
-**Scale/Scope**: 41 operations marked, 1 table changed (3 columns), 1 migration, 1 manifest, 1
+**Scale/Scope**: 41 operations marked, 1 table changed (3 columns), 0 migrations (US-10), 1 manifest, 1
 persona file.
 
 ## Constitution Check
@@ -54,7 +54,7 @@ persona file.
 | V. Stages and gates | roadmap through `af-roadmap` rules (T-10 done, T-11 in progress, T-09 ready); P5 gate needs every `x-planned` gone, which US-10…US-14 do | pass |
 | VI. One API canon | only `contracts/openapi.yaml` changes (`x-planned`, 0.3.1); `contracts/idp.yaml` is a manifest, not an OpenAPI document; no draft under `specs/081-fastapi-stack/contracts/` because no operation's shape changes | pass |
 | VII. Core-managed layers | the managed files and the stack's template come only from `factory_stack.py add`; the product edits only template files it owns (`api/app/core/db.py`, `api/idp/local.json`) | pass |
-| VIII. Decisions recorded | the product owner's answers in the spec's Clarifications; no new ADR (the model change is within ADR-0002's user account; the baseline's move to US-10 follows core's `af-fastapi`, research R7) | pass |
+| VIII. Decisions recorded | the product owner's answers in the spec's Clarifications; no new ADR (the model change is within ADR-0002's user account; the baseline's move to US-10 follows core's `af-fastapi`, research R7; the directory groups sit in each role's description because the manifest schema's `members` names only users or applications, which keeps ADR-0002's mapping, research R3) | pass |
 
 Re-check after Phase 1: unchanged, pass.
 
@@ -115,7 +115,10 @@ Not affected – the prototype stays on mocks; aligning it with the contract is 
 - **Upstreams**: none in this task; report-service comes with US-14 (no
   `contracts/upstreams.yaml`).
 - **Tests**: the stack's tests as core writes them; `tests/test_audit.py` checks the user table
-  against `model.json`; `tests/test_idp_manifest.py` checks `contracts/idp.yaml`.
+  against `model.json`; `tests/test_idp_manifest.py` checks `contracts/idp.yaml`; the product's
+  `tests/test_product_baseline.py` (the baseline script on formula-maker's model, and with `db`
+  the one System row) and `tests/test_personas.py` (the personas against ADR-0002 and the
+  manifest).
 - **Checks**: `uv run ruff check --ignore-noqa .`, `uv run ruff format --check .`, `uv run mypy`,
   `uv run lint-imports`, `uv run python -m scripts.check_licenses`, `uv run pytest`,
   `OIDC_SMOKE=1 uv run pytest tests/test_oidc_smoke.py`, `uv run python -m scripts.db_checks`,

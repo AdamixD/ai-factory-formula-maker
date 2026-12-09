@@ -44,7 +44,13 @@ different files after the setup.
 - [x] T012 [US1] Add `x-planned` to the 41 operations (research R5), set `info.version` 0.3.1 and a "Changes from 0.3.0" row in `info.description` of `contracts/openapi.yaml`
 - [x] T013 [US1] Run `uv run python -m scripts.gates all`, `python3 scripts/ci/check_contract.py --base origin/develop`, the image build and `scripts.image_smoke`
 
-## Phase 5: Polish
+## Phase 5: Review round 1 fixes
+
+- [x] T016 Add `api/tests/test_product_baseline.py` and `api/tests/test_personas.py` (R1-5, R1-9)
+- [x] T017 Make the GLOSSARY's `user account`, the table definition and the domain model's `user` agree; state how an account the API shows always has a name (R1-3, R1-4, R1-7)
+- [x] T018 Reword the roadmap rows of T-11, US-10, US-12 and US-13 (R1-2, R1-8); fix `docs/tech.md` and the local development runbook (R1-10, R1-11); amend AC US1/2, quickstart.md and plan.md (R1-1, R1-6, R1-12)
+
+## Phase 6: Polish
 
 - [x] T014 Read the stack sections appended to `docs/tech.md` and `docs/structure.md` and the new `docs/runbooks/local-development.md`; make the product's own text around them agree (`docs/tech.md` stacks line, "no backend" statements)
 - [x] T015 Run the repository checks of AGENTS.md ("Checks") and quickstart.md end to end
