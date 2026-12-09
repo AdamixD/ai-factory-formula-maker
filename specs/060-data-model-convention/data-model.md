@@ -166,7 +166,11 @@ its own AK). A foreign key `<x>_id` to table `t` becomes `<x>_key` where `x` is 
 
 ## Relationships
 
-Every T-06 relationship stays, with the same parent, child, phrases, cardinality and on-delete.
+Every T-06 relationship stays, with the same parent, child, phrases, cardinality and on-delete, except:
+`formula → reserved_formula_num` is `1 : 0..1` (it was `1 : 0..n` in the table, against the T-06 prose and
+the unique key on the formula), and the phrase child → parent of `user_account → formula_version_editor` is
+"is made by" (was "is the edit of"). The T-06 checks against `created_at` compare with the generated
+`audit_create_ts`.
 Its foreign key takes the column's new name. The two association relationships become
 identifying. The generated audit relationships (user_account → every table, "creates" and "last
 updates") are added by the generator.

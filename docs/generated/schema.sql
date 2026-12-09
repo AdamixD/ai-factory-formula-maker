@@ -15,14 +15,15 @@ CREATE TABLE user_account (
     CONSTRAINT pk_user_account PRIMARY KEY (user_account_key),
     CONSTRAINT ak1_user_account UNIQUE (directory_id),
     CONSTRAINT ak2_user_account UNIQUE (user_account_uid),
-    CONSTRAINT ck_user_account_user_name CHECK (char_length(user_name) BETWEEN 1 AND 200)
+    CONSTRAINT ck_user_account_user_name CHECK (char_length(user_name) BETWEEN 1 AND 200),
+    CONSTRAINT ck_user_account_last_sign_in_ts CHECK (last_sign_in_ts >= audit_create_ts)
 );
 COMMENT ON TABLE user_account IS 'User Account: The record formula-maker keeps of a user of the company user directory: the directory''s identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.';
 COMMENT ON COLUMN user_account.user_account_key IS 'User Account Key: Surrogate key of the user account.';
 COMMENT ON COLUMN user_account.user_account_uid IS 'User Account UID: Identifier of the user account in the API.';
 COMMENT ON COLUMN user_account.directory_id IS 'Directory Identifier: Identifier of the user in the company user directory, from the sign-in. Class: personal.';
 COMMENT ON COLUMN user_account.user_name IS 'User Name: The user''s first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. Class: personal.';
-COMMENT ON COLUMN user_account.last_sign_in_ts IS 'Last Sign In Timestamp: When the user last signed in and the name was refreshed; never before the row was created.';
+COMMENT ON COLUMN user_account.last_sign_in_ts IS 'Last Sign In Timestamp: When the user last signed in and the name was refreshed.';
 COMMENT ON COLUMN user_account.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN user_account.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';
 COMMENT ON COLUMN user_account.audit_update_ts IS 'Audit Update Timestamp: When this row was last changed; the application sets it on every update.';
@@ -101,7 +102,10 @@ CREATE TABLE formula_version (
     CONSTRAINT ck_formula_version_version_seq_num CHECK (version_seq_num >= 1),
     CONSTRAINT ck_formula_version_variant_letter_code CHECK (variant_letter_code ~ '^[A-Z]$'),
     CONSTRAINT ck_formula_version_version_status_code CHECK (version_status_code IN ('draft', 'submitted', 'approved', 'superseded', 'not_selected', 'discarded')),
-    CONSTRAINT ck_formula_version_product_type_code CHECK (product_type_code IN ('leave_on', 'rinse_off'))
+    CONSTRAINT ck_formula_version_product_type_code CHECK (product_type_code IN ('leave_on', 'rinse_off')),
+    CONSTRAINT ck_formula_version_approval_ts CHECK (approval_ts >= audit_create_ts),
+    CONSTRAINT ck_formula_version_discard_ts CHECK (discard_ts >= audit_create_ts),
+    CONSTRAINT ck_formula_version_last_change_ts CHECK (last_change_ts >= audit_create_ts)
 );
 COMMENT ON TABLE formula_version IS 'Formula Version: One numbered state of a formula (v1, v2, ...) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own.';
 COMMENT ON COLUMN formula_version.formula_version_key IS 'Formula Version Key: Surrogate key of the formula version.';
@@ -113,11 +117,11 @@ COMMENT ON COLUMN formula_version.version_status_code IS 'Version Status Code: S
 COMMENT ON COLUMN formula_version.product_type_code IS 'Product Type Code: Whether the product is leave-on or rinse-off; it selects the limits. Validation rule: Product Type. Rule: changed only on a draft (FR-27, BR-11).';
 COMMENT ON COLUMN formula_version.author_user_account_key IS 'Author User Account Key: The technologist responsible for the version; changes when another technologist takes the draft over.';
 COMMENT ON COLUMN formula_version.approved_by_user_account_key IS 'Approved By User Account Key: The reviewer who approved the version; null until it is approved. Rule: a reviewer who never edited the version (BR-09).';
-COMMENT ON COLUMN formula_version.approval_ts IS 'Approval Timestamp: When the version was approved, never before it was created; null until then.';
+COMMENT ON COLUMN formula_version.approval_ts IS 'Approval Timestamp: When the version was approved; null until then.';
 COMMENT ON COLUMN formula_version.discarded_by_user_account_key IS 'Discarded By User Account Key: The author who discarded the variant; null unless it is discarded. Rule: only the author discards, only a draft (BR-26).';
-COMMENT ON COLUMN formula_version.discard_ts IS 'Discard Timestamp: When the variant was discarded, never before it was created; null unless it is.';
+COMMENT ON COLUMN formula_version.discard_ts IS 'Discard Timestamp: When the variant was discarded; null unless it is.';
 COMMENT ON COLUMN formula_version.source_formula_version_key IS 'Source Formula Version Key: The version the variant was started from; null for the first version of a new or copied formula. Rule: a version of the same formula (FR-32).';
-COMMENT ON COLUMN formula_version.last_change_ts IS 'Last Change Timestamp: When the composition, the product type or the state last changed, never before the version was created.';
+COMMENT ON COLUMN formula_version.last_change_ts IS 'Last Change Timestamp: When the composition, the product type or the state last changed.';
 COMMENT ON COLUMN formula_version.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN formula_version.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';
 COMMENT ON COLUMN formula_version.audit_update_ts IS 'Audit Update Timestamp: When this row was last changed; the application sets it on every update.';
@@ -250,7 +254,7 @@ CREATE TABLE composition (
     CONSTRAINT ck_composition_composition_share_pct CHECK (composition_share_pct > 0 AND composition_share_pct <= 100)
 );
 COMMENT ON TABLE composition IS 'Composition: The ingredients a raw material consists of, each with its composition share.';
-COMMENT ON COLUMN composition.raw_material_key IS 'Raw Material Key: The raw material. Rule: never changes once the raw material is used in a formula line (BR-22).';
+COMMENT ON COLUMN composition.raw_material_key IS 'Raw Material Key: The raw material whose composition this row records, together with one of its ingredients. Rule: never changes once the raw material is used in a formula line (BR-22).';
 COMMENT ON COLUMN composition.ingredient_key IS 'Ingredient Key: An ingredient the raw material consists of.';
 COMMENT ON COLUMN composition.composition_share_pct IS 'Composition Share Percent: The mass fraction of the ingredient in the raw material, in % w/w. Rule: one ingredient at 100 in the first release (BR-15).';
 COMMENT ON COLUMN composition.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
@@ -495,7 +499,7 @@ COMMENT ON COLUMN version_event.version_event_key IS 'Version Event Key: Surroga
 COMMENT ON COLUMN version_event.formula_version_key IS 'Formula Version Key: The version the event happened to.';
 COMMENT ON COLUMN version_event.version_event_type_code IS 'Version Event Type Code: What happened to the version in this step. Validation rule: Version Event Type.';
 COMMENT ON COLUMN version_event.performed_by_user_account_key IS 'Performed By User Account Key: The user who did it; for superseded, not_selected and deviation_expired, the reviewer whose approval caused it.';
-COMMENT ON COLUMN version_event.event_ts IS 'Event Timestamp: When it happened.';
+COMMENT ON COLUMN version_event.event_ts IS 'Event Timestamp: The moment the step took effect; it orders the version''s history.';
 COMMENT ON COLUMN version_event.comment_desc IS 'Comment Description: The return comment, the rejection comment or the deviation''s justification.';
 COMMENT ON COLUMN version_event.ingredient_key IS 'Ingredient Key: The ingredient of a deviation event.';
 COMMENT ON COLUMN version_event.ingredient_total_share_pct IS 'Ingredient Total Share Percent: The ingredient total a deviation was requested or accepted for, in % w/w. Class: confidential.';
@@ -553,7 +557,7 @@ COMMENT ON CONSTRAINT fk_user_account_formula_version_approved_by ON formula_ver
 ALTER TABLE formula_version ADD CONSTRAINT fk_user_account_formula_version_discarded_by FOREIGN KEY (discarded_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
 COMMENT ON CONSTRAINT fk_user_account_formula_version_discarded_by ON formula_version IS 'User Account discards Formula Version; Formula Version is discarded by User Account. Cardinality 0..1 : 0..n.';
 ALTER TABLE formula_version_editor ADD CONSTRAINT fk_user_account_formula_version_editor FOREIGN KEY (user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
-COMMENT ON CONSTRAINT fk_user_account_formula_version_editor ON formula_version_editor IS 'User Account edits Formula Version Editor; Formula Version Editor is the edit of User Account. Cardinality 1 : 0..n.';
+COMMENT ON CONSTRAINT fk_user_account_formula_version_editor ON formula_version_editor IS 'User Account edits Formula Version Editor; Formula Version Editor is made by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE reserved_formula_num ADD CONSTRAINT fk_user_account_reserved_formula_num_reserved_by FOREIGN KEY (reserved_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
 COMMENT ON CONSTRAINT fk_user_account_reserved_formula_num_reserved_by ON reserved_formula_num IS 'User Account reserves (by discarding the formula) Reserved Formula Number; Reserved Formula Number is reserved by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE deviation ADD CONSTRAINT fk_user_account_deviation_requested_by FOREIGN KEY (requested_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;

@@ -20,4 +20,4 @@ Formula Maker,Formula Maker,Model,Timestamp,Timestamp,"Point in time with a time
 Formula Maker,Formula Maker,Model,Structure,Structure,Semi-structured content stored as JSON.,
 Formula Maker,Formula Maker,Model,Binary,Binary,Binary content such as a small file; large content belongs outside the row.,
 Formula Maker,Formula Maker,Model,Share Percent,Share_Percent,"Share of a product or of a raw material in % w/w with three decimals, from 0 to 100 (BR-03).",
-Formula Maker,Formula Maker,Model,Gram Quantity,Gram_Quantity,"Mass in grams with one decimal, from 1 g to 1 000 kg, rounded to 0.1 g up to 10 kg and to 1 g above (BR-17).",
+Formula Maker,Formula Maker,Model,Gram Quantity,Gram_Quantity,Mass in grams with one decimal place; batch masses are rounded to 0.1 g up to 10 kg and to 1 g above (BR-17).,

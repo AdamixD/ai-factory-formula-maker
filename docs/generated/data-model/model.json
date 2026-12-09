@@ -399,7 +399,7 @@
         "length": 8,
         "scale": 1
       },
-      "definition": "Mass in grams with one decimal, from 1 g to 1 000 kg, rounded to 0.1 g up to 10 kg and to 1 g above (BR-17)."
+      "definition": "Mass in grams with one decimal place; batch masses are rounded to 0.1 g up to 10 kg and to 1 g above (BR-17)."
     }
   ],
   "tables": [
@@ -408,7 +408,7 @@
       "name": "User Account",
       "kind": "master",
       "definition": "The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.",
-      "concept": "user",
+      "concept": "user (the record of their account, GLOSSARY user account)",
       "system_of_record": "company user directory (ADR-0001; formula-maker keeps the name)",
       "subject_areas": [
         "Users"
@@ -512,9 +512,11 @@
           "fk": [],
           "if": [],
           "rule": null,
-          "constraints": [],
+          "constraints": [
+            "check: last_sign_in_ts >= audit_create_ts"
+          ],
           "data_class": "–",
-          "definition": "When the user last signed in and the name was refreshed; never before the row was created.",
+          "definition": "When the user last signed in and the name was refreshed.",
           "origin": "ADR-0001",
           "audit": false,
           "generated": null
@@ -1200,9 +1202,11 @@
           "fk": [],
           "if": [],
           "rule": null,
-          "constraints": [],
+          "constraints": [
+            "check: approval_ts >= audit_create_ts"
+          ],
           "data_class": "–",
-          "definition": "When the version was approved, never before it was created; null until then.",
+          "definition": "When the version was approved; null until then.",
           "origin": "FR-13",
           "audit": false,
           "generated": null
@@ -1242,9 +1246,11 @@
           "fk": [],
           "if": [],
           "rule": null,
-          "constraints": [],
+          "constraints": [
+            "check: discard_ts >= audit_create_ts"
+          ],
           "data_class": "–",
-          "definition": "When the variant was discarded, never before it was created; null unless it is.",
+          "definition": "When the variant was discarded; null unless it is.",
           "origin": "FR-35",
           "audit": false,
           "generated": null
@@ -1284,9 +1290,11 @@
           "fk": [],
           "if": [],
           "rule": null,
-          "constraints": [],
+          "constraints": [
+            "check: last_change_ts >= audit_create_ts"
+          ],
           "data_class": "–",
-          "definition": "When the composition, the product type or the state last changed, never before the version was created.",
+          "definition": "When the composition, the product type or the state last changed.",
           "origin": "FR-05; NFR-02",
           "audit": false,
           "generated": null
@@ -2311,7 +2319,7 @@
             "rule: never changes once the raw material is used in a formula line (BR-22)"
           ],
           "data_class": "–",
-          "definition": "The raw material.",
+          "definition": "The raw material whose composition this row records, together with one of its ingredients.",
           "origin": "FR-30; BR-22",
           "audit": false,
           "generated": null
@@ -4209,7 +4217,7 @@
           "rule": null,
           "constraints": [],
           "data_class": "–",
-          "definition": "When it happened.",
+          "definition": "The moment the step took effect; it orders the version's history.",
           "origin": "NFR-02",
           "audit": false,
           "generated": null
@@ -5053,7 +5061,7 @@
       "role": null,
       "phrases": {
         "parent_to_child": "edits",
-        "child_to_parent": "is the edit of"
+        "child_to_parent": "is made by"
       },
       "definition": "User Account edits Formula Version Editor.",
       "columns": [

@@ -5,7 +5,7 @@
 
 ## Phase 1: Setup
 
-- [x] T001 Add the `data-model:` block to `.factory/factory.yaml`: name "Formula Maker", schema `formula_maker`, `user-table: user_account`, `domains: docs/data-model-domains.csv` (spec FR-006)
+- [x] T001 Add the `data-model:` block to `.factory/factory.yaml`: name "Formula Maker", schema `formula_maker`, `user-table: user_account`, `domains: docs/data-model-domains.csv`, `abbreviations: docs/data-model-abbreviations.csv` (spec FR-006; research R8)
 - [x] T002 Create `docs/data-model-domains.csv` with Share Percent (`_share_pct`, numeric(6,3), BR-03) and Gram Quantity (`_gram_qty`, numeric(8,1), BR-17) (spec FR-004; research R5)
 
 ## Phase 2: User Story 1 and 2 – the model in the convention, with the product domains (P1)
@@ -18,7 +18,7 @@
 - [x] T005 [US1] [US2] Rewrite the tables `user_account`, `formula`, `reserved_formula_num`, `formula_version`, `formula_version_editor` with kind, subject area, exposure, keys and domains ([data-model.md](data-model.md) Columns)
 - [x] T006 [US1] [US2] Rewrite the tables `phase`, `formula_line`, `raw_material`, `composition`, `ingredient`, `ingredient_limit`, `limit_change`
 - [x] T007 [US1] [US2] Rewrite the tables `applied_limit`, `deviation`, `warning_acknowledgement`, `version_event`
-- [x] T008 [US1] Add `## Validation rules` with the twelve list rules of research R6 (spec FR-003)
+- [x] T008 [US1] Add `## Validation rules` with the eleven list rules of research R6 (spec FR-003)
 - [x] T009 [US2] Rewrite `## Computed values` with the new fields and domains; `total_mass_gram_qty` as Gram Quantity
 - [x] T010 [US1] Run `python3 scripts/data_model_ddl.py`, `data_model_package.py` and `data_model_diagram.py`, fix every ERROR in the model, until each `--check` passes; record every WARN for the pull request (spec FR-007)
 - [x] T011 [US1] Open both SVGs in a browser; pin cells in `docs/data-model-layout.json` where names, neighbours or lines are not readable; regenerate (GR-DATA-020)

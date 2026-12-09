@@ -64,8 +64,9 @@ specs/060-data-model-convention/
 ```text
 .factory/factory.yaml                 # data-model: block (name, schema, user-table, domains)
 docs/data-model-domains.csv           # new: the product domains Share Percent, Gram Quantity
+docs/data-model-abbreviations.csv     # new: the product abbreviations inci, qs (research R8)
 docs/data-model.md                    # rewritten in the convention; legacy marker removed
-docs/data-model-layout.json           # new only if the diagrams need pinned cells
+docs/data-model-layout.json           # new: the pinned cells of the ER diagrams
 docs/generated/schema.sql             # regenerated
 docs/generated/data-model/            # new: 11 CSV, model.json, 2 SVG (generated)
 docs/domain-model.md                  # BR-17: the batch bound; definitions only where the convention needs equal text

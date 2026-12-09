@@ -40,7 +40,7 @@ company user directory; the product keeps the name of everyone who acted.
 | user_account | formula_version | author_user_account_key | non-identifying | authors | is authored by | 1 : 0..n | restrict |
 | user_account | formula_version | approved_by_user_account_key | non-identifying | approves | is approved by | 0..1 : 0..n | restrict |
 | user_account | formula_version | discarded_by_user_account_key | non-identifying | discards | is discarded by | 0..1 : 0..n | restrict |
-| user_account | formula_version_editor | user_account_key | identifying | edits | is the edit of | 1 : 0..n | restrict |
+| user_account | formula_version_editor | user_account_key | identifying | edits | is made by | 1 : 0..n | restrict |
 | user_account | reserved_formula_num | reserved_by_user_account_key | non-identifying | reserves (by discarding the formula) | is reserved by | 1 : 0..n | restrict |
 | user_account | deviation | requested_by_user_account_key | non-identifying | requests | is requested by | 1 : 0..n | restrict |
 | user_account | deviation | decided_by_user_account_key | non-identifying | decides | is decided by | 0..1 : 0..n | restrict |
@@ -60,7 +60,7 @@ relationships from `user_account` to every table.
 
 ## user_account
 **User Account** – The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.
-Concept: user · System of record: company user directory (ADR-0001; formula-maker keeps the name)
+Concept: user (the record of their account, GLOSSARY user account) · System of record: company user directory (ADR-0001; formula-maker keeps the name)
 Kind: master · Subject areas: Users · Exposed: yes
 
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
@@ -69,7 +69,7 @@ Kind: master · Subject areas: Users · Exposed: yes
 | user_account_uid | Public Identifier | no | AK2 | – | – | – | Identifier of the user account in the API. | – |
 | directory_id | Identifier | no | AK1 | – | – | personal | Identifier of the user in the company user directory, from the sign-in. | GLOSSARY user account; ADR-0001 |
 | user_name | Name | no | – | – | length 1..200 | personal | The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. | FR-38; NFR-02; ADR-0001; `web/src/domain/user.ts` |
-| last_sign_in_ts | Timestamp | no | – | – | – | – | When the user last signed in and the name was refreshed; never before the row was created. | ADR-0001 |
+| last_sign_in_ts | Timestamp | no | – | – | check: last_sign_in_ts >= audit_create_ts | – | When the user last signed in and the name was refreshed. | ADR-0001 |
 
 ## formula
 **Formula** – A product's quantitative composition in % w/w, identified by its number and name, with its versions.
@@ -113,11 +113,11 @@ Kind: transaction · Subject areas: Formulas · Exposed: yes
 | product_type_code | Code | no | – | Product Type | rule: changed only on a draft (FR-27, BR-11) | – | Whether the product is leave-on or rinse-off; it selects the limits. | FR-06; FR-27; GLOSSARY product type |
 | author_user_account_key | Surrogate Key | no | FK | – | – | – | The technologist responsible for the version; changes when another technologist takes the draft over. | FR-06; FR-23; GLOSSARY author |
 | approved_by_user_account_key | Surrogate Key | yes | FK | – | rule: a reviewer who never edited the version (BR-09) | – | The reviewer who approved the version; null until it is approved. | FR-13; BR-09 |
-| approval_ts | Timestamp | yes | – | – | – | – | When the version was approved, never before it was created; null until then. | FR-13 |
+| approval_ts | Timestamp | yes | – | – | check: approval_ts >= audit_create_ts | – | When the version was approved; null until then. | FR-13 |
 | discarded_by_user_account_key | Surrogate Key | yes | FK | – | rule: only the author discards, only a draft (BR-26) | – | The author who discarded the variant; null unless it is discarded. | FR-35; BR-26 |
-| discard_ts | Timestamp | yes | – | – | – | – | When the variant was discarded, never before it was created; null unless it is. | FR-35 |
+| discard_ts | Timestamp | yes | – | – | check: discard_ts >= audit_create_ts | – | When the variant was discarded; null unless it is. | FR-35 |
 | source_formula_version_key | Surrogate Key | yes | FK | – | rule: a version of the same formula (FR-32) | – | The version the variant was started from; null for the first version of a new or copied formula. | FR-32; BR-10 |
-| last_change_ts | Timestamp | no | – | – | – | – | When the composition, the product type or the state last changed, never before the version was created. | FR-05; NFR-02 |
+| last_change_ts | Timestamp | no | – | – | check: last_change_ts >= audit_create_ts | – | When the composition, the product type or the state last changed. | FR-05; NFR-02 |
 
 ## formula_version_editor
 **Formula Version Editor** – A user who edited a formula version: its author, every author before a take-over and everyone who changed its composition or product type.
@@ -182,7 +182,7 @@ Kind: association · Subject areas: Catalogue
 
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
 |---|---|---|---|---|---|---|---|---|
-| raw_material_key | Surrogate Key | no | PK, FK | – | rule: never changes once the raw material is used in a formula line (BR-22) | – | The raw material. | FR-30; BR-22 |
+| raw_material_key | Surrogate Key | no | PK, FK | – | rule: never changes once the raw material is used in a formula line (BR-22) | – | The raw material whose composition this row records, together with one of its ingredients. | FR-30; BR-22 |
 | ingredient_key | Surrogate Key | no | PK, FK | – | – | – | An ingredient the raw material consists of. | FR-30 |
 | composition_share_pct | Share Percent | no | – | – | > 0, <= 100, rule: one ingredient at 100 in the first release (BR-15) | – | The mass fraction of the ingredient in the raw material, in % w/w. | FR-30; BR-15; GLOSSARY composition share |
 
@@ -302,7 +302,7 @@ Kind: event · Subject areas: Approval
 | formula_version_key | Surrogate Key | no | FK | – | – | – | The version the event happened to. | NFR-02 |
 | version_event_type_code | Code | no | – | Version Event Type | – | – | What happened to the version in this step. | NFR-02; FR-12; FR-13; FR-15; FR-22; FR-23; FR-32; FR-35; `web/src/domain/approval.ts` (superseded: NFR-02, not in the prototype) |
 | performed_by_user_account_key | Surrogate Key | no | FK | – | – | – | The user who did it; for superseded, not_selected and deviation_expired, the reviewer whose approval caused it. | NFR-02 |
-| event_ts | Timestamp | no | – | – | – | – | When it happened. | NFR-02 |
+| event_ts | Timestamp | no | – | – | – | – | The moment the step took effect; it orders the version's history. | NFR-02 |
 | comment_desc | Description | yes | – | – | length 1..500 | – | The return comment, the rejection comment or the deviation's justification. | FR-13; FR-15; `web/src/domain/approval.ts` |
 | ingredient_key | Surrogate Key | yes | FK | – | – | – | The ingredient of a deviation event. | FR-15 |
 | ingredient_total_share_pct | Share Percent | yes | – | – | >= 0 | confidential | The ingredient total a deviation was requested or accepted for, in % w/w. | FR-15; BR-07 |

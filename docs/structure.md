@@ -14,8 +14,11 @@
 │   ├── GLOSSARY.md      terms and their source terms; domain-model.md – conceptual model (af-grilling)
 │   ├── roadmap.md       stage, gate and plan (only through af-roadmap; CI Roadmap)
 │   ├── ux/acceptance/   prototype acceptance records prototype-vN.md (af-prototype)
-│   ├── data-model.md    logical relational model (af-derive-model)
-│   └── generated/       schema.sql – PostgreSQL DDL generated from data-model.md (never edited; CI Data model)
+│   ├── data-model.md    logical relational model in core's data model convention (af-derive-model)
+│   ├── data-model-domains.csv, data-model-abbreviations.csv, data-model-layout.json
+│   │                    the product's domains, abbreviations and ER diagram placement for the model
+│   └── generated/       generated from data-model.md, never edited (CI Data model): schema.sql – PostgreSQL DDL;
+│                        data-model/ – the erwin Web Portal export (11 CSV), model.json and the two ER diagrams
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step)
 ├── specs/               feature history, one directory per feature (never changed after merge)
 ├── .specify/            Spec Kit at the pin with core's extension, presets and bundles
