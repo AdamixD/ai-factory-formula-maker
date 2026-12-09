@@ -5,6 +5,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 
 | Term | Meaning | Source terms |
 |---|---|---|
+| application role | A right to one kind of operation of formula-maker, named `<Object>.<Role>` (for example `Formula.Author`), that a user's sign-in token carries; IT assigns each directory group of a role (technologist, senior technologist, head of R&D, regulatory, marketing viewer) the application roles of its rights, and every operation requires exactly one (ADR-0002). | – |
 | applied limit | The effective limit of an ingredient recorded with a formula version when it is approved. | – |
 | approval | The decision of a reviewer that a submitted formula version may go to a pilot batch; it makes the version read-only. | zatwierdzenie (SRC-02@v1), zatwierdza (SRC-01@v1) |
 | author | The technologist responsible for a draft formula version; changes when another technologist takes the draft over. | autor (SRC-01@v1), autorem (SRC-02@v1) |
