@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.0
-  summary: The contract of formula-maker in core's contract rules (T-10), derived from docs/data-model.md and prototype v1.
+  version: 0.3.1
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -24,6 +24,16 @@ info:
     `Problem`; an invalid request answers 422 with one `errors[]` entry per invalid field. A body
     over the request body limit (413) and a server error (500) can answer any operation and are
     not listed. The prototype follows this contract in T-08 (E4).
+
+    ## Changes from 0.3.0
+
+    Not breaking (0.x patch bump): no operation, schema or response changes. Every operation
+    carries `x-planned: <item>`, the E4 story that builds it (T-11, core T-29): US-10 the
+    signed-in user, the ingredients and their limits; US-11 the raw materials; US-12 the
+    formulas, the versions (read, composition, product type), the phases and the lines; US-13
+    submit, withdraw, approve, return, the deviations, take-over, discard and copy; US-14 the
+    formula sheet and the INCI list. Each story removes the marker of the operations it builds;
+    none remains at P5.
 
     ## Changes from 0.2.0
 
@@ -129,6 +139,7 @@ paths:
   /v1/me:
     get:
       operationId: getCurrentUser
+      x-planned: US-10
       summary: The signed-in user with the application roles of their directory groups
       tags: [session]
       x-fr: [FR-20]
@@ -145,6 +156,7 @@ paths:
   /v1/formulas:
     get:
       operationId: listFormulas
+      x-planned: US-12
       summary: Every formula the user may see, with its version in force and its open variants
       tags: [formulas]
       x-fr: [FR-05, FR-31, FR-32, FR-37]
@@ -162,6 +174,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createFormula
+      x-planned: US-12
       summary: Create a formula with draft version 1 A and phases A, B and C
       tags: [formulas]
       x-fr: [FR-06]
@@ -187,6 +200,7 @@ paths:
       - $ref: "#/components/parameters/FormulaId"
     get:
       operationId: getFormula
+      x-planned: US-12
       summary: A formula with the versions the user may see
       description: A caller without `Formula.Reader` (a marketing viewer) gets only approved and superseded versions, without letters, editors, deviations, acknowledgements or work history (BR-19).
       tags: [formulas]
@@ -208,6 +222,7 @@ paths:
       - $ref: "#/components/parameters/FormulaId"
     post:
       operationId: startVariant
+      x-planned: US-12
       summary: Start a draft variant of the next version number with the next free letter
       tags: [formulas]
       x-fr: [FR-32]
@@ -234,6 +249,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     patch:
       operationId: updateFormulaVersion
+      x-planned: US-12
       summary: Change the product type of a draft
       tags: [formulas]
       x-fr: [FR-27]
@@ -260,6 +276,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getComposition
+      x-planned: US-12
       summary: The phases and lines of a version with its total and limit check
       tags: [compositions]
       x-fr: [FR-07, FR-08, FR-09, FR-10, FR-29, FR-36]
@@ -280,6 +297,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: addPhase
+      x-planned: US-12
       summary: Add the next phase, up to E
       tags: [compositions]
       x-fr: [FR-07]
@@ -306,6 +324,7 @@ paths:
       - $ref: "#/components/parameters/PhaseId"
     patch:
       operationId: updatePhase
+      x-planned: US-12
       summary: Change a phase's description
       tags: [compositions]
       x-fr: [FR-07]
@@ -329,6 +348,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deletePhase
+      x-planned: US-12
       summary: Remove an empty phase
       tags: [compositions]
       x-fr: [FR-07]
@@ -350,6 +370,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: addFormulaLine
+      x-planned: US-12
       summary: Add a line of an active raw material to a phase of a draft
       tags: [compositions]
       x-fr: [FR-08, FR-09]
@@ -376,6 +397,7 @@ paths:
       - $ref: "#/components/parameters/FormulaLineId"
     put:
       operationId: updateFormulaLine
+      x-planned: US-12
       summary: Change a line's phase, raw material, share or q.s.
       tags: [compositions]
       x-fr: [FR-08, FR-09]
@@ -399,6 +421,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteFormulaLine
+      x-planned: US-12
       summary: Remove a line from a draft
       tags: [compositions]
       x-fr: [FR-08]
@@ -420,6 +443,7 @@ paths:
       - $ref: "#/components/parameters/FormulaLineId"
     post:
       operationId: moveFormulaLine
+      x-planned: US-12
       summary: Move a line up or down within its phase
       tags: [compositions]
       x-fr: [FR-08]
@@ -446,6 +470,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: submitFormulaVersion
+      x-planned: US-13
       summary: Submit a draft whose total is 100.00 % ±0.01 %
       tags: [approval]
       x-fr: [FR-12]
@@ -463,6 +488,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: withdrawFormulaVersion
+      x-planned: US-13
       summary: Withdraw a submitted version to draft
       tags: [approval]
       x-fr: [FR-12]
@@ -480,6 +506,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: returnFormulaVersion
+      x-planned: US-13
       summary: Return a submitted version to its author with a comment
       tags: [approval]
       x-fr: [FR-13]
@@ -502,6 +529,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: approveFormulaVersion
+      x-planned: US-13
       summary: Approve a submitted version, acknowledging its warnings
       description: Refused with 409 while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14); refused with 403 to a caller who edited the version, whatever roles they hold (BR-09). Records the applied limits (BR-16), supersedes the previous approved version and makes the other variants not selected (BR-25).
       tags: [approval]
@@ -525,6 +553,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: requestDeviation
+      x-planned: US-13
       summary: Request a deviation from an internal limit with a justification
       tags: [approval]
       x-fr: [FR-15]
@@ -551,6 +580,7 @@ paths:
       - $ref: "#/components/parameters/DeviationId"
     post:
       operationId: decideDeviation
+      x-planned: US-13
       summary: Accept or reject a deviation request
       tags: [approval]
       x-fr: [FR-15]
@@ -573,6 +603,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: takeOverFormulaVersion
+      x-planned: US-13
       summary: Become the author of another technologist's draft variant
       tags: [approval]
       x-fr: [FR-23]
@@ -590,6 +621,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: discardFormulaVersion
+      x-planned: US-13
       summary: Discard one's own draft variant, and the formula when it was its only version
       tags: [approval]
       x-fr: [FR-35]
@@ -611,6 +643,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: copyFormulaVersion
+      x-planned: US-13
       summary: Copy a version into a new formula with draft version 1 A
       tags: [approval]
       x-fr: [FR-22]
@@ -637,6 +670,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getFormulaSheet
+      x-planned: US-14
       summary: The formula sheet data of an approved or superseded version for a batch size
       description: The data formula-maker hands report-service, which produces the printable sheet. A version that was never approved answers 409 (BR-20); a caller without `Formula.Reader` (a marketing viewer) gets 403 (FR-20).
       tags: [outputs]
@@ -665,6 +699,7 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getInciList
+      x-planned: US-14
       summary: The INCI names of an approved or superseded version by ingredient total, highest first
       tags: [outputs]
       x-fr: [FR-31]
@@ -684,6 +719,7 @@ paths:
   /v1/raw-materials:
     get:
       operationId: listRawMaterials
+      x-planned: US-11
       summary: The raw material catalogue
       tags: [raw-materials]
       x-fr: [FR-30, FR-04]
@@ -701,6 +737,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createRawMaterial
+      x-planned: US-11
       summary: Add a raw material with the next free code
       tags: [raw-materials]
       x-fr: [FR-30]
@@ -725,6 +762,7 @@ paths:
       - $ref: "#/components/parameters/RawMaterialId"
     get:
       operationId: getRawMaterial
+      x-planned: US-11
       summary: A raw material with the formulas that use it
       tags: [raw-materials]
       x-fr: [FR-30, FR-04]
@@ -742,6 +780,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: updateRawMaterial
+      x-planned: US-11
       summary: Change a raw material; its composition only while no formula line uses it
       tags: [raw-materials]
       x-fr: [FR-30]
@@ -765,6 +804,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteRawMaterial
+      x-planned: US-11
       summary: Delete a raw material that no formula line uses
       tags: [raw-materials]
       x-fr: [FR-04]
@@ -782,6 +822,7 @@ paths:
       - $ref: "#/components/parameters/RawMaterialId"
     put:
       operationId: setRawMaterialStatus
+      x-planned: US-11
       summary: Mark a raw material inactive or active again
       tags: [raw-materials]
       x-fr: [FR-04]
@@ -805,6 +846,7 @@ paths:
   /v1/ingredients:
     get:
       operationId: listIngredients
+      x-planned: US-10
       summary: The ingredient dictionary with the effective limits of both product types
       tags: [ingredients]
       x-fr: [FR-28]
@@ -822,6 +864,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createIngredient
+      x-planned: US-10
       summary: Add an ingredient
       tags: [ingredients]
       x-fr: [FR-28]
@@ -847,6 +890,7 @@ paths:
       - $ref: "#/components/parameters/IngredientId"
     get:
       operationId: getIngredient
+      x-planned: US-10
       summary: An ingredient with its limits and the raw materials that consist of it
       tags: [ingredients]
       x-fr: [FR-28]
@@ -864,6 +908,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: renameIngredient
+      x-planned: US-10
       summary: Rename an ingredient that no raw material consists of
       tags: [ingredients]
       x-fr: [FR-28]
@@ -887,6 +932,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteIngredient
+      x-planned: US-10
       summary: Delete an ingredient that no raw material consists of
       tags: [ingredients]
       x-fr: [FR-28]
@@ -904,6 +950,7 @@ paths:
       - $ref: "#/components/parameters/IngredientId"
     get:
       operationId: listLimitChanges
+      x-planned: US-10
       summary: The history of an ingredient's limits, newest first
       description: Every save, verification and removal of a limit of the ingredient; the limit after a change applies from its moment until the next change (BR-27).
       tags: [ingredients]
@@ -929,6 +976,7 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     put:
       operationId: saveLimit
+      x-planned: US-10
       summary: Save the legal or internal limit of an ingredient for a product type
       description: Records a limit change (BR-27); the versions in force are flagged against the new limit (FR-37).
       tags: [ingredients]
@@ -952,6 +1000,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteLimit
+      x-planned: US-10
       summary: Remove a limit, leaving the limit for that product type missing when it was the only one
       description: Records a limit change (BR-27).
       tags: [ingredients]
@@ -975,6 +1024,7 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     post:
       operationId: verifyLimit
+      x-planned: US-10
       summary: Record that regulatory verified a limit today
       description: Records a limit change (BR-27).
       tags: [ingredients]
@@ -998,6 +1048,7 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     post:
       operationId: previewLimitImpact
+      x-planned: US-10
       summary: The versions in force that a limit change would flag as not compliant
       description: Saves nothing; regulatory sees the impact before saving (FR-37, BR-16).
       tags: [ingredients]

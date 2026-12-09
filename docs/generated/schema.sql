@@ -5,25 +5,25 @@
 CREATE TABLE user_account (
     user_account_key bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
     user_account_uid uuid DEFAULT gen_random_uuid() NOT NULL,
-    directory_id varchar(100) NOT NULL,
-    user_name varchar(200) NOT NULL,
-    last_sign_in_ts timestamp with time zone NOT NULL,
+    subject_id varchar(100) NOT NULL,
+    user_name varchar(200),
+    last_sign_in_ts timestamp with time zone,
     audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_create_by_user_account_key bigint NOT NULL,
     audit_update_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_update_by_user_account_key bigint NOT NULL,
     CONSTRAINT pk_user_account PRIMARY KEY (user_account_key),
-    CONSTRAINT ak1_user_account UNIQUE (directory_id),
+    CONSTRAINT ak1_user_account UNIQUE (subject_id),
     CONSTRAINT ak2_user_account UNIQUE (user_account_uid),
     CONSTRAINT ck_user_account_user_name CHECK (char_length(user_name) BETWEEN 1 AND 200),
     CONSTRAINT ck_user_account_last_sign_in_ts CHECK (last_sign_in_ts >= audit_create_ts)
 );
-COMMENT ON TABLE user_account IS 'User Account: The record formula-maker keeps of a user of the company user directory: the directory''s identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.';
+COMMENT ON TABLE user_account IS 'User Account: The record formula-maker keeps of a user of the company user directory: the directory''s identifier (the subject of their sign-in) and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. The System user is the account that signs the changes no person makes, such as the initial load of the catalogue and limits.';
 COMMENT ON COLUMN user_account.user_account_key IS 'User Account Key: Surrogate key of the user account.';
 COMMENT ON COLUMN user_account.user_account_uid IS 'User Account UID: Identifier of the user account in the API.';
-COMMENT ON COLUMN user_account.directory_id IS 'Directory Identifier: Identifier of the user in the company user directory, from the sign-in. Class: personal.';
-COMMENT ON COLUMN user_account.user_name IS 'User Name: The user''s first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. Class: personal.';
-COMMENT ON COLUMN user_account.last_sign_in_ts IS 'Last Sign In Timestamp: When the user last signed in and the name was refreshed.';
+COMMENT ON COLUMN user_account.subject_id IS 'Subject Identifier: Identifier of the user in the company user directory, the subject of their sign-in token; `system` for the System user. Class: personal.';
+COMMENT ON COLUMN user_account.user_name IS 'User Name: The user''s first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. Empty only within the request that creates the account (the stack''s audit trail creates it from the subject alone), which fills it from the sign-in, so every account the API shows has a name; `System` for the System user (both from US-10). Class: personal.';
+COMMENT ON COLUMN user_account.last_sign_in_ts IS 'Last Sign In Timestamp: When the user last signed in and the name was refreshed; empty for the System user, which never signs in, and only within the request that creates a user''s account.';
 COMMENT ON COLUMN user_account.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN user_account.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';
 COMMENT ON COLUMN user_account.audit_update_ts IS 'Audit Update Timestamp: When this row was last changed; the application sets it on every update.';

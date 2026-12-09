@@ -59,17 +59,17 @@ editors: the application creates them together (FR-06, FR-30, BR-09). The genera
 relationships from `user_account` to every table.
 
 ## user_account
-**User Account** – The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.
-Concept: user · System of record: company user directory (ADR-0001; formula-maker keeps the user's account, GLOSSARY user account, with the name)
+**User Account** – The record formula-maker keeps of a user of the company user directory: the directory's identifier (the subject of their sign-in) and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. The System user is the account that signs the changes no person makes, such as the initial load of the catalogue and limits.
+Concept: user · System of record: company user directory (ADR-0002; formula-maker keeps the user's account, GLOSSARY user account, with the name)
 Kind: master · Subject areas: Users · Exposed: yes
 
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |
 |---|---|---|---|---|---|---|---|---|
 | user_account_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the user account. | – |
 | user_account_uid | Public Identifier | no | AK2 | – | – | – | Identifier of the user account in the API. | – |
-| directory_id | Identifier | no | AK1 | – | – | personal | Identifier of the user in the company user directory, from the sign-in. | GLOSSARY user account; ADR-0001 |
-| user_name | Name | no | – | – | length 1..200 | personal | The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. | FR-38; NFR-02; ADR-0001; `web/src/domain/user.ts` |
-| last_sign_in_ts | Timestamp | no | – | – | check: last_sign_in_ts >= audit_create_ts | – | When the user last signed in and the name was refreshed. | ADR-0001 |
+| subject_id | Identifier | no | AK1 | – | – | personal | Identifier of the user in the company user directory, the subject of their sign-in token; `system` for the System user. | GLOSSARY user account; ADR-0002; feature grilling T-11 2026-12-09 |
+| user_name | Name | yes | – | – | length 1..200 | personal | The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets. Empty only within the request that creates the account (the stack's audit trail creates it from the subject alone), which fills it from the sign-in, so every account the API shows has a name; `System` for the System user (both from US-10). | FR-38; NFR-02; ADR-0002; `web/src/domain/user.ts`; feature grilling T-11 2026-12-09 |
+| last_sign_in_ts | Timestamp | yes | – | – | check: last_sign_in_ts >= audit_create_ts | – | When the user last signed in and the name was refreshed; empty for the System user, which never signs in, and only within the request that creates a user's account. | ADR-0002; feature grilling T-11 2026-12-09 |
 
 ## formula
 **Formula** – A product's quantitative composition in % w/w, identified by its number and name, with its versions.

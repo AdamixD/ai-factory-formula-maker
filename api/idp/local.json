@@ -1,0 +1,290 @@
+{
+  "interactiveLogin": true,
+  "tokenCallbacks": [
+    {
+      "issuerId": "local-entra",
+      "tokenExpiry": 3600,
+      "requestMappings": [
+        {
+          "requestParam": "client_id",
+          "match": "technologist",
+          "claims": {
+            "sub": "pairwise-technologist",
+            "oid": "00000000-0000-0000-0000-017361343169",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "technologist",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "Formula.Author",
+              "RawMaterial.Reader",
+              "Ingredient.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Technologist"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "senior-technologist",
+          "claims": {
+            "sub": "pairwise-senior-technologist",
+            "oid": "00000000-0000-0000-0000-000000000021",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "senior-technologist",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "Formula.Author",
+              "Formula.Reviewer",
+              "RawMaterial.Reader",
+              "RawMaterial.Editor",
+              "Ingredient.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Senior Technologist"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "head-of-rd",
+          "claims": {
+            "sub": "pairwise-head-of-rd",
+            "oid": "00000000-0000-0000-0000-000000000022",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "head-of-rd",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "Formula.Reviewer",
+              "Deviation.Decider",
+              "RawMaterial.Reader",
+              "Ingredient.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Head of R&D"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "regulatory",
+          "claims": {
+            "sub": "pairwise-regulatory",
+            "oid": "00000000-0000-0000-0000-000000000023",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "regulatory",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "RawMaterial.Reader",
+              "Ingredient.Reader",
+              "Ingredient.Editor"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Regulatory"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "marketing",
+          "claims": {
+            "sub": "pairwise-marketing",
+            "oid": "00000000-0000-0000-0000-000000000024",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "marketing",
+            "roles": [
+              "Formula.Viewer"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Marketing Viewer"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "viewer",
+          "claims": {
+            "sub": "pairwise-viewer",
+            "oid": "00000000-0000-0000-0000-253223054972",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "viewer",
+            "roles": [
+              "Example.Reader"
+            ],
+            "ver": "2.0",
+            "scp": "access_as_user",
+            "name": "Viewer"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "service",
+          "claims": {
+            "sub": "pairwise-service",
+            "oid": "00000000-0000-0000-0000-953409456196",
+            "tid": "00000000-0000-0000-0000-000000000000",
+            "aud": [
+              "api://local-api"
+            ],
+            "azp": "service",
+            "roles": [
+              "Example.Reader"
+            ],
+            "ver": "2.0"
+          }
+        }
+      ]
+    },
+    {
+      "issuerId": "local-ping",
+      "tokenExpiry": 3600,
+      "requestMappings": [
+        {
+          "requestParam": "client_id",
+          "match": "technologist",
+          "claims": {
+            "sub": "technologist",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "technologist",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "Formula.Author",
+              "RawMaterial.Reader",
+              "Ingredient.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "senior-technologist",
+          "claims": {
+            "sub": "senior-technologist",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "senior-technologist",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "Formula.Author",
+              "Formula.Reviewer",
+              "RawMaterial.Reader",
+              "RawMaterial.Editor",
+              "Ingredient.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "head-of-rd",
+          "claims": {
+            "sub": "head-of-rd",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "head-of-rd",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "Formula.Reviewer",
+              "Deviation.Decider",
+              "RawMaterial.Reader",
+              "Ingredient.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "regulatory",
+          "claims": {
+            "sub": "regulatory",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "regulatory",
+            "roles": [
+              "Formula.Viewer",
+              "Formula.Reader",
+              "RawMaterial.Reader",
+              "Ingredient.Reader",
+              "Ingredient.Editor"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "marketing",
+          "claims": {
+            "sub": "marketing",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "marketing",
+            "roles": [
+              "Formula.Viewer"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "viewer",
+          "claims": {
+            "sub": "viewer",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "viewer",
+            "roles": [
+              "Example.Reader"
+            ],
+            "scope": "openid profile"
+          }
+        },
+        {
+          "requestParam": "client_id",
+          "match": "service",
+          "claims": {
+            "sub": "service",
+            "aud": [
+              "api://local-api"
+            ],
+            "client_id": "service",
+            "roles": [
+              "Example.Reader"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,126 @@
 > The rules that apply to this product with their rationale and the checks that cite them;
 > a change is requested in ai-factory-core.
 
+## api
+
+Source: `policies/api/POLICY.md` version 0.1.0. Applies: file classes `contract`, `source`.
+
+### GR-API-001
+
+**MUST** – A fixed-precision decimal in the API is a string with a `pattern` that fixes its digits and decimal places, never a JSON number; the backend accepts only strings for it and serialises it as a string.
+
+Rationale: a JSON number loses precision across languages and parsers; a string with a pattern gives the same value and the same validation in TypeScript, Python and the invariant vectors (ADR-0051). Money, when a product first carries amounts, becomes a separate rule: an integer in the currency's minor unit with an ISO 4217 currency.
+
+Checks:
+- contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013) – `.github/workflows/ci.yml:201`
+- GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
+- GR-API-001 (test_GR_API_001_a_matching_string_is_accepted_and_serialised_as_a_string) – `api/tests/rules/test_api_rules.py:24`
+- GR-API-001 (test_GR_API_001_a_string_outside_the_pattern_is_refused) – `api/tests/rules/test_api_rules.py:31`
+- GR-API-001 (test_GR_API_001_a_json_number_is_refused) – `api/tests/rules/test_api_rules.py:37`
+- GR-API-001 (test_GR_API_001_a_decimal_of_the_application_fits_the_pattern) – `api/tests/rules/test_api_rules.py:42`
+- GR-API-001 (test_GR_API_001_a_decimal_from_a_numeric_38_18_column_loses_its_trailing_zeros) – `api/tests/rules/test_api_rules.py:52`
+- GR-API-001 (test_GR_API_001_the_json_schema_is_the_canons) – `api/tests/rules/test_api_rules.py:58`
+- GR-API-001 (test_GR_API_001_percent3_accepts_a_percent_with_three_decimals_and_serialises_a_string) – `api/tests/rules/test_api_rules.py:69`
+- GR-API-001 (test_GR_API_001_percent3_refuses_a_string_outside_0_to_100_or_three_decimals) – `api/tests/rules/test_api_rules.py:78`
+- GR-API-001 (test_GR_API_001_percent3_refuses_a_json_number) – `api/tests/rules/test_api_rules.py:84`
+- GR-API-001 (test_GR_API_001_percent3_json_schema_is_the_canons) – `api/tests/rules/test_api_rules.py:89`
+- GR-API-001 (test_GR_API_001_percent3_from_a_json_number_is_a_422_problem) – `api/tests/rules/test_api_rules.py:96`
+
+## auth
+
+Source: `policies/auth/POLICY.md` version 0.2.0. Applies: file classes `source`, `contract`.
+
+### GR-AUTH-001
+
+**MUST** – Application code calls another system only through a client of the upstream factory built for an entry of `contracts/upstreams.yaml`, never through its own HTTP client.
+
+Rationale: one factory gives every call its timeout, `traceparent`, HTTPS and redacted logs, and the list shows reviewers and the identity team every dependency (ADR-0049).
+
+Checks:
+- GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
+- GR-AUTH-001 import layers (import-linter) – `.github/workflows/fastapi.yml:93`
+- GR-AUTH-001 (test_GR_AUTH_001_httpx_outside_the_factory_fails) – `api/tests/rules/test_import_rules.py:44`
+- GR-AUTH-001 (test_GR_AUTH_001_httpx_in_integrations_passes) – `api/tests/rules/test_import_rules.py:52`
+- GR-AUTH-001 (test_GR_AUTH_001_requests_and_urllib_are_banned) – `api/tests/rules/test_lint_rules.py:50`
+- GR-AUTH-001 (test_GR_AUTH_001_an_upstream_outside_the_list_has_no_client) – `api/tests/test_upstream.py:256`
+
+### GR-AUTH-002
+
+**MUST** – An upstream uses `basic` or `api-key` authentication only when its entry says `in-idp: false`; an upstream registered in the identity provider uses an OIDC mode.
+
+Rationale: long-lived shared secrets are the exception for systems without OIDC, not a shortcut around the identity provider (ADR-0049).
+
+Checks:
+- GR-AUTH-002 contracts/upstreams.yaml - basic and api-key only outside the identity provider, secrets named not given (ai-factory-core ADR-0049) – `.github/workflows/ci.yml:212`
+- GR-AUTH-002 (test_GR_AUTH_002_shared_secrets_only_outside_the_identity_provider) – `api/tests/rules/test_auth_rules.py:29`
+- GR-AUTH-002 (test_GR_AUTH_002_basic_on_an_upstream_in_the_identity_provider_is_refused) – `api/tests/test_upstream.py:146`
+
+### GR-AUTH-003
+
+**MUST** – No endpoint accepts Basic authentication or an API key; the API's security schemes are OIDC, OAuth2 or bearer only.
+
+Rationale: one inbound model (ADR-0045) keeps authentication and its audit in one place; a consumer outside the identity provider needs its own ADR (ADR-0049).
+
+Checks:
+- GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
+- GR-AUTH-003 (test_GR_AUTH_003_the_api_offers_only_oidc_oauth2_or_bearer) – `api/tests/rules/test_auth_rules.py:36`
+- GR-AUTH-003 (test_GR_AUTH_003_basic_and_api_key_schemes_are_refused) – `api/tests/rules/test_auth_rules.py:52`
+- GR-AUTH-003 (test_GR_AUTH_003_inbound_basic_and_api_keys_are_banned) – `api/tests/rules/test_lint_rules.py:54`
+
+### GR-AUTH-004
+
+**MUST** – Every `/v1` operation declares the application role it requires, named `<Object>.<Role>` with a noun for the role (`Report.Reader`, `Report.Writer`, `Item.Author`), through `require_role`; an operation without one is refused by the checks (deny by default). A role comes only from the token's roles claim, for users and applications (client credentials) alike; scopes only narrow a delegated token and never grant a role; an `oauth2` client-credentials scheme of the canon lists role names as its scopes.
+
+Rationale: roles assigned in the identity provider are the one permission model for users and services, and a forgotten endpoint stays closed (ADR-0045, OWASP API1 and API5).
+
+Checks:
+- GR-AUTH-004 (test_GR_AUTH_004_every_v1_operation_declares_a_role) – `api/tests/rules/test_oidc_rules.py:36`
+- GR-AUTH-004 (test_GR_AUTH_004_an_operation_without_a_role_is_found) – `api/tests/rules/test_oidc_rules.py:40`
+
+### GR-AUTH-005
+
+**MUST** – Production accepts tokens only from its identity provider's issuer: a local profile (`local-entra`, `local-ping`) refuses to start when `ENVIRONMENT=production`, and the production issuer matches its profile's allowlist; no setting turns authentication off.
+
+Rationale: a development issuer mints any role for anyone; it must never be trusted in production (ADR-0045).
+
+Checks:
+- GR-AUTH-005 (test_GR_AUTH_005_a_local_profile_is_refused_in_production) – `api/tests/rules/test_oidc_rules.py:55`
+- GR-AUTH-005 (test_GR_AUTH_005_production_accepts_only_allowed_issuers) – `api/tests/rules/test_oidc_rules.py:76`
+- GR-AUTH-005 (test_GR_AUTH_005_a_missing_configuration_is_refused) – `api/tests/rules/test_oidc_rules.py:87`
+
+### GR-AUTH-006
+
+**MUST** – Application code uses no identity provider's SDK and no provider-specific claim name (`oid`, `scp`, `tid`, `azp`, …); the claims are read only through the IdP profile (`app/core/oidc.py`) and the `Principal` it gives.
+
+Rationale: the provider is configuration – moving from Entra ID to PingFederate changes the profile, not the product (ADR-0045).
+
+Checks:
+- GR-AUTH-006 (test_GR_AUTH_006_provider_sdks_are_banned) – `api/tests/rules/test_oidc_rules.py:97`
+- GR-AUTH-006 (test_GR_AUTH_006_provider_claims_only_in_the_profile_module) – `api/tests/rules/test_oidc_rules.py:102`
+
+### GR-AUTH-007
+
+**MUST** – A call to an upstream in the identity provider carries a token issued for that upstream's audience – client credentials without a user, a delegated exchange (on-behalf-of or RFC 8693) with one – through `upstream.client(name)` or `upstream.client(name, on_behalf_of=principal)`; a received token is never forwarded, and application code never reads it.
+
+Rationale: a forwarded token is valid for the wrong audience and with the caller's whole scope; an exchanged token is limited to the callee and keeps the user in its audit (ADR-0045, ADR-0049).
+
+Checks:
+- GR-AUTH-007 (test_GR_AUTH_007_application_code_never_reads_the_inbound_token) – `api/tests/rules/test_oidc_rules.py:144`
+- GR-AUTH-007 (test_GR_AUTH_007_a_delegated_token_is_issued_to_the_upstream_for_the_user) – `api/tests/test_oidc_client.py:245`
+- GR-AUTH-007 (test_GR_AUTH_007_a_delegated_call_sends_an_exchanged_token_never_the_callers) – `api/tests/test_upstream.py:183`
+- GR-AUTH-007 (test_GR_AUTH_007_a_delegated_upstream_needs_the_callers_principal) – `api/tests/test_upstream.py:213`
+
+### GR-AUTH-008
+
+**MUST** – The service authenticates to the identity provider as one client with `private_key_jwt` (`OIDC_CLIENT_ID`, `OIDC_CLIENT_KEY`, `OIDC_CLIENT_KEY_ID`); no client secret appears in `contracts/upstreams.yaml`, the settings or `contracts/idp.yaml`.
+
+Rationale: a signed assertion proves the client without a shared secret that can leak or be replayed; the identity team registers only the public key (ADR-0045, RFC 7523).
+
+Checks:
+- GR-AUTH-008 (test_GR_AUTH_008_the_list_of_upstreams_holds_no_client_secret) – `api/tests/rules/test_oidc_rules.py:167`
+- GR-AUTH-008 (test_GR_AUTH_008_the_manifest_declares_private_key_jwt_only) – `api/tests/rules/test_oidc_rules.py:183`
+- GR-AUTH-008 (test_GR_AUTH_008_the_settings_hold_a_private_key_never_a_client_secret) – `api/tests/rules/test_oidc_rules.py:194`
+
 ## data-model
 
 Source: `policies/data-model/POLICY.md` version 0.2.0. Applies: file classes `data`, `contract`.
@@ -194,6 +314,8 @@ Source: `policies/errors/POLICY.md` version 0.2.0. Applies: file classes `source
 Rationale: a swallowed error turns a failure into wrong data that surfaces far from its cause.
 
 Checks:
+- GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
+- GR-ERR-001 (test_GR_ERR_001_empty_except_is_caught_even_with_noqa) – `api/tests/rules/test_lint_rules.py:31`
 - GR-ERR-001: an empty catch block is an error in every linted file – `web/eslint.rules.test.ts:462`
 
 ### GR-ERR-002
@@ -203,7 +325,42 @@ Checks:
 Rationale: the cause chain is the only link from the translated error to the real stack trace.
 
 Checks:
+- GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
+- GR-ERR-002 (test_GR_ERR_002_raise_in_except_keeps_the_cause) – `api/tests/rules/test_lint_rules.py:35`
 - GR-ERR-002: an error thrown while handling another keeps it as the cause – `web/eslint.rules.test.ts:472`
+
+### GR-ERR-003
+
+**MUST** – HTTP error responses are RFC 9457 Problem Details: `Content-Type: application/problem+json` with at least `type`, `title` and `status`.
+
+Rationale: one standard error shape across stacks gives clients and the generated frontend types a single schema.
+
+Checks:
+- GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
+- GR-ERR-003 GR-LOG-001 image smoke - migration step, /health and /ready, the 413 problem through the production server, non-root, system packages, JSON logs – `.github/workflows/fastapi.yml:259`
+- GR-ERR-003 (test_GR_ERR_003_a_response_that_is_not_a_problem_is_caught) – `api/tests/rules/test_error_rules.py:81`
+- GR-ERR-003 (test_GR_ERR_003_4xx_responses_are_problem_details) – `api/tests/rules/test_error_rules.py:98`
+- GR-ERR-003 (test_GR_ERR_003_422_names_each_invalid_field_with_a_code) – `api/tests/rules/test_error_rules.py:112`
+- GR-ERR-003 (test_GR_ERR_003_a_body_that_is_not_well_formed_json_is_one_status) – `api/tests/rules/test_error_rules.py:133`
+- GR-ERR-003 (test_GR_ERR_003_the_malformed_body_status_follows_the_constant) – `api/tests/rules/test_error_rules.py:142`
+- GR-ERR-003 (test_GR_ERR_003_a_declared_oversize_body_is_a_413_problem) – `api/tests/rules/test_error_rules.py:181`
+- GR-ERR-003 (test_GR_ERR_003_a_streamed_oversize_body_is_a_413_problem) – `api/tests/rules/test_error_rules.py:185`
+- GR-ERR-003 (test_GR_ERR_003_a_raw_read_over_the_limit_is_a_413_problem) – `api/tests/rules/test_error_rules.py:190`
+- GR-ERR-003 (test_GR_ERR_003_the_unexpected_error_handler_answers_a_wrapped_413_with_the_problem) – `api/tests/rules/test_error_rules.py:197`
+- GR-ERR-003 (test_GR_ERR_003_an_operation_limit_is_a_413_problem) – `api/tests/rules/test_error_rules.py:215`
+- GR-ERR-003 (test_GR_ERR_003_a_body_within_the_limit_is_handled) – `api/tests/rules/test_error_rules.py:220`
+- GR-ERR-003 (test_GR_ERR_003_the_body_limit_is_the_applications) – `api/tests/rules/test_error_rules.py:226`
+
+### GR-ERR-004
+
+**MUST** – A 5xx response body carries only `type`, `title`, `status` and `trace_id`; the details stay in the log.
+
+Rationale: stack traces, SQL and paths map the system for an attacker; the `trace_id` finds the full error in the log.
+
+Checks:
+- GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
+- GR-ERR-004 (test_GR_ERR_004_details_in_a_5xx_body_are_caught) – `api/tests/rules/test_error_rules.py:93`
+- GR-ERR-004 (test_GR_ERR_004_a_5xx_body_has_only_type_title_status_and_trace_id) – `api/tests/rules/test_error_rules.py:238`
 
 ## git
 
@@ -286,6 +443,55 @@ Rationale: `scripts/ci/check_breaking.py` (CI `Commit messages`) reads the signa
 Checks:
 - A breaking change carries ! in the title (GR-GIT-009, core ADR-0074) – `.github/workflows/ci.yml:101`
 
+## logging
+
+Source: `policies/logging/POLICY.md` version 0.2.0. Applies: file classes `source`.
+Artefacts: [`log-entry.schema.json`](policies/logging/log-entry.schema.json).
+
+### GR-LOG-001
+
+**MUST** – Every application log entry is one JSON object with `timestamp`, `level`, `service`, `event` and `trace_id` (`null` outside a request or job), as defined in `log-entry.schema.json`.
+
+Rationale: one shape across services lets one query follow a request through every log.
+
+Checks:
+- GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
+- GR-ERR-003 GR-LOG-001 image smoke - migration step, /health and /ready, the 413 problem through the production server, non-root, system packages, JSON logs – `.github/workflows/fastapi.yml:259`
+- GR-LOG-001 (test_GR_LOG_001_entry_matches_the_schema_outside_a_request) – `api/tests/rules/test_logging_rules.py:32`
+- GR-LOG-001 (test_GR_LOG_001_entry_matches_the_schema_inside_a_request) – `api/tests/rules/test_logging_rules.py:39`
+- GR-LOG-001 (test_GR_LOG_001_an_entry_outside_the_schema_is_caught) – `api/tests/rules/test_logging_rules.py:68`
+- GR-LOG-001 (test_GR_LOG_001_free_text_of_a_library_stays_valid) – `api/tests/rules/test_logging_rules.py:73`
+- GR-LOG-001 (test_GR_LOG_001_the_unhandled_error_is_logged_as_json) – `api/tests/rules/test_logging_rules.py:80`
+
+### GR-LOG-002
+
+**MUST** – Application code writes diagnostics only through the configured logger.
+
+Rationale: output that bypasses the logger has no level, no `trace_id` and no redaction.
+
+Checks:
+- GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
+- GR-LOG-002 (test_GR_LOG_002_print_is_caught) – `api/tests/rules/test_lint_rules.py:39`
+
+### GR-LOG-003
+
+**MUST** – The logger replaces the value of any field named `password`, `secret`, `token`, `api_key`, `authorization` or `cookie` (case-insensitive, also as a name suffix) with `[REDACTED]`.
+
+Rationale: logs leave the application (aggregators, tickets, screenshots); redaction in the logger protects every call site at once.
+
+Checks:
+- GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
+- GR-LOG-003 (test_GR_LOG_003_sensitive_fields_are_redacted) – `api/tests/rules/test_logging_rules.py:117`
+- GR-LOG-003 (test_GR_LOG_003_other_fields_stay) – `api/tests/rules/test_logging_rules.py:124`
+
+### GR-LOG-004
+
+**SHOULD** – `event` is a stable snake_case name, and variable data goes into separate fields.
+
+Rationale: a stable name can be counted and alerted on; interpolated text cannot.
+
+Checks: none – review only.
+
 ## secrets
 
 Source: `policies/secrets/POLICY.md` version 0.1.0. Applies: always.
@@ -298,6 +504,10 @@ Rationale: git history is permanent and copied to every clone; a committed secre
 
 Checks:
 - No secret in the commits of this event (GR-SEC-001) – `.github/workflows/ci.yml:52`
+- GR-ERR-001 GR-ERR-002 GR-LOG-002 GR-SEC-001 GR-AUTH-001 GR-AUTH-003 ruff with --ignore-noqa (a noqa comment never hides a rule) – `.github/workflows/fastapi.yml:84`
+- GR-SEC-001 (test_GR_SEC_001_environment_is_read_only_by_settings) – `api/tests/rules/test_lint_rules.py:43`
+- GR-SEC-001 (test_GR_SEC_001_secret_settings_are_secret_str) – `api/tests/rules/test_secret_rules.py:35`
+- GR-SEC-001 (test_GR_SEC_001_a_secret_never_shows_in_repr) – `api/tests/rules/test_secret_rules.py:42`
 
 ### GR-SEC-002
 
@@ -307,6 +517,9 @@ Rationale: `.env` files hold real values by design; the example file documents t
 
 Checks:
 - Only .env.example is committed (GR-SEC-002) – `.github/workflows/ci.yml:60`
+- GR-ERR-003 GR-ERR-004 GR-LOG-001 GR-LOG-003 GR-SEC-002 GR-API-001 tests without the database (rule tests in tests/rules) – `.github/workflows/fastapi.yml:151`
+- GR-SEC-002 (test_GR_SEC_002_env_files_are_ignored) – `api/tests/rules/test_secret_rules.py:26`
+- GR-SEC-002 (test_GR_SEC_002_env_example_is_committed) – `api/tests/rules/test_secret_rules.py:30`
 
 ### GR-SEC-003
 
