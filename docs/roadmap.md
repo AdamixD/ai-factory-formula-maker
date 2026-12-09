@@ -1,14 +1,25 @@
 # Roadmap – formula-maker
 
 ## Stage
-- Current: P3
+- Current: P4
 - Stages: P0a, P0b, P1, P2, P3, P4, P5
-- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model); passed 2026-12-05 (T-06, PR #52), in core's data model convention since E8 (T-07, PR #68). The proof of concept stops after P3: P4 starts when the product owner starts E4
+- Gate: P5 – every operation of `contracts/openapi.yaml` is built and no `x-planned` marker is left (`uv run python -m scripts.gates all` in `api/`, CI `API database`; core T-29); T-04 and T-05 done (product owner, P2 acceptance 2026-12-05), T-05 with T-12 (#79 P9)
 - Done when: every Now item is done
 
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
+| E4 | Backend against contract 0.x | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-20, FR-22, FR-23, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36, FR-37, FR-38, FR-39 | E3, E8 | ready | #79 | P3 → P4 gate passed 2026-12-09 (T-06 PR #52, T-07 PR #68, no open deferred findings); started by the product owner 2026-12-09; epic grilling P1–P9 in #79 |
+| T-10 | Align the contract with core's contract rules as 0.3.0: `/v1` paths, the `oauth2` scheme with the application roles of ADR-0002, core's `Problem` and `ProblemError` | FR-20 | T-07 | ready | #80 | item of E4 (product owner 2026-12-09, #60 G3; #79 P2, P3): the application roles, one per operation, and the mapping of the directory groups in ADR-0002 (feature grilling Q1–Q4, #80) |
+| T-11 | Add the `fastapi` stack with the baseline migration, `contracts/idp.yaml` and `x-planned` on every operation | – | T-10 | planned | #81 | core runbook product-sync §6 at v0.3.4 (sync #78); #79 P2; the roles and groups of ADR-0002 |
+| T-09 | Invariant vectors (`tests/vectors/`, core FR-29) with `x-invariants` in the contract and the prototype's registry | – | T-10 | planned | #82 | item of E4 (product owner 2026-12-09, #60 G1; #79 P2): candidate rules BR-01, BR-02, BR-03, BR-05/BR-21, BR-12, BR-13, BR-17, BR-24; alongside T-11 |
+| US-10 | Signed-in user and the ingredient dictionary with limits, their verification and history, and the compliance flag after a limit change, on the backend | FR-20, FR-28, FR-37, FR-39 | T-11, T-09 | planned | – | contract: `/me`, `/ingredients` and its limit paths (#79 P1, P2) |
+| US-11 | Raw material catalogue with inactive raw materials and the initial load of the catalogue and limits, on the backend | FR-03, FR-04, FR-30 | US-10 | planned | – | contract: `/raw-materials` and its paths; FR-03 loaded as written (#79 P8) |
+| US-12 | Formulas, versions and variants with the draft composition, the live total, water q.s. and the limit check, on the backend | FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-27, FR-29, FR-32, FR-36 | US-11 | planned | – | contract: `/formulas`, `/formula-versions` (read, composition), `/phases`, `/formula-lines` |
+| US-13 | Submit, withdraw, approve and return a version with deviations; take over, discard and copy, on the backend | FR-12, FR-13, FR-14, FR-15, FR-22, FR-23, FR-35 | US-12 | planned | – | contract: the approval paths of `/formula-versions` and `/deviations` |
+| US-14 | Formula sheet through report-service, batch scaling and the marketing INCI list, on the backend | FR-17, FR-31, FR-38 | US-13 | planned | – | contract: `formula-sheet`, `inci-list`; waits for report-service's story after its US-02 that adds the optional `rawMaterialCode`, `approverName`, `deviations[]` and `supersededBy` to its recipe card input (#79 P4); export in whole grams, a 0.0 g line blocks it (P5; rules for US-14's spec and, if they narrow FR-17 or FR-38, a change request at its feature grilling); the PDF is returned at once and nothing is stored (P6) |
+| T-08 | Align the prototype's domain schemas and mocks (`web/src/domain`) with contract 0.3.0 | – | T-10 | planned | – | item of E4 (product owner 2026-12-09, #60 Q3; #79 P7): stays on mocks; uses the mapping of the earlier names in `contracts/openapi.yaml`; also fixes the deferred review findings #15 R2-2, #21 R2-3, #32 R3-3, #35 R3-2 and R3-4 in the files it rewrites (product owner 2026-12-09, #71) |
+| T-12 | Switch the prototype to the backend: the generated web client and user sign-in | – | T-08, US-14 | deferred | – | returns with core v0.4.0 (core US-23 generated web client, US-28 user sign-in; #79 P7); T-05 (Bug #41) goes with it (#79 P9) |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -17,10 +28,6 @@
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E4 | Backend against contract 0.x | – | E3, E8 | deferred | – | outside this proof of concept, which stops after P3; returns when the product owner starts P4; its first items are T-08, T-09 and T-10, after T-07 (done) |
-| T-08 | Align the prototype's domain schemas and mocks (`web/src/domain`) with contract 0.2.0 | – | T-07 | deferred | – | item of E4 (product owner 2026-12-09, #60 Q3): `web/` stays out of T-07; uses the mapping of 0.1.0 to 0.2.0 names in `contracts/openapi.yaml`; also fixes the deferred review findings #15 R2-2, #21 R2-3, #32 R3-3, #35 R3-2 and R3-4 in the files it rewrites (product owner 2026-12-09, #71); returns with E4 |
-| T-09 | Invariant vectors (`tests/vectors/`, core FR-29) with `x-invariants` in the contract and the prototype's registry | – | T-07 | deferred | – | item of E4 (product owner 2026-12-09, #60 G1): candidate rules BR-01, BR-02, BR-03, BR-05/BR-21, BR-12, BR-13, BR-17, BR-24; returns with E4 |
-| T-10 | Align the contract with core's contract rules: the oauth2 scheme with application roles, core's `Problem` and `ProblemError` | – | T-07 | deferred | – | item of E4 (product owner 2026-12-09, #60 G3): the role names and error codes are decided with the backend and the identity provider (ADR-0001); returns with E4 |
 | E5 | Fragrance allergen declaration from raw material compositions | FR-26 | E3 | deferred | – | second step (SRC-04@v1 §Ustalenia); returns when regulatory supplies the IFRA allergen data |
 | E6 | Import of legal limits from CosIng | – | E3 | deferred | – | the first release keeps limits as a manual dictionary (product grilling 2026-12-03); returns when regulatory asks for the import |
 | E7 | Start a variant from a not-selected variant | FR-34 | E3 | deferred | – | Could (CR-003); returns when the product owner asks for it after the first release |
@@ -44,7 +51,7 @@
 | E2 | P2 acceptance of prototype v1 | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-20, FR-22, FR-23, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36, FR-37, FR-38 | E1 | done | #44 | – |
 | T-02 | Accept prototype v1 with the product owner (af-prototype) | FR-03, FR-04, FR-05, FR-06, FR-07, FR-08, FR-09, FR-10, FR-12, FR-13, FR-14, FR-15, FR-17, FR-20, FR-22, FR-23, FR-27, FR-28, FR-29, FR-30, FR-31, FR-32, FR-35, FR-36, FR-37, FR-38 | E1 | done | #45 | acceptance record docs/ux/acceptance/prototype-v1.md, merged with this item |
 | T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | done | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
-| E3 | P3 data model and contract 0.x | – | E2 | done | #49 | the P4 gate passed with T-06 (PR #52); the proof of concept stops after P3 (product owner, 2026-12-05): E4 waits in Later |
+| E3 | P3 data model and contract 0.x | – | E2 | done | #49 | the P4 gate passed with T-06 (PR #52); the proof of concept stopped after P3 (product owner, 2026-12-05): E4 waited in Later until the product owner started it on 2026-12-09 (#79) |
 | T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | FR-39 | E2 | done | #50 | scope decided in its grilling 2026-12-05 (specs/050-data-model-contract Clarifications): users and roles from the company user directory (ADR-0001, proposed); the formula sheet data with the raw materials (CR-007, FR-38); no "below 1 %" rule for the marketing INCI list; the history of limits (CR-008, FR-39) in the model and the contract, no history screen; #7, #25, #32 R3-2 and #35 R3-1 fixed, #39 R3-5 through CR-006 (FR-37) |
-| E8 | P3 data model in core's data model convention | – | E3 | done | #66 | core v0.3.x (core ADR-0068, core US-29); the product stays in P3 and E4 stays deferred; done with T-07 (PR #68) |
+| E8 | P3 data model in core's data model convention | – | E3 | done | #66 | core v0.3.x (core ADR-0068, core US-29); the product stayed in P3 and E4 deferred until #79; done with T-07 (PR #68) |
 | T-07 | Migrate the data model to core's convention, contract 0.2.0 and the model package (af-derive-model) | – | T-06 | done | #60 | removes the legacy marker of #63 (core FR-42); decisions of the product owner 2026-12-09 in #60: product domains with the exact precision (BR-03, BR-17), contract 0.2.0 with the convention's names and a mapping from the 0.1.0 names, `web/` out of scope (T-08), invariant vectors out of scope (T-09), the security scheme and the problem schemas out of scope (T-10), the `Not breaking:` line; specs/060-data-model-convention |

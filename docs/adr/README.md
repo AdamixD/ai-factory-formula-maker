@@ -11,3 +11,4 @@ skill writes them.
 | ADR | Title | Status |
 |---|---|---|
 | [ADR-0001](ADR-0001-users-and-roles-from-the-company-directory.md) | Users sign in with the company account and get their roles from the company user directory | accepted |
+| [ADR-0002](ADR-0002-company-sign-in-with-application-roles-assigned-to-directory-groups.md) | Users sign in with the company account, and each operation requires one application role that IT assigns to the directory groups | proposed |
