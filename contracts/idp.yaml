@@ -1,0 +1,41 @@
+# What formula-maker needs from its identity provider (core US-27, ADR-0045; schema
+# .factory/schemas/idp.schema.json). The identity team applies it by hand.
+# Users sign in with their company account; IT assigns each directory group of the five business
+# roles the application roles below (ADR-0002, FR-20). Only people hold them: no other system calls
+# formula-maker (T-11 feature grilling, 2026-12-09). The client for formula-maker's own call to
+# report-service comes with US-14; the redirect URIs with user sign-in in the browser (T-12).
+# Development and CI use the local issuer of api/compose.yaml (personas in api/idp/local.json).
+schema: 1
+application:
+  name: formula-maker
+  description: Formulas of cosmetic products with their versions, the raw material catalogue and the ingredient dictionary with its limits.
+  audience: api://formula-maker
+roles:
+  - name: Formula.Viewer
+    description: Read the signed-in user, the formula list, a formula and the INCI list; a caller without Formula.Reader gets the marketing view. Directory groups - technologist, senior technologist, head of R&D, regulatory, marketing viewer.
+    members: [users]
+  - name: Formula.Reader
+    description: Read drafts, compositions and the work history, and export the formula sheet. Directory groups - technologist, senior technologist, head of R&D, regulatory.
+    members: [users]
+  - name: Formula.Author
+    description: Create formulas and variants, edit phases, lines and the product type, submit, withdraw, request a deviation, take over, discard and copy. Directory groups - technologist, senior technologist.
+    members: [users]
+  - name: Formula.Reviewer
+    description: Approve or return a submitted version. Directory groups - senior technologist, head of R&D.
+    members: [users]
+  - name: Deviation.Decider
+    description: Decide a requested deviation. Directory group - head of R&D.
+    members: [users]
+  - name: RawMaterial.Reader
+    description: Read the raw material catalogue. Directory groups - technologist, senior technologist, head of R&D, regulatory.
+    members: [users]
+  - name: RawMaterial.Editor
+    description: Create, change, delete, activate and deactivate raw materials. Directory group - senior technologist.
+    members: [users]
+  - name: Ingredient.Reader
+    description: Read the ingredient dictionary, the limits and their history. Directory groups - technologist, senior technologist, head of R&D, regulatory.
+    members: [users]
+  - name: Ingredient.Editor
+    description: Change ingredients and limits, verify limits and preview the impact of a limit change. Directory group - regulatory.
+    members: [users]
+redirect-uris: []
