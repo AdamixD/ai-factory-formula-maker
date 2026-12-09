@@ -1,0 +1,12 @@
+{
+  "invariant": "verification-date",
+  "description": "A limit's verification date is not in the future: it is at most today.",
+  "rules": ["FR-28"],
+  "cases": [
+    {"name": "today", "input": {"verificationDate": "2026-12-09", "today": "2026-12-09"}, "valid": true},
+    {"name": "an earlier day", "input": {"verificationDate": "2026-11-30", "today": "2026-12-09"}, "valid": true},
+    {"name": "the last day of the previous year", "input": {"verificationDate": "2025-12-31", "today": "2026-01-01"}, "valid": true},
+    {"name": "tomorrow", "input": {"verificationDate": "2026-12-10", "today": "2026-12-09"}, "valid": false, "errorCode": "verification-date-in-future"},
+    {"name": "the first day of the next year", "input": {"verificationDate": "2027-01-01", "today": "2026-12-31"}, "valid": false, "errorCode": "verification-date-in-future"}
+  ]
+}

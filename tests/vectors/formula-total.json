@@ -1,0 +1,16 @@
+{
+  "invariant": "formula-total",
+  "description": "A version is submitted only when its total is 100 % ±0.01 %; a q.s. line takes the rest of 100 % while the other lines do not exceed it.",
+  "rules": ["BR-01", "FR-12"],
+  "cases": [
+    {"name": "exactly 100", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "29.5", "qsFlag": false}, {"lineSharePct": "0.5", "qsFlag": false}]}, "valid": true},
+    {"name": "at the lower tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "29.99", "qsFlag": false}]}, "valid": true},
+    {"name": "at the upper tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "30.01", "qsFlag": false}]}, "valid": true},
+    {"name": "a q.s. line takes the rest", "input": {"lines": [{"lineSharePct": "20", "qsFlag": false}, {"lineSharePct": "5.5", "qsFlag": false}, {"lineSharePct": null, "qsFlag": true}]}, "valid": true},
+    {"name": "a q.s. line with the others at exactly 100", "input": {"lines": [{"lineSharePct": "60", "qsFlag": false}, {"lineSharePct": "40", "qsFlag": false}, {"lineSharePct": null, "qsFlag": true}]}, "valid": true},
+    {"name": "below the tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "29.989", "qsFlag": false}]}, "valid": false, "errorCode": "total-missing"},
+    {"name": "no line at all", "input": {"lines": []}, "valid": false, "errorCode": "total-missing"},
+    {"name": "above the tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "30.011", "qsFlag": false}]}, "valid": false, "errorCode": "total-excess"},
+    {"name": "a q.s. line with the others above 100", "input": {"lines": [{"lineSharePct": "60", "qsFlag": false}, {"lineSharePct": "40.001", "qsFlag": false}, {"lineSharePct": null, "qsFlag": true}]}, "valid": false, "errorCode": "total-overflow"}
+  ]
+}

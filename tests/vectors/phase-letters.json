@@ -1,0 +1,11 @@
+{
+  "invariant": "phase-letters",
+  "description": "A phase is added at the first free letter from A to E; a version has at most five phases.",
+  "rules": ["BR-13", "FR-07"],
+  "cases": [
+    {"name": "the three phases of a new formula", "input": {"phaseLetterCodes": ["a", "b", "c"]}, "valid": true},
+    {"name": "a gap after a removal", "input": {"phaseLetterCodes": ["a", "c"]}, "valid": true},
+    {"name": "four phases", "input": {"phaseLetterCodes": ["a", "b", "c", "d"]}, "valid": true},
+    {"name": "all five letters taken", "input": {"phaseLetterCodes": ["a", "b", "c", "d", "e"]}, "valid": false, "errorCode": "phase-limit-reached"}
+  ]
+}

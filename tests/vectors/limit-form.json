@@ -1,0 +1,21 @@
+{
+  "invariant": "limit-form",
+  "description": "A numeric limit has a value and no condition, a text condition has a non-blank text and no value, and a limit that is not restricted has neither.",
+  "rules": ["FR-28"],
+  "cases": [
+    {"name": "a number", "input": {"limitFormCode": "number", "maxSharePct": "0.5", "conditionDesc": null}, "valid": true},
+    {"name": "a number without the condition field", "input": {"limitFormCode": "number", "maxSharePct": "1"}, "valid": true},
+    {"name": "a text condition", "input": {"limitFormCode": "text", "maxSharePct": null, "conditionDesc": "Only in products for adults"}, "valid": true},
+    {"name": "a text condition without the value field", "input": {"limitFormCode": "text", "conditionDesc": "As IFRA allows"}, "valid": true},
+    {"name": "not restricted", "input": {"limitFormCode": "not_restricted", "maxSharePct": null, "conditionDesc": null}, "valid": true},
+    {"name": "not restricted without either field", "input": {"limitFormCode": "not_restricted"}, "valid": true},
+    {"name": "a number without a value", "input": {"limitFormCode": "number", "maxSharePct": null, "conditionDesc": null}, "valid": false, "errorCode": "limit-value-missing"},
+    {"name": "a number without the value field", "input": {"limitFormCode": "number", "conditionDesc": null}, "valid": false, "errorCode": "limit-value-missing"},
+    {"name": "a text condition without a text", "input": {"limitFormCode": "text", "maxSharePct": null, "conditionDesc": null}, "valid": false, "errorCode": "limit-condition-missing"},
+    {"name": "a text condition of spaces", "input": {"limitFormCode": "text", "maxSharePct": null, "conditionDesc": "   "}, "valid": false, "errorCode": "limit-condition-missing"},
+    {"name": "a text condition with a value", "input": {"limitFormCode": "text", "maxSharePct": "0.5", "conditionDesc": "As IFRA allows"}, "valid": false, "errorCode": "limit-value-not-allowed"},
+    {"name": "not restricted with a value", "input": {"limitFormCode": "not_restricted", "maxSharePct": "0.5", "conditionDesc": null}, "valid": false, "errorCode": "limit-value-not-allowed"},
+    {"name": "a number with a condition", "input": {"limitFormCode": "number", "maxSharePct": "0.5", "conditionDesc": "As IFRA allows"}, "valid": false, "errorCode": "limit-condition-not-allowed"},
+    {"name": "not restricted with a condition", "input": {"limitFormCode": "not_restricted", "maxSharePct": null, "conditionDesc": "As IFRA allows"}, "valid": false, "errorCode": "limit-condition-not-allowed"}
+  ]
+}

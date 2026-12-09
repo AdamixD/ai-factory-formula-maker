@@ -1,0 +1,14 @@
+{
+  "invariant": "decision-comment",
+  "description": "A rejected deviation has a non-blank comment; an accepted one needs none.",
+  "rules": ["FR-15"],
+  "cases": [
+    {"name": "accepted without a comment", "input": {"accepted": true}, "valid": true},
+    {"name": "accepted with a null comment", "input": {"accepted": true, "decisionCommentDesc": null}, "valid": true},
+    {"name": "accepted with a comment", "input": {"accepted": true, "decisionCommentDesc": "Agreed for the pilot batch"}, "valid": true},
+    {"name": "rejected with a comment", "input": {"accepted": false, "decisionCommentDesc": "The supplier's certificate is missing"}, "valid": true},
+    {"name": "rejected without a comment", "input": {"accepted": false}, "valid": false, "errorCode": "decision-comment-missing"},
+    {"name": "rejected with a null comment", "input": {"accepted": false, "decisionCommentDesc": null}, "valid": false, "errorCode": "decision-comment-missing"},
+    {"name": "rejected with a comment of spaces", "input": {"accepted": false, "decisionCommentDesc": "   "}, "valid": false, "errorCode": "decision-comment-missing"}
+  ]
+}

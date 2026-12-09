@@ -1,0 +1,13 @@
+{
+  "invariant": "qs-line",
+  "description": "A version has at most one q.s. line, and only water (the raw material whose INCI name is Aqua) may be q.s.",
+  "rules": ["BR-02", "FR-09"],
+  "cases": [
+    {"name": "one water line q.s.", "input": {"lines": [{"inciName": "Aqua", "qsFlag": true}, {"inciName": "Glycerin", "qsFlag": false}]}, "valid": true},
+    {"name": "water written in another case with spaces", "input": {"lines": [{"inciName": " aqua ", "qsFlag": true}]}, "valid": true},
+    {"name": "no q.s. line", "input": {"lines": [{"inciName": "Aqua", "qsFlag": false}, {"inciName": "Glycerin", "qsFlag": false}]}, "valid": true},
+    {"name": "water in two phases, one of them q.s.", "input": {"lines": [{"inciName": "Aqua", "qsFlag": true}, {"inciName": "Aqua", "qsFlag": false}]}, "valid": true},
+    {"name": "two water lines q.s.", "input": {"lines": [{"inciName": "Aqua", "qsFlag": true}, {"inciName": "Aqua", "qsFlag": true}]}, "valid": false, "errorCode": "qs-line-second"},
+    {"name": "a q.s. line that is not water", "input": {"lines": [{"inciName": "Glycerin", "qsFlag": true}, {"inciName": "Aqua", "qsFlag": false}]}, "valid": false, "errorCode": "qs-line-not-water"}
+  ]
+}
