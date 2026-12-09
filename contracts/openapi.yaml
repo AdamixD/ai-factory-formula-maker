@@ -1,22 +1,45 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.2.0
-  summary: The contract of formula-maker in core's data model convention (T-07), derived from docs/data-model.md and prototype v1.
+  version: 0.3.0
+  summary: The contract of formula-maker in core's contract rules (T-10), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
-    prototype v1 (tag prototype-v1; web/src/domain/ and web/src/mocks/handlers/). A resource is
-    identified by its public identifier (`id`); a reference is `<parent>Id`; every other property
-    is its column's name in camelCase. Shares, totals and limits are percentages w/w with three
-    decimal places (BR-03, schema SharePercent); batch sizes and masses are grams with one decimal
-    place (BR-17, schema GramQuantity; a batch size, from 1 g to 1 000 kg, schema BatchSize); all are
-    decimal strings (core ADR-0051). Users sign in
-    with their company account; their roles come from the company user directory (T-06 grilling
-    Q1), so the API has no sign-in or user administration operations. Every operation checks the
-    caller's roles (FR-20) and answers 403 when a role lacks the right. Errors are RFC 9457
-    Problem Details. The security scheme and the problem schemas follow core's contract rules in
-    T-10 (E4); the prototype follows this contract in T-08 (E4).
+    prototype v1 (tag prototype-v1; web/src/domain/ and web/src/mocks/handlers/); in core's
+    contract rules since 0.3.0 (T-10, #80). A resource is identified by its public identifier
+    (`id`); a reference is `<parent>Id`; every other property is its column's name in camelCase.
+    Shares, totals and limits are percentages w/w with three decimal places (BR-03, schema
+    SharePercent); batch sizes and masses are grams with one decimal place (BR-17, schema
+    GramQuantity; a batch size, from 1 g to 1 000 kg, schema BatchSize); all are decimal strings
+    (core ADR-0051).
+
+    Every path is under `/v1`. Users sign in with their company account (ADR-0002), so the API has
+    no sign-in or user administration operations. Every operation requires exactly one application
+    role, a scope of the `oauth2` scheme; IT assigns the directory groups of the five business
+    roles their application roles (ADR-0002, FR-20). A caller without the role gets 403; so does
+    one whom a rule about who acted refuses (BR-09), whatever roles they hold. A caller with
+    `Formula.Viewer` but without `Formula.Reader` (a marketing viewer) gets the marketing view of
+    the shared reads (BR-19). Every 4xx and 5xx answer is RFC 9457 Problem Details with core's
+    `Problem`; an invalid request answers 422 with one `errors[]` entry per invalid field. A body
+    over the request body limit (413) and a server error (500) can answer any operation and are
+    not listed. The prototype follows this contract in T-08 (E4).
+
+    ## Changes from 0.2.0
+
+    Breaking (0.x minor bump). No consumer exists yet: the prototype still uses its own schemas
+    until T-08.
+
+    | 0.2.0 | 0.3.0 | Where |
+    |---|---|---|
+    | `servers: [{url: /api}]`, paths `/<resource>` | no `servers`, paths `/v1/<resource>` | every path |
+    | scheme `companySignOn` (OpenID Connect), root `security: [{companySignOn: []}]` | scheme `oauth2` (client credentials, placeholder token URL), `security: [{oauth2: [<Role>]}]` on each operation, no root `security` | every operation; the roles in the scheme's scopes |
+    | `Role`: `technologist`, `senior-technologist`, `head-of-rd`, `regulatory`, `marketing` | `Role`: the nine application roles of the `oauth2` scopes | Role, CurrentUser.roles |
+    | `Problem.type` `format: uri-reference`; `Problem.status` 400–599; `Problem.detail` string | `type` string; `status` integer; `detail` string or null; new `code`, `trace_id` (string or null) | Problem |
+    | `Problem.errors[]` `{field, message}` | `Problem.errors[]` (array or null) of `ProblemError` `{pointer, code, detail}` | Problem, ProblemError |
+    | `"400"` ValidationFailed | `"422"` ValidationFailed, also on every operation with a path or query parameter | every operation with a body or a parameter |
+    | no `"403"` | `"403"` Forbidden | getCurrentUser, listFormulas, getFormula |
+    | description split by a comma into a stray key | the whole description | FormulaSummary.author, FormulaSummary.current.notCompliantFlag, FormulaVersion.notCompliantFlag, FormulaSheet.versionSeqNum |
 
     ## Changes from 0.1.0
 
@@ -87,8 +110,6 @@ info:
     far above any reachable sum. `LimitChange.sourceDesc` is no longer nullable: the model and FR-39
     always keep the source. Nullable values are `anyOf: [X, {type: "null"}]` instead of
     `oneOf: [{type: "null"}, X]`, with the same meaning.
-servers:
-  - url: /api
 tags:
   - name: session
     description: The signed-in user.
@@ -104,15 +125,15 @@ tags:
     description: The raw material catalogue.
   - name: ingredients
     description: The ingredient dictionary and its limits.
-security:
-  - companySignOn: []
 paths:
-  /me:
+  /v1/me:
     get:
       operationId: getCurrentUser
-      summary: The signed-in user with the roles the company user directory gives them
+      summary: The signed-in user with the application roles of their directory groups
       tags: [session]
       x-fr: [FR-20]
+      security:
+        - oauth2: [Formula.Viewer]
       responses:
         "200":
           description: The signed-in user.
@@ -120,12 +141,15 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/CurrentUser" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /formulas:
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/formulas:
     get:
       operationId: listFormulas
       summary: Every formula the user may see, with its version in force and its open variants
       tags: [formulas]
       x-fr: [FR-05, FR-31, FR-32, FR-37]
+      security:
+        - oauth2: [Formula.Viewer]
       responses:
         "200":
           description: The formulas, discarded ones left out (BR-26).
@@ -135,11 +159,14 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/FormulaSummary" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createFormula
       summary: Create a formula with draft version 1 A and phases A, B and C
       tags: [formulas]
       x-fr: [FR-06]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -151,19 +178,21 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Formula" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formulas/{formulaId}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formulas/{formulaId}:
     parameters:
       - $ref: "#/components/parameters/FormulaId"
     get:
       operationId: getFormula
       summary: A formula with the versions the user may see
-      description: Marketing viewers get only approved and superseded versions, without letters, editors, deviations, acknowledgements or work history (BR-19).
+      description: A caller without `Formula.Reader` (a marketing viewer) gets only approved and superseded versions, without letters, editors, deviations, acknowledgements or work history (BR-19).
       tags: [formulas]
       x-fr: [FR-05, FR-13, FR-31, FR-32, FR-35, FR-37]
+      security:
+        - oauth2: [Formula.Viewer]
       responses:
         "200":
           description: The formula.
@@ -171,8 +200,10 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Formula" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /formulas/{formulaId}/variants:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formulas/{formulaId}/variants:
     parameters:
       - $ref: "#/components/parameters/FormulaId"
     post:
@@ -180,6 +211,8 @@ paths:
       summary: Start a draft variant of the next version number with the next free letter
       tags: [formulas]
       x-fr: [FR-32]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -191,12 +224,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FormulaVersion" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     patch:
@@ -204,6 +237,8 @@ paths:
       summary: Change the product type of a draft
       tags: [formulas]
       x-fr: [FR-27]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -215,12 +250,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FormulaVersion" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/composition:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/composition:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
@@ -228,6 +263,8 @@ paths:
       summary: The phases and lines of a version with its total and limit check
       tags: [compositions]
       x-fr: [FR-07, FR-08, FR-09, FR-10, FR-29, FR-36]
+      security:
+        - oauth2: [Formula.Reader]
       responses:
         "200":
           description: The formula composition.
@@ -237,7 +274,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /formula-versions/{formulaVersionId}/phases:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/phases:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -245,6 +283,8 @@ paths:
       summary: Add the next phase, up to E
       tags: [compositions]
       x-fr: [FR-07]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -256,12 +296,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Composition" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /phases/{phaseId}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/phases/{phaseId}:
     parameters:
       - $ref: "#/components/parameters/PhaseId"
     patch:
@@ -269,6 +309,8 @@ paths:
       summary: Change a phase's description
       tags: [compositions]
       x-fr: [FR-07]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -280,16 +322,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Composition" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deletePhase
       summary: Remove an empty phase
       tags: [compositions]
       x-fr: [FR-07]
+      security:
+        - oauth2: [Formula.Author]
       responses:
         "200":
           description: The composition without the phase.
@@ -300,7 +344,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/formula-lines:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/formula-lines:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -308,6 +353,8 @@ paths:
       summary: Add a line of an active raw material to a phase of a draft
       tags: [compositions]
       x-fr: [FR-08, FR-09]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -319,12 +366,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Composition" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-lines/{formulaLineId}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-lines/{formulaLineId}:
     parameters:
       - $ref: "#/components/parameters/FormulaLineId"
     put:
@@ -332,6 +379,8 @@ paths:
       summary: Change a line's phase, raw material, share or q.s.
       tags: [compositions]
       x-fr: [FR-08, FR-09]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -343,16 +392,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Composition" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteFormulaLine
       summary: Remove a line from a draft
       tags: [compositions]
       x-fr: [FR-08]
+      security:
+        - oauth2: [Formula.Author]
       responses:
         "200":
           description: The composition without the line.
@@ -363,7 +414,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-lines/{formulaLineId}/move:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-lines/{formulaLineId}/move:
     parameters:
       - $ref: "#/components/parameters/FormulaLineId"
     post:
@@ -371,6 +423,8 @@ paths:
       summary: Move a line up or down within its phase
       tags: [compositions]
       x-fr: [FR-08]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -382,12 +436,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Composition" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/submit:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/submit:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -395,13 +449,16 @@ paths:
       summary: Submit a draft whose total is 100.00 % ±0.01 %
       tags: [approval]
       x-fr: [FR-12]
+      security:
+        - oauth2: [Formula.Author]
       responses:
         "200": { $ref: "#/components/responses/VersionChanged" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/withdraw:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/withdraw:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -409,13 +466,16 @@ paths:
       summary: Withdraw a submitted version to draft
       tags: [approval]
       x-fr: [FR-12]
+      security:
+        - oauth2: [Formula.Author]
       responses:
         "200": { $ref: "#/components/responses/VersionChanged" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/return:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/return:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -423,6 +483,8 @@ paths:
       summary: Return a submitted version to its author with a comment
       tags: [approval]
       x-fr: [FR-13]
+      security:
+        - oauth2: [Formula.Reviewer]
       requestBody:
         required: true
         content:
@@ -430,20 +492,22 @@ paths:
             schema: { $ref: "#/components/schemas/CommentInput" }
       responses:
         "200": { $ref: "#/components/responses/VersionChanged" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/approve:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/approve:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: approveFormulaVersion
       summary: Approve a submitted version, acknowledging its warnings
-      description: Refused with 409 while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14); refused with 403 to a user without reviewer rights or who edited the version, whatever roles they hold (BR-09). Records the applied limits (BR-16), supersedes the previous approved version and makes the other variants not selected (BR-25).
+      description: Refused with 409 while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14); refused with 403 to a caller who edited the version, whatever roles they hold (BR-09). Records the applied limits (BR-16), supersedes the previous approved version and makes the other variants not selected (BR-25).
       tags: [approval]
       x-fr: [FR-13, FR-14, FR-29, FR-32]
+      security:
+        - oauth2: [Formula.Reviewer]
       requestBody:
         required: true
         content:
@@ -451,12 +515,12 @@ paths:
             schema: { $ref: "#/components/schemas/ApprovalInput" }
       responses:
         "200": { $ref: "#/components/responses/VersionChanged" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/deviations:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/deviations:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -464,6 +528,8 @@ paths:
       summary: Request a deviation from an internal limit with a justification
       tags: [approval]
       x-fr: [FR-15]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -475,19 +541,21 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FormulaVersion" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /deviations/{deviationId}/decision:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/deviations/{deviationId}/decision:
     parameters:
       - $ref: "#/components/parameters/DeviationId"
     post:
       operationId: decideDeviation
-      summary: Accept or reject a deviation request (head of R&D)
+      summary: Accept or reject a deviation request
       tags: [approval]
       x-fr: [FR-15]
+      security:
+        - oauth2: [Deviation.Decider]
       requestBody:
         required: true
         content:
@@ -495,12 +563,12 @@ paths:
             schema: { $ref: "#/components/schemas/DeviationDecisionInput" }
       responses:
         "200": { $ref: "#/components/responses/VersionChanged" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/take-over:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/take-over:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -508,13 +576,16 @@ paths:
       summary: Become the author of another technologist's draft variant
       tags: [approval]
       x-fr: [FR-23]
+      security:
+        - oauth2: [Formula.Author]
       responses:
         "200": { $ref: "#/components/responses/VersionChanged" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/discard:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/discard:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -522,6 +593,8 @@ paths:
       summary: Discard one's own draft variant, and the formula when it was its only version
       tags: [approval]
       x-fr: [FR-35]
+      security:
+        - oauth2: [Formula.Author]
       responses:
         "200":
           description: The formula after the discard; its status is discarded when the variant was its only version.
@@ -532,7 +605,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/copy:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/copy:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
@@ -540,6 +614,8 @@ paths:
       summary: Copy a version into a new formula with draft version 1 A
       tags: [approval]
       x-fr: [FR-22]
+      security:
+        - oauth2: [Formula.Author]
       requestBody:
         required: true
         content:
@@ -551,20 +627,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Formula" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/formula-sheet:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/formula-sheet:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getFormulaSheet
       summary: The formula sheet data of an approved or superseded version for a batch size
-      description: The data formula-maker hands report-service, which produces the printable sheet. A version that was never approved answers 409 (BR-20); a marketing viewer gets 403 (FR-20).
+      description: The data formula-maker hands report-service, which produces the printable sheet. A version that was never approved answers 409 (BR-20); a caller without `Formula.Reader` (a marketing viewer) gets 403 (FR-20).
       tags: [outputs]
       x-fr: [FR-17, FR-38]
+      security:
+        - oauth2: [Formula.Reader]
       parameters:
         - name: batchSizeGramQty
           in: query
@@ -577,12 +655,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FormulaSheet" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{formulaVersionId}/inci-list:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/inci-list:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
@@ -590,6 +668,8 @@ paths:
       summary: The INCI names of an approved or superseded version by ingredient total, highest first
       tags: [outputs]
       x-fr: [FR-31]
+      security:
+        - oauth2: [Formula.Viewer]
       responses:
         "200":
           description: The INCI list.
@@ -600,12 +680,15 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /raw-materials:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/raw-materials:
     get:
       operationId: listRawMaterials
       summary: The raw material catalogue
       tags: [raw-materials]
       x-fr: [FR-30, FR-04]
+      security:
+        - oauth2: [RawMaterial.Reader]
       responses:
         "200":
           description: Every raw material, active and inactive.
@@ -618,9 +701,11 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createRawMaterial
-      summary: Add a raw material with the next free code (senior technologist)
+      summary: Add a raw material with the next free code
       tags: [raw-materials]
       x-fr: [FR-30]
+      security:
+        - oauth2: [RawMaterial.Editor]
       requestBody:
         required: true
         content:
@@ -632,10 +717,10 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RawMaterial" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /raw-materials/{rawMaterialId}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/raw-materials/{rawMaterialId}:
     parameters:
       - $ref: "#/components/parameters/RawMaterialId"
     get:
@@ -643,6 +728,8 @@ paths:
       summary: A raw material with the formulas that use it
       tags: [raw-materials]
       x-fr: [FR-30, FR-04]
+      security:
+        - oauth2: [RawMaterial.Reader]
       responses:
         "200":
           description: The raw material.
@@ -652,11 +739,14 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: updateRawMaterial
       summary: Change a raw material; its composition only while no formula line uses it
       tags: [raw-materials]
       x-fr: [FR-30]
+      security:
+        - oauth2: [RawMaterial.Editor]
       requestBody:
         required: true
         content:
@@ -668,23 +758,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RawMaterial" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteRawMaterial
       summary: Delete a raw material that no formula line uses
       tags: [raw-materials]
       x-fr: [FR-04]
+      security:
+        - oauth2: [RawMaterial.Editor]
       responses:
         "204": { description: Deleted. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /raw-materials/{rawMaterialId}/status:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/raw-materials/{rawMaterialId}/status:
     parameters:
       - $ref: "#/components/parameters/RawMaterialId"
     put:
@@ -692,6 +785,8 @@ paths:
       summary: Mark a raw material inactive or active again
       tags: [raw-materials]
       x-fr: [FR-04]
+      security:
+        - oauth2: [RawMaterial.Editor]
       requestBody:
         required: true
         content:
@@ -703,16 +798,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RawMaterial" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/ingredients:
     get:
       operationId: listIngredients
       summary: The ingredient dictionary with the effective limits of both product types
       tags: [ingredients]
       x-fr: [FR-28]
+      security:
+        - oauth2: [Ingredient.Reader]
       responses:
         "200":
           description: Every ingredient.
@@ -725,9 +822,11 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createIngredient
-      summary: Add an ingredient (regulatory)
+      summary: Add an ingredient
       tags: [ingredients]
       x-fr: [FR-28]
+      security:
+        - oauth2: [Ingredient.Editor]
       requestBody:
         required: true
         content:
@@ -739,11 +838,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Ingredient" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /ingredients/{ingredientId}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/ingredients/{ingredientId}:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
     get:
@@ -751,6 +850,8 @@ paths:
       summary: An ingredient with its limits and the raw materials that consist of it
       tags: [ingredients]
       x-fr: [FR-28]
+      security:
+        - oauth2: [Ingredient.Reader]
       responses:
         "200":
           description: The ingredient.
@@ -760,11 +861,14 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: renameIngredient
       summary: Rename an ingredient that no raw material consists of
       tags: [ingredients]
       x-fr: [FR-28]
+      security:
+        - oauth2: [Ingredient.Editor]
       requestBody:
         required: true
         content:
@@ -776,23 +880,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Ingredient" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteIngredient
       summary: Delete an ingredient that no raw material consists of
       tags: [ingredients]
       x-fr: [FR-28]
+      security:
+        - oauth2: [Ingredient.Editor]
       responses:
         "204": { description: Deleted. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /ingredients/{ingredientId}/limit-changes:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/ingredients/{ingredientId}/limit-changes:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
     get:
@@ -801,6 +908,8 @@ paths:
       description: Every save, verification and removal of a limit of the ingredient; the limit after a change applies from its moment until the next change (BR-27).
       tags: [ingredients]
       x-fr: [FR-39]
+      security:
+        - oauth2: [Ingredient.Reader]
       responses:
         "200":
           description: The limit changes.
@@ -812,7 +921,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
       - $ref: "#/components/parameters/LimitKind"
@@ -823,6 +933,8 @@ paths:
       description: Records a limit change (BR-27); the versions in force are flagged against the new limit (FR-37).
       tags: [ingredients]
       x-fr: [FR-28, FR-37, FR-39]
+      security:
+        - oauth2: [Ingredient.Editor]
       requestBody:
         required: true
         content:
@@ -834,16 +946,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Ingredient" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteLimit
       summary: Remove a limit, leaving the limit for that product type missing when it was the only one
       description: Records a limit change (BR-27).
       tags: [ingredients]
       x-fr: [FR-28, FR-39]
+      security:
+        - oauth2: [Ingredient.Editor]
       responses:
         "200":
           description: The ingredient without the limit.
@@ -853,7 +967,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}/verification:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}/verification:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
       - $ref: "#/components/parameters/LimitKind"
@@ -864,6 +979,8 @@ paths:
       description: Records a limit change (BR-27).
       tags: [ingredients]
       x-fr: [FR-28, FR-39]
+      security:
+        - oauth2: [Ingredient.Editor]
       responses:
         "200":
           description: The ingredient with the verified limit.
@@ -873,7 +990,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}/impact:
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}/impact:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
       - $ref: "#/components/parameters/LimitKind"
@@ -884,6 +1002,8 @@ paths:
       description: Saves nothing; regulatory sees the impact before saving (FR-37, BR-16).
       tags: [ingredients]
       x-fr: [FR-37]
+      security:
+        - oauth2: [Ingredient.Editor]
       requestBody:
         required: true
         content:
@@ -897,16 +1017,33 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/AffectedVersion" }
-        "400": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 components:
   securitySchemes:
-    companySignOn:
-      type: openIdConnect
-      openIdConnectUrl: /.well-known/openid-configuration
-      description: The company's single sign-on; the token carries the user's directory identifier, name and roles (T-06 grilling Q1).
+    oauth2:
+      type: oauth2
+      description: >-
+        OAuth2 of the company's identity provider (ADR-0002). Each scope is an application role
+        `<Object>.<Role>`; IT assigns every directory group (technologist, senior technologist,
+        head of R&D, regulatory, marketing viewer) the roles of its business role, and a user's
+        token carries the roles of every group they belong to. The token URL is a placeholder
+        until the identity provider is chosen (P5); users sign in through the browser from T-12.
+      flows:
+        clientCredentials:
+          tokenUrl: https://identity-provider.invalid/token
+          scopes:
+            Formula.Viewer: See the signed-in user, the formulas, the versions a caller may see and the marketing INCI list.
+            Formula.Reader: See drafts, compositions and work history, and export formula sheets.
+            Formula.Author: Create and copy formulas, start variants, edit, submit, withdraw, take over and discard drafts, and request deviations.
+            Formula.Reviewer: Approve or return submitted versions.
+            Deviation.Decider: Accept or reject deviation requests.
+            RawMaterial.Reader: See the raw material catalogue.
+            RawMaterial.Editor: Create, change, delete, activate and deactivate raw materials.
+            Ingredient.Reader: See the ingredient dictionary, its limits and their history.
+            Ingredient.Editor: Create, rename and delete ingredients, and save, remove, verify and preview their limits.
   parameters:
     FormulaId:
       name: formulaId
@@ -960,17 +1097,17 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/FormulaVersion" }
     ValidationFailed:
-      description: The request is not valid; `errors` names each field.
+      description: The request is not valid (its body, a query or a path parameter, or a body that is not well-formed JSON); `errors` has one entry per invalid field, with its JSON Pointer and a stable `code`.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Unauthorized:
-      description: The user is not signed in.
+      description: The caller has no valid token.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Forbidden:
-      description: The user's roles lack the right (FR-20, BR-09).
+      description: The caller's token lacks the operation's application role (FR-20), or a rule about who acted refuses the step (BR-09).
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -987,25 +1124,28 @@ components:
   schemas:
     Problem:
       type: object
-      description: RFC 9457 Problem Details.
       required: [type, title, status]
       properties:
-        type: { type: string, format: uri-reference }
-        title: { type: string }
-        status: { type: integer, minimum: 400, maximum: 599 }
-        detail: { type: string }
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: [string, "null"]}
+        code: {type: [string, "null"]}
         errors:
-          type: array
-          description: One entry per invalid field.
-          items:
-            type: object
-            required: [field, message]
-            properties:
-              field: { type: string }
-              message: { type: string }
+          type: [array, "null"]
+          items: {$ref: "#/components/schemas/ProblemError"}
+        trace_id: {type: [string, "null"]}
+    ProblemError:
+      type: object
+      required: [pointer, code, detail]
+      properties:
+        pointer: {type: string}
+        code: {type: string}
+        detail: {type: string}
     Role:
       type: string
-      enum: [technologist, senior-technologist, head-of-rd, regulatory, marketing]
+      description: An application role, a scope of the `oauth2` scheme (ADR-0002).
+      enum: [Formula.Viewer, Formula.Reader, Formula.Author, Formula.Reviewer, Deviation.Decider, RawMaterial.Reader, RawMaterial.Editor, Ingredient.Reader, Ingredient.Editor]
     UserRef:
       type: object
       description: A user as a record names them (table user_account).
@@ -1015,7 +1155,7 @@ components:
         userName: { type: string, minLength: 1, maxLength: 200 }
     CurrentUser:
       type: object
-      description: The signed-in user (table user_account) with the roles of the company user directory.
+      description: The signed-in user (table user_account) with the application roles their token carries, the roles of every directory group they belong to (ADR-0002).
       required: [id, userName, roles]
       properties:
         id: { type: string, format: uuid, readOnly: true }
@@ -1090,10 +1230,10 @@ components:
               properties:
                 versionSeqNum: { type: integer, minimum: 1 }
                 approvalTs: { type: string, format: date-time }
-                notCompliantFlag: { type: boolean, description: The compliance flag (FR-37, BR-16). }
+                notCompliantFlag: { type: boolean, description: "The compliance flag (FR-37, BR-16)." }
             - type: "null"
         inProgress:
-          description: The open variants; null without one and always for marketing viewers.
+          description: The open variants; null without one and always for a caller without `Formula.Reader` (a marketing viewer).
           anyOf:
             - type: object
               required: [versionSeqNum, variantLetterCode, count, versionStatusCode, workStates]
@@ -1107,7 +1247,7 @@ components:
                   minItems: 1
                   items: { type: string, enum: [deviation, submitted, draft] }
             - type: "null"
-        author: { type: ["string", "null"], description: Authors of the open variants, otherwise of the version in force; null for marketing viewers. }
+        author: { type: ["string", "null"], description: "Authors of the open variants, otherwise of the version in force; null for a caller without `Formula.Reader` (a marketing viewer)." }
         lastChangeTs: { type: ["string", "null"], format: date-time }
         deviationPending: { type: boolean }
     Formula:
@@ -1143,7 +1283,7 @@ components:
         variantLetterCode:
           type: ["string", "null"]
           pattern: "^[A-Z]$"
-          description: The variant letter; null for marketing viewers, who do not see variants (BR-19).
+          description: The variant letter; null for a caller without `Formula.Reader` (a marketing viewer), who does not see variants (BR-19).
         versionStatusCode: { $ref: "#/components/schemas/VersionStatus" }
         productTypeCode: { $ref: "#/components/schemas/ProductType" }
         author: { $ref: "#/components/schemas/UserRef" }
@@ -1160,21 +1300,21 @@ components:
             - type: "null"
         discardTs: { type: ["string", "null"], format: date-time }
         sourceFormulaVersionId: { type: ["string", "null"], format: uuid, description: The version the variant was started from. }
-        notCompliantFlag: { type: boolean, description: The compliance flag of a version in force (FR-37, BR-16); false otherwise. }
+        notCompliantFlag: { type: boolean, description: "The compliance flag of a version in force (FR-37, BR-16); false otherwise." }
         editors:
           type: array
-          description: The author and everyone who edited the version (BR-09); empty for marketing viewers.
+          description: The author and everyone who edited the version (BR-09); empty for a caller without `Formula.Reader` (a marketing viewer).
           items: { $ref: "#/components/schemas/UserRef" }
         deviations:
           type: array
-          description: The deviation requests, latest first; empty for marketing viewers.
+          description: The deviation requests, latest first; empty for a caller without `Formula.Reader` (a marketing viewer).
           items: { $ref: "#/components/schemas/Deviation" }
         acknowledgements:
           type: array
           items: { $ref: "#/components/schemas/Acknowledgement" }
         history:
           type: array
-          description: Oldest first; marketing viewers get only the approval (BR-19).
+          description: Oldest first; a caller without `Formula.Reader` (a marketing viewer) gets only the approval (BR-19).
           items: { $ref: "#/components/schemas/VersionEvent" }
     FormulaVersionInput:
       type: object
@@ -1457,7 +1597,7 @@ components:
       properties:
         formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
         formulaName: { type: string }
-        versionSeqNum: { type: integer, minimum: 1, description: The version, never a letter. }
+        versionSeqNum: { type: integer, minimum: 1, description: "The version, never a letter." }
         productTypeCode: { $ref: "#/components/schemas/ProductType" }
         batchSizeGramQty: { $ref: "#/components/schemas/BatchSize", description: "In g, from 1 g to 1 000 kg (BR-17)." }
         supersededBy:

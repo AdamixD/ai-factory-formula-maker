@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-09
-decision-date:
+decision-date: 2026-12-09
 deciders: maintainer (decisions relayed by the product owner's coordinator session)
 supersedes: ADR-0001
 superseded-by:
@@ -99,5 +99,6 @@ checks the table above against FR-20; `docs/data-model.md` keeps `user_account` 
 - Bad: an operation open to several business roles needs several roles, which core's rule and gate 1 refuse; it would wait for a change in core.
 
 ## More Information
+- Accepted 2026-12-09 by the maintainer (the human user) in the product session of T-10 (#80): "Przyjmuję ADR-0002".
 - Supersedes ADR-0001 once accepted; what ADR-0001 decided and still holds is restated above.
 - Related: FR-20, BR-09, BR-19, NFR-02; core ADR-0045, GR-AUTH-004; E4 (#79), T-10 (#80), T-11 (#81), T-12.
