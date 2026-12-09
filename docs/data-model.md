@@ -60,7 +60,7 @@ relationships from `user_account` to every table.
 
 ## user_account
 **User Account** – The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.
-Concept: user (the record of their account, GLOSSARY user account) · System of record: company user directory (ADR-0001; formula-maker keeps the name)
+Concept: user · System of record: company user directory (ADR-0001; formula-maker keeps the user's account, GLOSSARY user account, with the name)
 Kind: master · Subject areas: Users · Exposed: yes
 
 | Column | Domain | Null | Key | Validation rule | Constraint | Class | Definition | Origin |

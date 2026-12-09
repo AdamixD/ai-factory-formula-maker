@@ -10,7 +10,8 @@ info:
     identified by its public identifier (`id`); a reference is `<parent>Id`; every other property
     is its column's name in camelCase. Shares, totals and limits are percentages w/w with three
     decimal places (BR-03, schema SharePercent); batch sizes and masses are grams with one decimal
-    place (BR-17, schema GramQuantity); both are decimal strings (core ADR-0051). Users sign in
+    place (BR-17, schema GramQuantity; a batch size, from 1 g to 1 000 kg, schema BatchSize); all are
+    decimal strings (core ADR-0051). Users sign in
     with their company account; their roles come from the company user directory (T-06 grilling
     Q1), so the API has no sign-in or user administration operations. Every operation checks the
     caller's roles (FR-20) and answers 403 when a role lacks the right. Errors are RFC 9457
@@ -78,9 +79,10 @@ info:
     `deviation-expired`, `not-selected`, `taken-over` → `deviation_requested`, `deviation_accepted`,
     `deviation_rejected`, `deviation_expired`, `not_selected`, `taken_over`; the phase letters
     `A`–`E` → `a`–`e` (displayed as A–E). Decimals that were numbers are strings: `Percent` is
-    `SharePercent` (`"12.345"`), the sums of a draft are `ShareSum`, masses and batch sizes are
-    `GramQuantity` (`"5000.0"`). Shares and limits that the model keeps above 0 are
-    `PositiveSharePercent`, and a batch size is `BatchSize` (1 g to 1 000 kg), as in 0.1.0. The
+    `SharePercent` (`"12.345"`), the sums of a draft are `ShareSum`, masses are `GramQuantity`
+    (`"5000.0"`). Shares and limits that the model keeps above 0 (the line
+    share a user enters, composition shares and every limit; the computed q.s. share of a line
+    may be 0) are `PositiveSharePercent`, and a batch size is `BatchSize` (1 g to 1 000 kg), as in 0.1.0. The
     sums of a draft were unbounded numbers and are now strings of at most 9999.999 % (`ShareSum`),
     far above any reachable sum. `LimitChange.sourceDesc` is no longer nullable: the model and FR-39
     always keep the source. Nullable values are `anyOf: [X, {type: "null"}]` instead of
@@ -1346,7 +1348,7 @@ components:
         maxSharePct:
           description: The lowest numeric limit, present when the state is number.
           anyOf:
-            - $ref: "#/components/schemas/SharePercent"
+            - $ref: "#/components/schemas/PositiveSharePercent"
             - type: "null"
         limitKindCode:
           anyOf:
@@ -1377,7 +1379,7 @@ components:
               required: [limitKindCode, maxSharePct, excessSharePct]
               properties:
                 limitKindCode: { $ref: "#/components/schemas/LimitKind" }
-                maxSharePct: { $ref: "#/components/schemas/SharePercent" }
+                maxSharePct: { $ref: "#/components/schemas/PositiveSharePercent" }
                 excessSharePct: { $ref: "#/components/schemas/SharePercent" }
             - type: "null"
         limitWarningCode: { type: ["string", "null"], enum: [missing, text, null] }

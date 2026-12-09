@@ -408,8 +408,8 @@
       "name": "User Account",
       "kind": "master",
       "definition": "The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.",
-      "concept": "user (the record of their account, GLOSSARY user account)",
-      "system_of_record": "company user directory (ADR-0001; formula-maker keeps the name)",
+      "concept": "user",
+      "system_of_record": "company user directory (ADR-0001; formula-maker keeps the user's account, GLOSSARY user account, with the name)",
       "subject_areas": [
         "Users"
       ],
