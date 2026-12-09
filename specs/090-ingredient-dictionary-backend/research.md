@@ -158,3 +158,22 @@ Facts come from core v0.3.4's managed files in `api/` (`app/core/audit.py`, `oid
   review, not for a fixable mismatch.
 - **Also**: SQLAlchemy 2.1 deprecates `Result.tuples()`; with `filterwarnings = error` the
   repositories iterate the result directly.
+
+## R14. Gate 3 and the NUL character (a known core-side issue)
+
+- **Finding**: gate 3 fails in about one run in four (3 of 13 local runs on `088f6ae`), always on
+  the same case: Schemathesis generates `POST /v1/ingredients {"inciName": "\u0000"}` (it allows
+  `\x00` by default), PostgreSQL cannot store a NUL character, and core's
+  `app/core/problems.py` answers 422 `text_invalid` at the empty pointer. Core's gate 3
+  (`tests/contract/conftest.py`, core #403) accepts a 422 for schema-valid data only with an
+  `errorCode` of the operation's `x-invariants` vectors, so it refuses core's own answer. The same
+  case can hit `sourceDesc` and `conditionDesc`. No other gate 3 failure was seen.
+- **Decision** (product owner, 2026-12-09): the product changes neither its vectors nor its input
+  (no NUL stripping, no new codes, no canon `pattern`). The contradiction is inside core – its NUL
+  answer against its own gate 3 – and is fixed in core T-58
+  ([AdamixD/ai-factory-core#441](https://github.com/AdamixD/ai-factory-core/issues/441),
+  finding 19). US-10 merges after formula-maker syncs to the core release with T-58; until then a
+  red gate 3 on this case is known and is not a defect of this story.
+- **Alternatives considered**: a per-field invalid-character code in the vectors (changes T-09's
+  `limit-form` vector); stripping NUL before storing (silently alters input); a canon `pattern`
+  that excludes `\x00` (narrows the contract) – all rejected by the product owner.
