@@ -65,7 +65,7 @@ def _versions(session: Session, *where: object) -> Sequence[VersionInForce]:
         .where(*where)  # type: ignore[arg-type]
         .order_by(Formula.formula_num, FormulaVersion.version_seq_num)
     )
-    return [VersionInForce(*row) for row in session.execute(query).tuples()]
+    return [VersionInForce(*row) for row in session.execute(query)]
 
 
 def lines_of(session: Session, version_keys: Sequence[int]) -> dict[int, list[Line]]:
@@ -81,7 +81,7 @@ def lines_of(session: Session, version_keys: Sequence[int]) -> dict[int, list[Li
         )
         .join(Phase, Phase.phase_key == FormulaLine.phase_key)
         .where(Phase.formula_version_key.in_(version_keys))
-    ).tuples()
+    )
     found = list(rows)
     compositions: dict[int, dict[int, Decimal]] = defaultdict(dict)
     raw_materials = {row[3] for row in found}
@@ -90,7 +90,7 @@ def lines_of(session: Session, version_keys: Sequence[int]) -> dict[int, list[Li
             select(
                 Composition.raw_material_key, Composition.ingredient_key, Composition.composition_share_pct
             ).where(Composition.raw_material_key.in_(raw_materials))
-        ).tuples():
+        ):
             compositions[raw_material][ingredient] = composition_share
     lines: dict[int, list[Line]] = defaultdict(list)
     for version, share, qs, raw_material in found:
@@ -109,7 +109,7 @@ def applied_of(session: Session, version_keys: Sequence[int]) -> dict[tuple[int,
             AppliedLimit.applied_limit_state_code,
             AppliedLimit.max_share_pct,
         ).where(AppliedLimit.formula_version_key.in_(version_keys))
-    ).tuples()
+    )
     return {
         (version, ingredient): Applied(AppliedLimitState(state), share)
         for version, ingredient, state, share in rows

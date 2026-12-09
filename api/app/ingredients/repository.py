@@ -44,7 +44,7 @@ def limits_of(session: Session, ingredient_keys: Sequence[int]) -> Sequence[Ingr
 
 def raw_material_counts(session: Session) -> dict[int, int]:
     query = select(Composition.ingredient_key, func.count()).group_by(Composition.ingredient_key)
-    return {key: count for key, count in session.execute(query).tuples()}
+    return {key: count for key, count in session.execute(query)}
 
 
 def raw_materials_of(session: Session, ingredient_key: int) -> Sequence[RawMaterial]:
