@@ -93,7 +93,7 @@ IT keeps granting the five business roles as directory groups. To configure form
 - **FR-003**: The first migration MUST be the frozen copy of the generated schema followed by the "System" user's row, and the schema comparison of migrations and model MUST pass.
 - **FR-004**: `contracts/idp.yaml` MUST declare the application `formula-maker`, its audience, and the nine application roles of ADR-0002, each held by users, each described with what it opens and its directory groups; it MUST declare no client and no redirect URI.
 - **FR-005**: The local identity provider MUST have five test people, one per business role, each with exactly the application roles of that role's directory group in ADR-0002.
-- **FR-006**: Every operation of `contracts/openapi.yaml` MUST carry `x-planned` naming the roadmap item that builds it, per the split in Clarifications, and the contract MUST otherwise stay 0.3.0 unchanged.
+- **FR-006**: Every operation of `contracts/openapi.yaml` MUST carry `x-planned` naming the roadmap item that builds it, per the split in Clarifications; the contract MUST otherwise stay unchanged, its version moving from 0.3.0 to 0.3.1 (a change that is not breaking, contract rules "Version").
 - **FR-007**: The product documents (`docs/tech.md`, `docs/structure.md`, the local development runbook) MUST describe the stack as core writes them, and the domain model, glossary and ADR-0002 MUST not contradict the changed user account.
 - **FR-008**: The roadmap MUST show T-10 done, E4 and T-11 in progress and T-09 ready.
 
