@@ -50,7 +50,7 @@ roles and has no user administration operations.
 
 **Changed.** The contract has one `oauth2` scheme (client credentials flow; its token URL is a
 placeholder until the identity provider is chosen at P5) instead of `companySignOn`. Its scopes
-are eight application roles, and every operation names exactly one:
+are nine application roles, and every operation names exactly one:
 
 | Application role | Operations | Directory groups |
 |---|---|---|
@@ -77,7 +77,7 @@ the stack's local identity provider and its personas; the web client stays on mo
 - Good: meets core's contract rule and gate 1 with the stack as it is.
 - Good: an operation's right is one name in the canon; a business role's rights are one row of the mapping.
 - Good: people and IT keep the five business roles and their groups.
-- Bad: IT maintains the mapping of five groups to eight application roles in the identity provider.
+- Bad: IT maintains the mapping of five groups to nine application roles in the identity provider.
 - Bad: no user signs in through the browser before T-12 and core v0.4.0.
 - Bad: a new operation that needs a new combination of rights may need a new application role and a mapping change.
 
