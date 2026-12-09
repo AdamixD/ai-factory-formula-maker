@@ -6,7 +6,9 @@
     "data": [
       "docs/data-model.md",
       "docs/domain-model.md",
-      "docs/generated/schema.sql"
+      "docs/generated/schema.sql",
+      "docs/generated/data-model/**",
+      "docs/data-model-layout.json"
     ],
     "source": [
       "web/src/**",

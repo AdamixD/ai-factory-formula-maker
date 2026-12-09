@@ -4,6 +4,185 @@
 > The rules that apply to this product with their rationale and the checks that cite them;
 > a change is requested in ai-factory-core.
 
+## data-model
+
+Source: `policies/data-model/POLICY.md` version 0.2.0. Applies: file classes `data`, `contract`.
+
+### GR-DATA-001
+
+**MUST** – Table and column names are lower snake case, at most 63 bytes and no PostgreSQL reserved word, and so is every name generated from them.
+
+Rationale: PostgreSQL folds and truncates unquoted names, so a name that breaks these limits differs between the model, the database and the export.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-002
+
+**MUST** – An independent table's primary key is its single column `<table>_key` of domain Surrogate Key; a dependent table takes its parent's key into its primary key through an identifying relationship, an association's key is its two foreign keys and a subtype shares its supertype's key.
+
+Rationale: one key shape makes every foreign key, index and join predictable, and keeps business numbers free to change.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-003
+
+**MUST** – A foreign key column is named `<parent key>` or `<role>_<parent key>`, has the parent key's domain and belongs to exactly one relationship, whose cardinality matches its nullability.
+
+Rationale: the name alone tells which table a column points to and in which role, in the model, the database and the export.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-004
+
+**MUST** – Every column has a domain of the catalogue, its name ends with that domain's suffix, and its constraints fit the domain; a product catalogue never changes a core domain's PostgreSQL type.
+
+Rationale: the domain fixes the physical and the logical datatype, so the package, the DDL and the export never contradict each other.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-005
+
+**MUST** – A word that has an abbreviation in the abbreviation list is always written abbreviated in a physical name.
+
+Rationale: one spelling per word across every model makes names searchable and the derived logical names consistent.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-006
+
+**MUST** – Every table has a kind, and the audit columns of its kind are generated, never written; a model with audit columns defines the user table.
+
+Rationale: generated audit columns have the same names, types, position and relationships in every table and every product.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-007
+
+**MUST** – Every master table has the alternate key AK1 on its natural name or code.
+
+Rationale: without a natural key the surrogate key lets duplicates of the same thing in, and nobody can find a row by what people call it.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-008
+
+**MUST** – A closed list is a validation rule under `## Validation rules` with lower snake case values, bound to the columns that use it; there is no inline `enum(...)`, no rule without a column and no second rule for the same concept.
+
+Rationale: a rule is an object of the export with its values and display names; an inline list is invisible to the data modelling team.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-009
+
+**MUST** – Every table, column, relationship and validation rule has a real definition in ASCII punctuation: a table's says what a row is in at least 40 characters, a column's is more than its name.
+
+Rationale: the definitions are the documentation of the export; placeholders and typographic characters make it unreadable after a round trip.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-010
+
+**MUST** – A table the API exposes says `Exposed: yes` and has exactly one public identifier `<table>_uid` (domain Public Identifier, Null `no`, an alternate key of its own); no other table has one, and no two columns of an exposed table map to the same API name (`id` for the public identifier, `<parent>Id` for a foreign key `<parent>_key`, camelCase otherwise).
+
+Rationale: a sequential key is guessable and reveals volumes; the API needs an identifier that is neither, and a name two columns share in the API is ambiguous for every client.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-011
+
+**MUST** – A supertype names its discriminator column, bound to a list rule, and whether its subtypes are exclusive; each subtype names its supertype, a discriminator value of that rule and has one subtype relationship to it.
+
+Rationale: without the discriminator nobody can tell from a supertype row which subtype holds its details.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+
+### GR-DATA-012
+
+**MUST** – The generated files – `docs/generated/schema.sql` and the package under `docs/generated/data-model/` – equal the generators' output, and the package's physical datatypes equal those of `schema.sql`.
+
+Rationale: the model is the one source of truth (ADR-0038, ADR-0039); an edited output silently diverges from it.
+
+Checks:
+- GR-DATA-001 GR-DATA-002 GR-DATA-003 GR-DATA-004 GR-DATA-005 GR-DATA-006 GR-DATA-007 GR-DATA-008 GR-DATA-009 GR-DATA-010 GR-DATA-011 GR-DATA-012 docs/data-model.md follows the data model convention and docs/generated/schema.sql is its output (ai-factory-core ADR-0038, ADR-0068) – `.github/workflows/ci.yml:220`
+- GR-DATA-012 docs/generated/data-model/ is the model's package (11 CSV files of the erwin export and model.json) with the datatypes of schema.sql (ai-factory-core FR-42, ADR-0068) – `.github/workflows/ci.yml:222`
+
+### GR-DATA-013
+
+**MUST** – No property, parameter or path variable of `contracts/openapi.yaml` carries the name of a surrogate-key column, in snake or camel case.
+
+Rationale: the surrogate key is internal; once it is in the contract, clients depend on it and it leaks volumes.
+
+Checks:
+- contracts/openapi.yaml is the only API canon, is valid, changes only with its spec, holds decimals as strings and names no surrogate key (ADR-0024, ADR-0050, ADR-0068, GR-API-001, GR-DATA-013) – `.github/workflows/ci.yml:201`
+
+### GR-DATA-014
+
+**SHOULD** – A quantity column has a unit-of-measure foreign key in its table, and an amount a currency code.
+
+Rationale: a number without its unit or currency is read wrongly by the next system; some tables pair them across rows, so the lint only warns.
+
+Checks: none – review only.
+
+### GR-DATA-015
+
+**SHOULD** – A column that holds personal, special-category or confidential data says so in its Class.
+
+Rationale: the class drives retention, masking and access decisions; only a person can judge what a value reveals.
+
+Checks: none – review only.
+
+### GR-DATA-016
+
+**SHOULD** – Examples and fixtures of a data model hold fictitious data only: no real people, organisations, systems or repository paths.
+
+Rationale: models and their packages are shared widely; a real value in an example leaks with every copy.
+
+Checks: none – review only.
+
+### GR-DATA-017
+
+**SHOULD** – A change of a released model goes by expand and contract: add the new column or table, migrate the data, then remove the old one in a later release.
+
+Rationale: a running product and its consumers cannot switch at the same instant as a migration (ADR-0039).
+
+Checks: none – review only.
+
+### GR-DATA-018
+
+**SHOULD** – Binary content larger than about one megabyte lives outside the row, with a reference column in the model.
+
+Rationale: large values bloat rows, backups and replication; the row keeps only what the database needs to find the content.
+
+Checks: none – review only.
+
+### GR-DATA-019
+
+**MUST** – The logical and physical ER diagrams `<Model>_logical.svg` and `<Model>_physical.svg` in `docs/generated/data-model/` equal the output of `scripts/data_model_diagram.py` and pass its geometry lint: no overlapping boxes, no line through a box or a table name, no two lines on one segment, every line end on its table's border and no two ends at one point.
+
+Rationale: a diagram that disagrees with the model, or whose lines run under boxes or on top of each other, misleads every reader who never opens the CSV files (ADR-0068 point 9).
+
+Checks:
+- GR-DATA-019 the ER diagrams in docs/generated/data-model/ are the model's and pass the geometry lint (ai-factory-core FR-42, ADR-0068) – `.github/workflows/ci.yml:224`
+
+### GR-DATA-020
+
+**SHOULD** – Before handoff both diagrams are opened and checked by eye: every name readable inside its box, related tables next to each other, every line traceable from parent to child; where not, the placement file `docs/data-model-layout.json` moves the tables and the diagrams are regenerated.
+
+Rationale: the lint proves the geometry, not that a person can read the diagram; the eye check is cheap at handoff and expensive after review.
+
+Checks: none – review only.
+
 ## errors
 
 Source: `policies/errors/POLICY.md` version 0.2.0. Applies: file classes `source`, `contract`.
@@ -28,7 +207,7 @@ Checks:
 
 ## git
 
-Source: `policies/git/POLICY.md` version 0.1.3. Applies: always.
+Source: `policies/git/POLICY.md` version 0.3.0. Applies: always.
 
 ### GR-GIT-001
 
@@ -37,7 +216,7 @@ Source: `policies/git/POLICY.md` version 0.1.3. Applies: always.
 Rationale: the type drives release notes and versioning; the issue number links the change to its spec; a squash merge keeps the pull request title as the subject.
 
 Checks:
-- Title and commits follow Conventional Commits with the issue number (GR-GIT-001) – `.github/workflows/ci.yml:80`
+- Title and commits follow Conventional Commits with the issue number (GR-GIT-001) – `.github/workflows/ci.yml:91`
 
 ### GR-GIT-002
 
@@ -54,7 +233,7 @@ Checks: none – review only.
 Rationale: the type picks the base branch and the number ties the branch to its issue and spec directory.
 
 Checks:
-- The branch is named <type>/<issue>-<slug> (GR-GIT-003) – `.github/workflows/ci.yml:85`
+- The branch is named <type>/<issue>-<slug> (GR-GIT-003) – `.github/workflows/ci.yml:96`
 
 ### GR-GIT-004
 
@@ -63,7 +242,7 @@ Checks:
 Rationale: the pull request is where CI, review and the merge order are enforced.
 
 Checks:
-- Every commit pushed to develop or main came from a merged pull request (GR-GIT-004) – `.github/workflows/ci.yml:123`
+- Every commit pushed to develop or main came from a merged pull request (GR-GIT-004) – `.github/workflows/ci.yml:143`
 
 ### GR-GIT-005
 
@@ -72,7 +251,7 @@ Checks:
 Rationale: green checks on an outdated head say nothing about the code that lands after merge.
 
 Checks:
-- Head contains the tip of the base branch (GR-GIT-005) – `.github/workflows/ci.yml:63`
+- Head contains the tip of the base branch (GR-GIT-005) – `.github/workflows/ci.yml:74`
 
 ### GR-GIT-006
 
@@ -81,6 +260,31 @@ Checks:
 Rationale: spike code is written to learn, not to keep.
 
 Checks: none – review only.
+
+### GR-GIT-007
+
+**SHOULD** – An issue's kind is its issue type (Epic, User Story, Bug, Task), never a label such as `bug`, `documentation` or `enhancement`, and its title has no Conventional Commits prefix.
+
+Rationale: the router and CI `Issue type` read the type, not labels; the prefix belongs to the commit and the pull request title. Without issue types on the owner, the issue is created without a type and without a label in its place (core `docs/runbooks/issue-types.md`, "Filing an issue").
+
+Checks: none – review only.
+
+### GR-GIT-008
+
+**SHOULD** – A change that is breaking for the repository's consumers (core ADR-0074: for core, the products that sync it; for a product, its API clients, its data in production and its operators) carries `!` after the type in the pull request title, and the description says what a consumer does about it.
+
+Rationale: the merge train makes the title the squash subject; git-cliff lists it as **Breaking:** and raises the version (core ADR-0060), and a consumer learns from the changelog and the sync pull request what to change. The script sees only part of the definition, so the author judges the rest.
+
+Checks: none – review only.
+
+### GR-GIT-009
+
+**MUST** – A pull request into `develop` whose diff has a failing breaking-change signal of core ADR-0074 carries `!` in its title, or a line `Not breaking: <reason>` in its description.
+
+Rationale: `scripts/ci/check_breaking.py` (CI `Commit messages`) reads the signals a script can tell for certain – in a product a destructive change of the generated DDL, in core a DDL fixture of an unchanged model or a managed path, policy, skill, agent or capability that goes – and fails without the mark; `Not breaking:` records a false alarm for review instead of a wrong `!`.
+
+Checks:
+- A breaking change carries ! in the title (GR-GIT-009, core ADR-0074) – `.github/workflows/ci.yml:101`
 
 ## secrets
 
@@ -93,7 +297,7 @@ Source: `policies/secrets/POLICY.md` version 0.1.0. Applies: always.
 Rationale: git history is permanent and copied to every clone; a committed secret counts as leaked.
 
 Checks:
-- No secret in the commits of this event (GR-SEC-001) – `.github/workflows/ci.yml:41`
+- No secret in the commits of this event (GR-SEC-001) – `.github/workflows/ci.yml:52`
 
 ### GR-SEC-002
 
@@ -102,7 +306,7 @@ Checks:
 Rationale: `.env` files hold real values by design; the example file documents the names without them.
 
 Checks:
-- Only .env.example is committed (GR-SEC-002) – `.github/workflows/ci.yml:49`
+- Only .env.example is committed (GR-SEC-002) – `.github/workflows/ci.yml:60`
 
 ### GR-SEC-003
 
