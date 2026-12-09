@@ -19,7 +19,8 @@
 │   │                    the product's domains, abbreviations and ER diagram placement for the model
 │   └── generated/       generated from data-model.md, never edited (CI Data model): schema.sql – PostgreSQL DDL;
 │                        data-model/ – the erwin Web Portal export (11 CSV), model.json and the two ER diagrams
-├── contracts/           openapi.yaml – the only canon of the API (from the data-model step)
+├── contracts/           openapi.yaml – the only canon of the API (from the data-model step);
+│                        idp.yaml – what the identity provider must hold (stack fastapi)
 ├── specs/               feature history, one directory per feature (never changed after merge)
 ├── .specify/            Spec Kit at the pin with core's extension, presets and bundles
 │                        (never edited by hand), except memory/constitution.md: the
