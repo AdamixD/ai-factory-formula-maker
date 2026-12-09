@@ -1,6 +1,6 @@
 {
   "invariant": "limit-source",
-  "description": "A limit's source is not blank: a source of spaces only counts as missing.",
+  "description": "A limit's source is not blank: a source of whitespace only counts as missing; outer whitespace is trimmed.",
   "rules": ["FR-28"],
   "cases": [
     {"name": "a source", "input": {"sourceDesc": "Annex V/29"}, "valid": true},

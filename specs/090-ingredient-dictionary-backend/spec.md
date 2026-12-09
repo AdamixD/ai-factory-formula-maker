@@ -23,6 +23,7 @@ US-10 feature grilling with the product owner through the coordinator session, a
 - Q: What happens to a limit that does not exist? → A: Removing or verifying a limit the ingredient does not have answers 404 and records nothing. Saving a limit equal to the current one is still recorded as a change (BR-27: every save is kept) (PO 2026-12-09, Q7).
 - Q: How is an INCI name or a limit source of spaces only refused (the contract allows one space; stored trimmed it would be empty, and the behaviour gate accepts a 422 for a valid body only for a named invariant)? → A: Two invariants with vector files in this story, named in the contract with `x-invariants`: `inci-name` (code `inci-name-blank` at `/inciName`, on create and rename) and `limit-source` (code `limit-source-blank` at `/sourceDesc`, on saving a limit); a blank text counts as missing, as T-09 decided for text conditions; contract 0.3.3, not breaking (PO 2026-12-09, Q9 A).
 - Q: What do a verification and a removal record? → A: A verification keeps the limit's form and source, sets its verification date to today and records a change `verified` whose previous and new forms are the same; a removal records `removed` with the removed limit's source and verification date and no new form. Every save, verification and removal also sets who changed the ingredient last and when (PO 2026-12-09, Q8).
+- Q: Gate 3 sends an INCI name, a source or a text condition with a NUL character; PostgreSQL cannot store it and core answers 422 `text_invalid`, which core's own gate 3 refuses for schema-valid data. Does the product change its vectors, strip NUL or narrow the canon? → A: None of these: it is a contradiction inside core, fixed in core T-58 (AdamixD/ai-factory-core#441, finding 19); US-10 merges after formula-maker syncs to the core release with T-58 (PO 2026-12-09; research R14).
 
 ### Technical decisions of this spec
 
@@ -150,7 +151,7 @@ A signed-in user asks who they are and gets their account's identifier, name and
 - **SC-002**: Every case of the five vectors `share`, `limit-form`, `verification-date`, `inci-name` and `limit-source` gets its expected verdict and code, and a refusal through the API carries the same code at the same field.
 - **SC-003**: Every save, verification and removal made in the tests appears once in the history, in order, with its author; a refused or 404 request leaves the history unchanged.
 - **SC-004**: The impact preview agrees with BR-16 on every acceptance scenario of User Story 3.
-- **SC-005**: The database built from the migrations equals the logical model's DDL, and all product CI jobs pass on the pull request.
+- **SC-005**: The database built from the migrations equals the logical model's DDL, and all product CI jobs pass on the pull request; gate 3's NUL case is core-side and passes after the sync with core T-58 (Clarifications, research R14).
 
 ## Assumptions
 

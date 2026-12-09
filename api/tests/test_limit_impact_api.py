@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from sqlalchemy.orm import Session
 
 from app.compliance.service import ComplianceService
 from tests.api_support import Api, today_in_poland
@@ -123,8 +124,6 @@ def test_flags_mark_the_versions_in_force_over_a_changed_limit(api: Api, phenoxy
             "verificationDate": today_in_poland(),
         },
     )
-
-    from sqlalchemy.orm import Session
 
     with Session(api.engine) as session:
         flags = ComplianceService(session).flags([flagged, within, superseded])

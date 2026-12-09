@@ -63,7 +63,7 @@ stories in priority order, then polish. Done in the first commit: the roadmap (`
 
 ## Phase 7: Polish
 
-- [x] T027 Remove `x-planned` from the eleven operations, bump `contracts/openapi.yaml` to 0.3.3 with "Changes from 0.3.2" (and Q9's `x-invariants`; research R12)
+- [x] T027 Remove `x-planned` from the eleven operations, bump `contracts/openapi.yaml` to 0.3.3 with "Changes from 0.3.2" (and Q9's `x-invariants`, the named components `EffectiveLimitCondition` and `IngredientRawMaterial`, the 409 codes in the operations' descriptions; research R12, R13)
 - [x] T028 Pass `uv run python -m scripts.gates all` (gates 1–3; gate 3's NUL case is core-side, research R14)
 - [x] T029 [P] Update `docs/structure.md` (the slices of `api/app/`) and `docs/tech.md` if a command changes
 - [x] T030 Run every check of quickstart.md and the product CI checks of `AGENTS.md`; stop the containers with `--volumes`

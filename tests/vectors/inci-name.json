@@ -1,6 +1,6 @@
 {
   "invariant": "inci-name",
-  "description": "An ingredient's INCI name is not blank: a name of spaces only counts as missing; outer spaces are trimmed.",
+  "description": "An ingredient's INCI name is not blank: a name of whitespace only counts as missing; outer whitespace is trimmed.",
   "rules": ["FR-28"],
   "cases": [
     {"name": "a name", "input": {"inciName": "Glycerin"}, "valid": true},

@@ -35,9 +35,13 @@ class AccountService:
         self.principal = principal
 
     def ensure(self, *, signed_in: bool) -> UserAccount:
-        """The caller's account, created when missing; `signed_in` moves its last sign-in to now."""
+        """The caller's account, created when missing.
+
+        `signed_in` moves its last sign-in to now and refreshes its name from the sign-in (Q1:
+        the name at the latest sign-in); a write fills only a missing name.
+        """
         account = repository.get(self.session, audit.user_key(self.session))
-        if account.user_name is None:
+        if signed_in or account.user_name is None:
             account.user_name = account_name(self.principal)
         if signed_in or account.last_sign_in_ts is None:
             # The transaction's time, never before the account's audit_create_ts.

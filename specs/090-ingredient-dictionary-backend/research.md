@@ -8,9 +8,10 @@ Facts come from core v0.3.4's managed files in `api/` (`app/core/audit.py`, `oid
 
 - **Decision**: a product slice `app/accounts/` owns `user_account`. `AccountService.ensure(signed_in)`
   resolves the caller's key with core's `audit.user_key(session)` (which inserts a missing row from
-  the subject, created by the System user), then fills an empty `user_name` with the stand-in (the
-  subject, at most 100 characters, within the column's 1..200) and sets `last_sign_in_ts = now()`
-  when the row has none or when `signed_in` is true. `getCurrentUser` calls it with `signed_in=True`
+  the subject, created by the System user), then sets `user_name` to the stand-in (the subject,
+  at most 100 characters, within the column's 1..200) when the row has none or when `signed_in` is
+  true (the name at the latest sign-in, `docs/data-model.md`), and sets `last_sign_in_ts = now()`
+  under the same condition. `getCurrentUser` calls it with `signed_in=True`
   and commits; every writing service method of this story calls it with `signed_in=False` before its
   first write. The stand-in is computed in one function (`account_name(principal)`), the only place
   to change when core gives `Principal` a name.
@@ -106,9 +107,13 @@ Facts come from core v0.3.4's managed files in `api/` (`app/core/audit.py`, `oid
 ## R9. Ingredient names (spec Q6)
 
 - **Decision**: the service trims the name and looks for another ingredient with
-  `lower(inci_name) = lower(:name)`; a hit is 409 `ingredient-name-taken`. A concurrent insert of
-  the same name that passes the check hits `ak1_ingredient`; the service maps that
-  `IntegrityError` to the same 409 (raised `from` it). `ingredient-in-use`: a `composition` row of
+  `lower(inci_name) = lower(:name)`; a hit is 409 `ingredient-name-taken`. Before the check, a
+  create or rename takes a transaction-scoped advisory lock on the lower-cased name
+  (`pg_advisory_xact_lock(90, hashtext(lower(:name)))`), so two concurrent writes of "Glycerin"
+  and "glycerin" are serialised and the second is refused; the table's key `ak1_ingredient` is
+  case-sensitive and would let both in. A write of the same name the lock did not see (one
+  outside the service) still hits `ak1_ingredient`, which the service maps to the same 409
+  (raised `from` it). `ingredient-in-use`: a `composition` row of
   the ingredient exists.
 
 ## R10. Models of every table and the migrations
@@ -136,7 +141,9 @@ Facts come from core v0.3.4's managed files in `api/` (`app/core/audit.py`, `oid
 
 - **Decision**: remove `x-planned: US-10` from the eleven operations, bump `info.version` to
   0.3.3 and add "Changes from 0.3.2" (not breaking: no operation, schema shape or response
-  changes), with the `x-invariants` Q9 adds. No draft under `specs/090-…/contracts/` (as T-09,
+  changes), with the `x-invariants` Q9 adds and, after review round 1, the 409 codes
+  (`ingredient-name-taken`, `ingredient-in-use`) in the descriptions of createIngredient,
+  renameIngredient and deleteIngredient, so a consumer learns them from the canon. No draft under `specs/090-…/contracts/` (as T-09,
   T-11): no operation's shape changes.
 
 ## R13. The canon's named components (found by gate 1)

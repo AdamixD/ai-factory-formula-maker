@@ -17,8 +17,21 @@ def by_uid(session: Session, uid: uuid.UUID) -> Ingredient | None:
     return session.execute(select(Ingredient).where(Ingredient.ingredient_uid == uid)).scalar_one_or_none()
 
 
+NAME_LOCK_CLASS = 90
+"""The first key of the advisory locks on ingredient names (the story's issue, #90)."""
+
+
+def lock_name(session: Session, name: str) -> None:
+    """Serialise the writes of one name in any letter case until the transaction ends (spec Q6).
+
+    The table's key `ak1_ingredient` is case-sensitive, so two concurrent writes of "Glycerin"
+    and "glycerin" would both pass `name_taken`; the second now waits for the first.
+    """
+    session.execute(select(func.pg_advisory_xact_lock(NAME_LOCK_CLASS, func.hashtext(func.lower(name)))))
+
+
 def name_taken(session: Session, name: str, *, other_than: int | None = None) -> bool:
-    """Whether another ingredient has `name` in any letter case (spec Q6)."""
+    """Whether another ingredient has `name` in any letter case (spec Q6); call `lock_name` first."""
     query = select(Ingredient.ingredient_key).where(func.lower(Ingredient.inci_name) == name.lower())
     if other_than is not None:
         query = query.where(Ingredient.ingredient_key != other_than)

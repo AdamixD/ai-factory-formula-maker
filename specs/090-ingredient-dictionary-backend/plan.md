@@ -34,9 +34,11 @@ marked `db` with the in-process issuer; the vector runner; the contract gates an
 **Performance Goals**: the dictionary holds tens to a few hundred ingredients; each operation a
 handful of queries
 
-**Constraints**: the canon is fixed except for the `x-planned` markers and Q9's `x-invariants`
-(0.3.3, not breaking); managed files of core are not edited; every 422 for a schema-valid body
-carries a vector's code (core #403)
+**Constraints**: the canon is fixed except for the `x-planned` markers, Q9's `x-invariants`, the
+named components `EffectiveLimitCondition` and `IngredientRawMaterial` (research R13) and the
+descriptions of the 409 codes (0.3.3, not breaking); managed files of core are not edited; every
+422 for a schema-valid body carries a vector's code (core #403), except core's own 422
+`text_invalid` for a text with NUL, a core-side issue fixed in core T-58 (research R14)
 
 **Scale/Scope**: 11 operations, 16 models in 4 slices, 2 migrations, 3–5 registry entries
 
@@ -51,7 +53,7 @@ carries a vector's code (core #403)
 | III. Stable identifiers | no new FR, BR or ADR; FR-20, FR-28, FR-37, FR-39, NFR-02, BR-04, BR-05, BR-08, BR-16, BR-21, BR-23, BR-27 cited, none deprecated | pass |
 | IV. Sources | no source material touched | pass |
 | V. Stages and gates | P4 item; the P5 gate counts the `x-planned` markers this story removes | pass |
-| VI. One API canon | only `contracts/openapi.yaml` changes (markers, version, Q9's `x-invariants`); no operation shape changes, so no draft under `specs/090-…/contracts/` | pass |
+| VI. One API canon | only `contracts/openapi.yaml` changes (markers, version, Q9's `x-invariants`, two named components of the same shape, the 409 codes' descriptions); no operation shape changes, so no draft under `specs/090-…/contracts/` | pass |
 | VII. Core-managed layers | no managed file edited (`app/core/*` managed modules, `scripts/`, `tests/contract/`); `tzdata` added to the product's `pyproject.toml` | pass |
 | VIII. Decisions recorded | the product owner's answers (Q1–Q9) in the spec's Clarifications; core candidate `Principal.name` reported to the coordinator; no ADR | pass |
 

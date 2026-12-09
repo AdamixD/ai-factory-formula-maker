@@ -6,10 +6,19 @@ A refusal of an invariant carries the vector's error code at the vector's pointe
 
 from __future__ import annotations
 
-from typing import Any
+import datetime
+import time
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, cast
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
+from app.ingredients import repository
+from app.ingredients.models import Ingredient
+from app.ingredients.repository import NAME_LOCK_CLASS
+from app.ingredients.service import IngredientService
 from tests.api_support import TECHNOLOGIST, Api, today_in_poland, tomorrow_in_poland
 
 pytestmark = pytest.mark.db
@@ -45,6 +54,11 @@ def changes(api: Api, ingredient: str) -> list[dict[str, Any]]:
     return list(response.json())
 
 
+def instant(body: dict[str, Any]) -> datetime.datetime:
+    """`lastChangeTs` as a time: its ISO text has no fraction at a whole second."""
+    return datetime.datetime.fromisoformat(body["lastChangeTs"])
+
+
 def refusal(response: Any) -> tuple[int, list[tuple[str, str]]]:
     body = response.json()
     return response.status_code, [(error["pointer"], error["code"]) for error in body.get("errors") or []]
@@ -73,6 +87,60 @@ def test_a_name_another_ingredient_has_in_any_case_is_refused(api: Api) -> None:
     for response in (created, renamed):
         assert response.status_code == 409
         assert response.json()["code"] == "ingredient-name-taken"
+
+
+def test_a_concurrent_write_of_the_name_in_another_case_waits_and_is_refused(api: Api) -> None:
+    with api.engine.connect() as other:
+        transaction = other.begin()
+        # Another writer of "Glycerin" holds the name's lock (repository.lock_name).
+        other.execute(
+            text("SELECT pg_advisory_xact_lock(:c, hashtext(lower('Glycerin')))"), {"c": NAME_LOCK_CLASS}
+        )
+        with ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(api.call, "POST", "/v1/ingredients", {"inciName": "glycerin"})
+            time.sleep(0.5)
+            assert not pending.done()  # the request waits for the other writer
+            other.execute(
+                text(
+                    "INSERT INTO ingredient (inci_name, last_change_ts, audit_create_by_user_account_key, "
+                    "audit_update_by_user_account_key) VALUES ('Glycerin', now(), 1, 1)"
+                )
+            )
+            transaction.commit()
+            response = pending.result(timeout=10)
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "ingredient-name-taken"
+
+
+def test_a_name_the_check_missed_is_refused_by_the_table_key(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    create(api, "Glycerin")
+    monkeypatch.setattr(repository, "name_taken", lambda *args, **kwargs: False)
+
+    response = api.call("POST", "/v1/ingredients", {"inciName": "Glycerin"})
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "ingredient-name-taken"
+
+
+def test_another_integrity_error_of_a_name_flush_is_raised_again() -> None:
+    class Failing:
+        rolled_back = False
+
+        def flush(self) -> None:
+            raise IntegrityError("UPDATE ingredient", {}, Exception("ck_ingredient_inci_name"))
+
+        def rollback(self) -> None:
+            self.rolled_back = True
+
+    session = Failing()
+    service = IngredientService(cast(Any, session), cast(Any, None))
+
+    with pytest.raises(IntegrityError):
+        service.flush_name(Ingredient(inci_name="Glycerin"))
+    assert session.rolled_back
 
 
 def test_renaming_to_its_own_name_in_another_case_is_allowed(api: Api) -> None:
@@ -318,9 +386,9 @@ def test_every_change_sets_who_changed_the_ingredient_and_when(api: Api) -> None
         subject="regulatory-2",
     ).json()
 
-    assert saved["lastChangeTs"] > ingredient["lastChangeTs"]
+    assert instant(saved) > instant(ingredient)
     assert verified["changedBy"]["userName"] == "regulatory-2"
-    assert verified["lastChangeTs"] > saved["lastChangeTs"]
+    assert instant(verified) > instant(saved)
 
 
 @pytest.mark.parametrize(
@@ -367,3 +435,16 @@ def test_an_unknown_kind_or_product_type_is_422(api: Api) -> None:
 
     assert status == 422
     assert errors[0][0] == "/limitKindCode"
+
+
+@pytest.mark.parametrize(
+    "value", [1796083200, "2026-12-01T00:00:00Z"], ids=["Unix time of a past midnight", "date-time"]
+)
+def test_a_verification_date_is_only_a_date_string(api: Api, value: Any) -> None:
+    ingredient = create(api, "Glycerin")["id"]
+
+    status, errors = refusal(save(api, ingredient, verificationDate=value))
+
+    assert status == 422
+    assert [pointer for pointer, _ in errors] == ["/verificationDate"]
+    assert changes(api, ingredient) == []

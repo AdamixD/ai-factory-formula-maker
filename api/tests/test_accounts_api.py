@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import text
 
 from tests.api_support import REGULATORY, Api
 
@@ -44,6 +45,18 @@ def test_a_later_call_keeps_the_account_and_moves_the_last_sign_in(api: Api) -> 
 
     assert second["id"] == first["id"]
     assert account(api, "u-2")["last_sign_in_ts"] > signed_in  # type: ignore[operator]
+
+
+def test_a_sign_in_refreshes_the_name_and_a_write_keeps_it(api: Api) -> None:
+    api.call("GET", "/v1/me", roles=REGULATORY, subject="u-5")
+    with api.engine.begin() as connection:
+        connection.execute(text("UPDATE user_account SET user_name = 'Old name' WHERE subject_id = 'u-5'"))
+
+    api.call("POST", "/v1/ingredients", {"inciName": "Aqua"}, subject="u-5")
+    assert account(api, "u-5")["user_name"] == "Old name"  # a write fills only a missing name
+
+    api.call("GET", "/v1/me", roles=REGULATORY, subject="u-5")
+    assert account(api, "u-5")["user_name"] == "u-5"  # the name at the latest sign-in (Q1)
 
 
 def test_a_first_write_creates_the_account_that_the_record_names(api: Api) -> None:

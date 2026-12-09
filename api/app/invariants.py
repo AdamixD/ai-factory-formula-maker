@@ -39,27 +39,39 @@ from app.ingredients.schemas import (
 VERIFICATION_DATE = TypeAdapter(VerificationDate)
 
 
+def vector_code(exc: ValidationError) -> str:
+    """The vector's code of the first error, as `pydantic_check` reads it: never a bare type."""
+    error = exc.errors()[0]
+    code = (error.get("ctx") or {}).get("code")
+    if not isinstance(code, str):
+        raise LookupError(
+            f"No error code for the Pydantic error type {error['type']!r} at {list(error['loc'])} "
+            f"({error['msg']}): give the error a ctx code"
+        ) from exc
+    return code
+
+
 def verification_date(value: object) -> CheckResult:
-    """`verification-date`: the vector's input carries the day it counts as today (US-10)."""
+    """`verification-date`: the vector's input carries the day it counts as today (US-10).
+
+    `pydantic_check` validates without a context, so this entry passes the vector's `today` as
+    the validation context itself and keeps its guard through `vector_code`.
+    """
     case: dict[str, Any] = value if isinstance(value, dict) else {}
     try:
         VERIFICATION_DATE.validate_python(case.get("verificationDate"), context={"today": case.get("today")})
     except ValidationError as exc:
-        return Invalid(exc.errors()[0]["type"])
+        return Invalid(vector_code(exc))
     return Valid()
 
 
-SOURCE = TypeAdapter(SourceDesc)
+SOURCE = pydantic_check(TypeAdapter(SourceDesc), {})
 
 
 def source(value: object) -> CheckResult:
     """`limit-source`: the vector's input is the `sourceDesc` field of a LimitInput (US-10, Q9)."""
     case: dict[str, Any] = value if isinstance(value, dict) else {}
-    try:
-        SOURCE.validate_python(case.get("sourceDesc"))
-    except ValidationError as exc:
-        return Invalid(exc.errors()[0]["type"])
-    return Valid()
+    return SOURCE(case.get("sourceDesc"))
 
 
 INVARIANTS: dict[str, Check] = {

@@ -141,7 +141,7 @@ class IngredientService:
         )
         return [
             schemas.AffectedVersion(
-                formula_id=version.formula_uid,  # type: ignore[arg-type]
+                formula_id=version.formula_uid,
                 formula_num=version.formula_num,
                 version_seq_num=version.version_seq_num,
             )
@@ -152,6 +152,7 @@ class IngredientService:
 
     def create(self, data: schemas.IngredientInput) -> schemas.Ingredient:
         account = self.accounts.ensure(signed_in=False)
+        repository.lock_name(self.session, data.inci_name)
         if repository.name_taken(self.session, data.inci_name):
             raise name_taken()
         ingredient = models.Ingredient(
@@ -168,6 +169,7 @@ class IngredientService:
         account = self.accounts.ensure(signed_in=False)
         ingredient = self.found(uid, lock=True)
         self.refuse_in_use(ingredient)
+        repository.lock_name(self.session, data.inci_name)
         if repository.name_taken(self.session, data.inci_name, other_than=ingredient.ingredient_key):
             raise name_taken()
         ingredient.inci_name = data.inci_name
@@ -211,15 +213,15 @@ class IngredientService:
         limit.last_change_ts = now
         self.record(
             ingredient,
-            kind,
-            product_type,
-            "saved",
-            previous,
-            data,
-            data.source_desc,
-            data.verification_date,
-            account,
-            now,
+            kind=kind,
+            product_type=product_type,
+            change_type="saved",
+            previous=previous,
+            new=data,
+            source=data.source_desc,
+            verification_date=data.verification_date,
+            account=account,
+            now=now,
         )
         return self.finish(ingredient, account, now)
 
@@ -236,15 +238,15 @@ class IngredientService:
         form = form_of(limit)
         self.record(
             ingredient,
-            kind,
-            product_type,
-            "verified",
-            form,
-            form,
-            limit.source_desc,
-            limit.verification_date,
-            account,
-            now,
+            kind=kind,
+            product_type=product_type,
+            change_type="verified",
+            previous=form,
+            new=form,
+            source=limit.source_desc,
+            verification_date=limit.verification_date,
+            account=account,
+            now=now,
         )
         return self.finish(ingredient, account, now)
 
@@ -257,15 +259,15 @@ class IngredientService:
         now = repository.now(self.session)
         self.record(
             ingredient,
-            kind,
-            product_type,
-            "removed",
-            form_of(limit),
-            None,
-            limit.source_desc,
-            limit.verification_date,
-            account,
-            now,
+            kind=kind,
+            product_type=product_type,
+            change_type="removed",
+            previous=form_of(limit),
+            new=None,
+            source=limit.source_desc,
+            verification_date=limit.verification_date,
+            account=account,
+            now=now,
         )
         self.session.delete(limit)
         return self.finish(ingredient, account, now)
@@ -293,7 +295,8 @@ class IngredientService:
             raise DomainError("ingredient-in-use", "A raw material consists of this ingredient (BR-23).")
 
     def flush_name(self, ingredient: models.Ingredient) -> None:
-        """Flush a new or changed name; a concurrent insert of the same name is a 409 (R9)."""
+        """Flush a new or changed name; a write of the same name that `lock_name` did not see (one
+        outside this service) is a 409 too (R9)."""
         try:
             self.session.flush()
         except IntegrityError as exc:
@@ -312,6 +315,7 @@ class IngredientService:
     def record(
         self,
         ingredient: models.Ingredient,
+        *,
         kind: str,
         product_type: str,
         change_type: str,

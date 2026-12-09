@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -23,7 +24,7 @@ IN_FORCE = "approved"
 class VersionInForce:
     formula_version_key: int
     product_type_code: str
-    formula_uid: object
+    formula_uid: uuid.UUID
     formula_num: str
     version_seq_num: int
 
