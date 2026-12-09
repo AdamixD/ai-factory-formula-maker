@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.2
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09), derived from docs/data-model.md and prototype v1.
+  version: 0.3.3
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the first operations built (US-10), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -35,6 +35,16 @@ info:
     sits on the operations that refuse it and refuses with 409: the problem's `code` is the
     vector's error code and `errors` is null or empty. The client maps codes to its messages; a
     message never identifies a refusal.
+
+    ## Changes from 0.3.2
+
+    Not breaking (0.x patch bump): no operation, schema shape or response changes. US-10 (#90)
+    builds the signed-in user and the ingredient dictionary, so the eleven operations
+    `getCurrentUser`, `listIngredients`, `createIngredient`, `getIngredient`, `renameIngredient`,
+    `deleteIngredient`, `listLimitChanges`, `saveLimit`, `deleteLimit`, `verifyLimit` and
+    `previewLimitImpact` lose their `x-planned` marker. The objects nested in
+    `EffectiveLimit.conditions` and `Ingredient.rawMaterials` are named components
+    (`EffectiveLimitCondition`, `IngredientRawMaterial`) with the same shape.
 
     ## Changes from 0.3.1
 

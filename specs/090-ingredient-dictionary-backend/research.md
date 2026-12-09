@@ -134,3 +134,23 @@ Facts come from core v0.3.4's managed files in `api/` (`app/core/audit.py`, `oid
   0.3.3 and add "Changes from 0.3.2" (not breaking: no operation, schema shape or response
   changes), with the `x-invariants` Q9 adds. No draft under `specs/090-…/contracts/` (as T-09,
   T-11): no operation's shape changes.
+
+## R13. The canon's named components (found by gate 1)
+
+- **Decision**: gate 1 compares component names, so the code produces the canon's: a type the
+  canon names carries its name as the core schema's `ref` (`PositiveSharePercent` through
+  `json_schema_input_schema`, `FormulaNumber` through `NamedPattern` in `app/common/types.py`);
+  `LimitInput` builds the canon's `allOf: [LimitForm, {…}]` and `LimitImpactInput` the `$ref` to
+  `LimitForm` in `__get_pydantic_json_schema__`; enumerations the canon names are `StrEnum`s
+  (`Role`, `LimitKind`, `ProductType`, `LimitFormType`, `RawMaterialStatus`), inline ones
+  `Literal`s. The two objects the canon nested inline – the items of `EffectiveLimit.conditions`
+  and of `Ingredient.rawMaterials` – become components of their own in the canon
+  (`EffectiveLimitCondition`, `IngredientRawMaterial`): same shape, not breaking (0.3.3).
+- **Rationale**: Pydantic always emits a nested model as a component; replacing its schema by a
+  static inline copy would duplicate the canon in code and leave dangling references
+  (`RawMaterialStatus`). Naming the two objects keeps the canon and the code one-to-one.
+- **Alternatives considered**: `WithJsonSchema` inline copies – rejected (duplication, dangling
+  `$ref`); entries in `contract-allowlist.yaml` – rejected, the allowlist is for differences under
+  review, not for a fixable mismatch.
+- **Also**: SQLAlchemy 2.1 deprecates `Result.tuples()`; with `filterwarnings = error` the
+  repositories iterate the result directly.

@@ -196,6 +196,15 @@ api/
 │   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
 │   │                        readiness (managed: /ready, the database and the migration state)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
+│   ├── common/              types.py: JsonDate, NamedPattern (a canon-named string), today in
+│   │                        Europe/Warsaw (US-10)
+│   ├── accounts/            user_account: /v1/me, the caller's account and its name (US-10)
+│   ├── ingredients/         the ingredient dictionary, its limits and history (US-10); limits.py:
+│   │                        the effective limit and verification state without a database
+│   ├── compliance/          the compliance flag (BR-16) and the limit impact preview: rules,
+│   │                        repository, service; no router (US-10, the formula reads of US-12)
+│   ├── raw_materials/       models of raw_material and composition (the slice of US-11)
+│   ├── formulas/            models of the ten formula tables (the slice of US-12 and US-13)
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the
@@ -207,7 +216,8 @@ api/
 │                            serve (the production server), migrate (the migration step),
 │                            image_smoke, system_packages, http_probe
 └── tests/
-    ├── conftest.py          app, client, database (a throwaway database migrated to head)
+    ├── conftest.py          app, client, database (a throwaway database migrated to head), api
+    ├── api_support.py       Api: the app on the test database with in-process tokens and seeds
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)
     ├── test_invariants.py   the product's vectors against app/invariants.py, one test per case
     ├── contract/            gate 3 (managed); overrides.py: the product's fakes of upstreams
@@ -236,6 +246,11 @@ api/
   entry comes with the pull request that builds the first operation that reaches the invariant:
   while only planned operations (`x-planned`) reach it, the runner skips the file; an invariant
   that no operation reaches still needs its entry (ai-factory-core #395).
+- **Named components.** Gate 1 compares the canon's component names: a nested model is a
+  component (name it in the canon), a type the canon names (`PositiveSharePercent`,
+  `FormulaNumber`) carries its name as the core schema's `ref`, and an `allOf` or an alias of a
+  schema (`LimitInput`, `LimitImpactInput`) builds its JSON Schema in `__get_pydantic_json_schema__`
+  (US-10, specs/090-ingredient-dictionary-backend research R13).
 - **Migrations.** `uv run alembic revision --autogenerate -m "<change>"`, then correct the file
   by hand so the result still equals `docs/generated/schema.sql`. After production a type
   change runs as expand/contract: add the new column, write both and backfill, switch reads,
