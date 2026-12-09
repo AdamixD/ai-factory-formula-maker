@@ -36,9 +36,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | api/tests/test_ingredients_api.py:320 | – | The concurrency test takes the name's lock with its own copy of the SQL and requests the name already in lower case, so it would still pass if `repository.lock_name` stopped lower-casing the name. | open |
-| R2-2 | P3 | standards | api/app/ingredients/repository.py:105 | – | `now()` is defined twice word for word (also `api/app/accounts/repository.py:25`); `limits_of` exists here and in `api/app/compliance/repository.py:120` with different shapes. | open |
-| R2-3 | P3 | contract | contracts/openapi.yaml:909 | FR-003 | The new 409 descriptions of createIngredient and renameIngredient (`:952`) say "outer spaces aside" while the rest of the canon says "outer whitespace" and the code strips all outer whitespace (also found by the spec axis). | open |
-| R2-4 | P3 | standards | api/app/invariants.py:42 | – | `vector_code` copies how core's `pydantic_check` reads the code from `ctx`; without a note naming the core candidate (`pydantic_check` with a validation context) the copies may drift. | open |
+| R2-1 | P2 | standards | api/tests/test_ingredients_api.py:320 | – | The concurrency test takes the name's lock with its own copy of the SQL and requests the name already in lower case, so it would still pass if `repository.lock_name` stopped lower-casing the name. | fixed in `6185f73` |
+| R2-2 | P3 | standards | api/app/ingredients/repository.py:105 | – | `now()` is defined twice word for word (also `api/app/accounts/repository.py:25`); `limits_of` exists here and in `api/app/compliance/repository.py:120` with different shapes. | carried: R3-1 |
+| R2-3 | P3 | contract | contracts/openapi.yaml:909 | FR-003 | The new 409 descriptions of createIngredient and renameIngredient (`:952`) say "outer spaces aside" while the rest of the canon says "outer whitespace" and the code strips all outer whitespace (also found by the spec axis). | fixed in `6185f73` |
+| R2-4 | P3 | standards | api/app/invariants.py:42 | – | `vector_code` copies how core's `pydantic_check` reads the code from `ctx`; without a note naming the core candidate (`pydantic_check` with a validation context) the copies may drift. | fixed in `6185f73` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `6185f73`
+
+Axes: spec, standards, contract
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | api/app/ingredients/repository.py:105 | – | `now()` is defined twice word for word (also `api/app/accounts/repository.py:25`); `limits_of` exists here and in `api/app/compliance/repository.py:120` with different shapes. | open |
 
 Verdict: pass with remarks
