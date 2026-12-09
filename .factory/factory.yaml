@@ -2,7 +2,7 @@
 schema: 1
 product: formula-maker
 kind: product
-stacks: [react]          # stack packages from core; the common layer is always applied
+stacks: [react, fastapi]          # stack packages from core; the common layer is always applied
 core-commit: f6dcdb554964d019e55555b5dbeea920da28e529  # core revision this repository was created from
 speckit-lock: .factory/speckit.lock.json
 branches:

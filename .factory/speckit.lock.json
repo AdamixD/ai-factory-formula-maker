@@ -25,6 +25,11 @@
       "id": "ai-factory-react",
       "source": "speckit/presets/ai-factory-react",
       "priority": 5
+    },
+    {
+      "id": "ai-factory-fastapi",
+      "source": "speckit/presets/ai-factory-fastapi",
+      "priority": 5
     }
   ],
   "bundles": [
@@ -35,6 +40,10 @@
     {
       "id": "ai-factory-react",
       "source": "speckit/bundles/ai-factory-react"
+    },
+    {
+      "id": "ai-factory-fastapi",
+      "source": "speckit/bundles/ai-factory-fastapi"
     }
   ],
   "owned_files_excluded_from_drift": [

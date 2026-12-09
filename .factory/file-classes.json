@@ -12,7 +12,14 @@
     ],
     "source": [
       "web/src/**",
-      "web/e2e/**"
+      "web/e2e/**",
+      "api/app/**",
+      "api/migrations/**",
+      "api/scripts/**",
+      "api/tests/**",
+      "api/Dockerfile",
+      "api/Dockerfile.dockerignore",
+      "api/system-packages.txt"
     ],
     "ui": [
       "web/src/**",

@@ -1,11 +1,15 @@
 {
   "schema": 1,
   "provides": [
-    "ui"
+    "ui",
+    "api"
   ],
   "stacks": {
     "react": [
       "ui"
+    ],
+    "fastapi": [
+      "api"
     ]
   }
 }
