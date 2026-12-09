@@ -1,0 +1,12 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Type Value
+Formula Maker,Formula Maker,Model,Formula Status,Formula_Status,"Stage of a formula in its lifecycle (domain-model formula lifecycle, BR-26).",,2
+Formula Maker,Formula Maker,Model,Version Status,Version_Status,Stage of a formula version in its lifecycle (domain-model formula version lifecycle).,,2
+Formula Maker,Formula Maker,Model,Product Type,Product_Type,Whether a product stays on the skin or is rinsed off; it selects the limits (GLOSSARY product type).,,2
+Formula Maker,Formula Maker,Model,Limit Kind,Limit_Kind,"Whether a limit is legal (no deviation possible) or internal (BR-05, BR-06).",,2
+Formula Maker,Formula Maker,Model,Limit Form,Limit_Form,"Whether a limit is a number, a text condition or not restricted (GLOSSARY limit).",,2
+Formula Maker,Formula Maker,Model,Limit Change Type,Limit_Change_Type,"What regulatory did to a limit: saved it, verified it or removed it (FR-39).",,2
+Formula Maker,Formula Maker,Model,Applied Limit State,Applied_Limit_State,What the effective limit of an ingredient was when a version was approved (BR-16).,,2
+Formula Maker,Formula Maker,Model,Phase Letter,Phase_Letter,"The letter of a phase, which also gives its order in a version (BR-13).",,2
+Formula Maker,Formula Maker,Model,Raw Material Status,Raw_Material_Status,Whether a raw material can be chosen for new formula lines (BR-14).,,2
+Formula Maker,Formula Maker,Model,Deviation Status,Deviation_Status,Stage of a deviation in its lifecycle (domain-model deviation lifecycle).,,2
+Formula Maker,Formula Maker,Model,Version Event Type,Version_Event_Type,A step in the life of a formula version that the history records (NFR-02).,,2

@@ -1,0 +1,363 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2168" height="1272" viewBox="0 0 2168 1272" font-family="Calibri, Carlito, sans-serif">
+<title>Formula Maker - logical (formula_maker)</title>
+<rect x="0" y="0" width="2168" height="1272" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="1">
+<path d="M 512 184 L 512 272" stroke-dasharray="15,3"/>
+<path d="M 517 192 L 507 192"/>
+<path d="M 507 272 L 512 261"/>
+<path d="M 517 272 L 512 261"/>
+<path d="M 507 256 L 517 256"/>
+<path d="M 368 72 L 288 72" stroke-dasharray="15,3"/>
+<path d="M 360 77 L 360 67"/>
+<path d="M 296 67 L 296 77"/>
+<circle cx="304" cy="72" r="3" fill="#fff"/>
+<path d="M 528 272 L 528 184" stroke-dasharray="15,3"/>
+<path d="M 523 264 L 533 264"/>
+<circle cx="528" cy="256" r="3" fill="#fff"/>
+<path d="M 533 184 L 528 195"/>
+<path d="M 523 184 L 528 195"/>
+<circle cx="528" cy="200" r="3" fill="#fff"/>
+<path d="M 600 288 L 632 288 L 632 240 L 584 240 L 584 272" stroke-dasharray="15,3"/>
+<path d="M 608 283 L 608 293"/>
+<circle cx="616" cy="288" r="3" fill="#fff"/>
+<path d="M 579 272 L 584 261"/>
+<path d="M 589 272 L 584 261"/>
+<circle cx="584" cy="256" r="3" fill="#fff"/>
+<path d="M 600 304 L 672 304" stroke-dasharray="15,3"/>
+<path d="M 608 299 L 608 309"/>
+<path d="M 672 309 L 661 304"/>
+<path d="M 672 299 L 661 304"/>
+<circle cx="656" cy="304" r="3" fill="#fff"/>
+<path d="M 920 288 L 992 288" stroke-dasharray="15,3"/>
+<path d="M 928 283 L 928 293"/>
+<path d="M 992 293 L 981 288"/>
+<path d="M 992 283 L 981 288"/>
+<circle cx="976" cy="288" r="3" fill="#fff"/>
+<path d="M 1304 288 L 1216 288" stroke-dasharray="15,3"/>
+<path d="M 1296 293 L 1296 283"/>
+<path d="M 1216 283 L 1227 288"/>
+<path d="M 1216 293 L 1227 288"/>
+<circle cx="1232" cy="288" r="3" fill="#fff"/>
+<path d="M 1536 288 L 1632 288"/>
+<path d="M 1544 283 L 1544 293"/>
+<path d="M 1632 293 L 1621 288"/>
+<path d="M 1632 283 L 1621 288"/>
+<path d="M 1616 293 L 1616 283"/>
+<path d="M 1712 624 L 1712 352"/>
+<path d="M 1707 616 L 1717 616"/>
+<path d="M 1717 352 L 1712 363"/>
+<path d="M 1707 352 L 1712 363"/>
+<circle cx="1712" cy="368" r="3" fill="#fff"/>
+<path d="M 1840 640 L 1904 640" stroke-dasharray="15,3"/>
+<path d="M 1848 635 L 1848 645"/>
+<path d="M 1904 645 L 1893 640"/>
+<path d="M 1904 635 L 1893 640"/>
+<circle cx="1888" cy="640" r="3" fill="#fff"/>
+<path d="M 1824 736 L 1824 960 L 1904 960" stroke-dasharray="15,3"/>
+<path d="M 1829 744 L 1819 744"/>
+<path d="M 1904 965 L 1893 960"/>
+<path d="M 1904 955 L 1893 960"/>
+<circle cx="1888" cy="960" r="3" fill="#fff"/>
+<path d="M 600 488 L 1264 488 L 1264 640 L 1296 640" stroke-dasharray="15,3"/>
+<path d="M 608 483 L 608 493"/>
+<path d="M 1296 645 L 1285 640"/>
+<path d="M 1296 635 L 1285 640"/>
+<circle cx="1280" cy="640" r="3" fill="#fff"/>
+<path d="M 1608 672 L 1544 672" stroke-dasharray="15,3"/>
+<path d="M 1600 677 L 1600 667"/>
+<path d="M 1544 667 L 1555 672"/>
+<path d="M 1544 677 L 1555 672"/>
+<circle cx="1560" cy="672" r="3" fill="#fff"/>
+<path d="M 600 504 L 776 504 L 776 624" stroke-dasharray="15,3"/>
+<path d="M 608 499 L 608 509"/>
+<path d="M 771 624 L 776 613"/>
+<path d="M 781 624 L 776 613"/>
+<circle cx="776" cy="608" r="3" fill="#fff"/>
+<path d="M 1624 736 L 1624 816 L 920 816" stroke-dasharray="15,3"/>
+<path d="M 1629 744 L 1619 744"/>
+<path d="M 920 811 L 931 816"/>
+<path d="M 920 821 L 931 816"/>
+<circle cx="936" cy="816" r="3" fill="#fff"/>
+<path d="M 600 512 L 944 512 L 944 624 L 952 624 L 952 656 L 984 656" stroke-dasharray="15,3"/>
+<path d="M 608 507 L 608 517"/>
+<path d="M 984 661 L 973 656"/>
+<path d="M 984 651 L 973 656"/>
+<circle cx="968" cy="656" r="3" fill="#fff"/>
+<path d="M 1640 736 L 1640 832 L 1216 832 L 1216 736" stroke-dasharray="15,3"/>
+<path d="M 1645 744 L 1635 744"/>
+<path d="M 1221 736 L 1216 747"/>
+<path d="M 1211 736 L 1216 747"/>
+<circle cx="1216" cy="752" r="3" fill="#fff"/>
+<path d="M 360 520 L 288 520 L 288 640 L 256 640"/>
+<path d="M 352 525 L 352 515"/>
+<path d="M 256 635 L 267 640"/>
+<path d="M 256 645 L 267 640"/>
+<path d="M 272 635 L 272 645"/>
+<path d="M 488 536 L 488 624" stroke-dasharray="15,3"/>
+<path d="M 493 544 L 483 544"/>
+<path d="M 483 624 L 488 613"/>
+<path d="M 493 624 L 488 613"/>
+<circle cx="488" cy="608" r="3" fill="#fff"/>
+<path d="M 1608 720 L 1576 720 L 1576 824 L 952 824 L 952 888 L 592 888 L 592 816" stroke-dasharray="15,3"/>
+<path d="M 1600 725 L 1600 715"/>
+<circle cx="1592" cy="720" r="3" fill="#fff"/>
+<path d="M 597 816 L 592 827"/>
+<path d="M 587 816 L 592 827"/>
+<circle cx="592" cy="832" r="3" fill="#fff"/>
+<path d="M 504 536 L 504 624" stroke-dasharray="15,3"/>
+<path d="M 509 544 L 499 544"/>
+<circle cx="504" cy="552" r="3" fill="#fff"/>
+<path d="M 499 624 L 504 613"/>
+<path d="M 509 624 L 504 613"/>
+<circle cx="504" cy="608" r="3" fill="#fff"/>
+<path d="M 256 288 L 360 288" stroke-dasharray="15,3"/>
+<path d="M 264 283 L 264 293"/>
+<path d="M 360 293 L 349 288"/>
+<path d="M 360 283 L 349 288"/>
+<circle cx="344" cy="288" r="3" fill="#fff"/>
+<path d="M 256 304 L 360 304" stroke-dasharray="15,3"/>
+<path d="M 264 299 L 264 309"/>
+<circle cx="272" cy="304" r="3" fill="#fff"/>
+<path d="M 360 309 L 349 304"/>
+<path d="M 360 299 L 349 304"/>
+<circle cx="344" cy="304" r="3" fill="#fff"/>
+<path d="M 256 320 L 360 320" stroke-dasharray="15,3"/>
+<path d="M 264 315 L 264 325"/>
+<circle cx="272" cy="320" r="3" fill="#fff"/>
+<path d="M 360 325 L 349 320"/>
+<path d="M 360 315 L 349 320"/>
+<circle cx="344" cy="320" r="3" fill="#fff"/>
+<path d="M 96 384 L 96 584 L 40 584 L 40 640 L 72 640"/>
+<path d="M 101 392 L 91 392"/>
+<path d="M 72 645 L 61 640"/>
+<path d="M 72 635 L 61 640"/>
+<circle cx="56" cy="640" r="3" fill="#fff"/>
+<path d="M 208 272 L 208 152" stroke-dasharray="15,3"/>
+<path d="M 203 264 L 213 264"/>
+<path d="M 213 152 L 208 163"/>
+<path d="M 203 152 L 208 163"/>
+<circle cx="208" cy="168" r="3" fill="#fff"/>
+<path d="M 224 272 L 224 224 L 640 224 L 640 648 L 672 648" stroke-dasharray="15,3"/>
+<path d="M 219 264 L 229 264"/>
+<path d="M 672 653 L 661 648"/>
+<path d="M 672 643 L 661 648"/>
+<circle cx="656" cy="648" r="3" fill="#fff"/>
+<path d="M 256 360 L 304 360 L 304 544 L 296 544 L 296 848 L 640 848 L 640 840 L 672 840" stroke-dasharray="15,3"/>
+<path d="M 264 355 L 264 365"/>
+<circle cx="272" cy="360" r="3" fill="#fff"/>
+<path d="M 672 845 L 661 840"/>
+<path d="M 672 835 L 661 840"/>
+<circle cx="656" cy="840" r="3" fill="#fff"/>
+<path d="M 112 384 L 112 544 L 32 544 L 32 736 L 320 736 L 320 856 L 656 856 L 656 896 L 1000 896 L 1000 736" stroke-dasharray="15,3"/>
+<path d="M 117 392 L 107 392"/>
+<path d="M 1005 736 L 1000 747"/>
+<path d="M 995 736 L 1000 747"/>
+<circle cx="1000" cy="752" r="3" fill="#fff"/>
+<path d="M 192 384 L 192 576 L 320 576 L 320 664 L 352 664" stroke-dasharray="15,3"/>
+<path d="M 197 392 L 187 392"/>
+<path d="M 352 669 L 341 664"/>
+<path d="M 352 659 L 341 664"/>
+<circle cx="336" cy="664" r="3" fill="#fff"/>
+<path d="M 232 384 L 232 560 L 304 560 L 304 648 L 352 648" stroke-dasharray="15,3"/>
+<path d="M 237 392 L 227 392"/>
+<circle cx="232" cy="400" r="3" fill="#fff"/>
+<path d="M 352 653 L 341 648"/>
+<path d="M 352 643 L 341 648"/>
+<circle cx="336" cy="648" r="3" fill="#fff"/>
+<path d="M 240 272 L 240 232 L 1272 232 L 1272 304 L 1304 304" stroke-dasharray="15,3"/>
+<path d="M 235 264 L 245 264"/>
+<circle cx="240" cy="256" r="3" fill="#fff"/>
+<path d="M 1304 309 L 1293 304"/>
+<path d="M 1304 299 L 1293 304"/>
+<circle cx="1288" cy="304" r="3" fill="#fff"/>
+<path d="M 240 384 L 240 536 L 344 536 L 344 576 L 1576 576 L 1576 648 L 1608 648" stroke-dasharray="15,3"/>
+<path d="M 245 392 L 235 392"/>
+<circle cx="240" cy="400" r="3" fill="#fff"/>
+<path d="M 1608 653 L 1597 648"/>
+<path d="M 1608 643 L 1597 648"/>
+<circle cx="1592" cy="648" r="3" fill="#fff"/>
+<path d="M 208 384 L 208 568 L 600 568 L 600 560 L 1872 560 L 1872 656 L 1904 656" stroke-dasharray="15,3"/>
+<path d="M 213 392 L 203 392"/>
+<circle cx="208" cy="400" r="3" fill="#fff"/>
+<path d="M 1904 661 L 1893 656"/>
+<path d="M 1904 651 L 1893 656"/>
+<circle cx="1888" cy="656" r="3" fill="#fff"/>
+<path d="M 256 344 L 328 344 L 328 624 L 312 624 L 312 920 L 1872 920 L 1872 976 L 1904 976" stroke-dasharray="15,3"/>
+<path d="M 264 339 L 264 349"/>
+<circle cx="272" cy="344" r="3" fill="#fff"/>
+<path d="M 1904 981 L 1893 976"/>
+<path d="M 1904 971 L 1893 976"/>
+<circle cx="1888" cy="976" r="3" fill="#fff"/>
+</g>
+<text x="1298" y="618" font-size="16.08" font-weight="bold">Applied Limit</text>
+<rect x="1296" y="624" width="248" height="160" fill="#fff" stroke="#000"/>
+<text x="1304" y="642" font-size="13.4">Applied Limit Key</text>
+<path d="M 1296 651 L 1544 651" stroke="#000"/>
+<text x="1304" y="669" font-size="13.4" fill="#0048be">Formula Version Key (FK) (IF1,AK1.1)</text>
+<text x="1304" y="686" font-size="13.4" fill="#0048be">Ingredient Key (FK) (IF2,AK1.2)</text>
+<text x="1304" y="703" font-size="13.4">Applied Limit State Code</text>
+<text x="1304" y="720" font-size="13.4">Maximum Share Percent</text>
+<text x="1304" y="737" font-size="13.4">Limit Kind Code</text>
+<text x="1304" y="754" font-size="13.4">Legal Condition Description</text>
+<text x="1304" y="771" font-size="13.4">Internal Condition Description</text>
+<text x="1634" y="266" font-size="16.08" font-weight="bold">Composition</text>
+<rect x="1632" y="272" width="184" height="80" fill="#fff" stroke="#000"/>
+<text x="1640" y="290" font-size="13.4" fill="#0048be">Raw Material Key (FK)</text>
+<text x="1640" y="307" font-size="13.4" fill="#0048be">Ingredient Key (FK)</text>
+<path d="M 1632 316 L 1816 316" stroke="#000"/>
+<text x="1640" y="334" font-size="13.4">Composition Share Percent</text>
+<text x="674" y="618" font-size="16.08" font-weight="bold">Deviation</text>
+<rect x="672" y="624" width="248" height="232" fill="#fff" stroke="#000"/>
+<text x="680" y="642" font-size="13.4">Deviation Key</text>
+<path d="M 672 651 L 920 651" stroke="#000"/>
+<text x="680" y="669" font-size="13.4">Deviation UID (AK1.1)</text>
+<text x="680" y="686" font-size="13.4" fill="#0048be">Formula Version Key (FK)</text>
+<text x="680" y="703" font-size="13.4" fill="#0048be">Ingredient Key (FK)</text>
+<text x="680" y="720" font-size="13.4">Deviation Status Code</text>
+<text x="680" y="737" font-size="13.4">Ingredient Total Share Percent</text>
+<text x="680" y="754" font-size="13.4">Justification Description</text>
+<text x="680" y="771" font-size="13.4" fill="#0048be">Requested By User Account Key (FK)</text>
+<text x="680" y="788" font-size="13.4">Request Timestamp</text>
+<text x="680" y="805" font-size="13.4" fill="#0048be">Decided By User Account Key (FK)</text>
+<text x="680" y="822" font-size="13.4">Decision Timestamp</text>
+<text x="680" y="839" font-size="13.4">Decision Comment Description</text>
+<text x="370" y="50" font-size="16.08" font-weight="bold">Formula</text>
+<rect x="368" y="56" width="224" height="128" fill="#fff" stroke="#000"/>
+<text x="376" y="74" font-size="13.4">Formula Key</text>
+<path d="M 368 83 L 592 83" stroke="#000"/>
+<text x="376" y="101" font-size="13.4">Formula UID (AK2.1)</text>
+<text x="376" y="118" font-size="13.4">Formula Number (AK1.1)</text>
+<text x="376" y="135" font-size="13.4">Formula Name</text>
+<text x="376" y="152" font-size="13.4">Formula Status Code</text>
+<text x="376" y="169" font-size="13.4" fill="#0048be">Source Formula Version Key (FK)</text>
+<text x="994" y="266" font-size="16.08" font-weight="bold">Formula Line</text>
+<rect x="992" y="272" width="224" height="144" fill="#fff" stroke="#000"/>
+<text x="1000" y="290" font-size="13.4">Formula Line Key</text>
+<path d="M 992 299 L 1216 299" stroke="#000"/>
+<text x="1000" y="317" font-size="13.4">Formula Line UID (AK2.1)</text>
+<text x="1000" y="334" font-size="13.4" fill="#0048be">Phase Key (FK) (IF1,AK1.1)</text>
+<text x="1000" y="351" font-size="13.4" fill="#0048be">Raw Material Key (FK) (IF2,AK1.2)</text>
+<text x="1000" y="368" font-size="13.4">Line Share Percent</text>
+<text x="1000" y="385" font-size="13.4">Quantum Satis Flag</text>
+<text x="1000" y="402" font-size="13.4">Position Sequence Number</text>
+<text x="362" y="266" font-size="16.08" font-weight="bold">Formula Version</text>
+<rect x="360" y="272" width="240" height="264" fill="#fff" stroke="#000"/>
+<text x="368" y="290" font-size="13.4">Formula Version Key</text>
+<path d="M 360 299 L 600 299" stroke="#000"/>
+<text x="368" y="317" font-size="13.4">Formula Version UID (AK2.1)</text>
+<text x="368" y="334" font-size="13.4" fill="#0048be">Formula Key (FK) (IF1,AK1.1)</text>
+<text x="368" y="351" font-size="13.4">Version Sequence Number (AK1.2)</text>
+<text x="368" y="368" font-size="13.4">Variant Letter Code (AK1.3)</text>
+<text x="368" y="385" font-size="13.4">Version Status Code</text>
+<text x="368" y="402" font-size="13.4">Product Type Code</text>
+<text x="368" y="419" font-size="13.4" fill="#0048be">Author User Account Key (FK)</text>
+<text x="368" y="436" font-size="13.4" fill="#0048be">Approved By User Account Key (FK)</text>
+<text x="368" y="453" font-size="13.4">Approval Timestamp</text>
+<text x="368" y="470" font-size="13.4" fill="#0048be">Discarded By User Account Key (FK)</text>
+<text x="368" y="487" font-size="13.4">Discard Timestamp</text>
+<text x="368" y="504" font-size="13.4" fill="#0048be">Source Formula Version Key (FK)</text>
+<text x="368" y="521" font-size="13.4">Last Change Timestamp</text>
+<text x="74" y="618" font-size="16.08" font-weight="bold">Formula Version Editor</text>
+<rect x="72" y="624" width="184" height="80" fill="#fff" stroke="#000"/>
+<text x="80" y="642" font-size="13.4" fill="#0048be">Formula Version Key (FK)</text>
+<text x="80" y="659" font-size="13.4" fill="#0048be">User Account Key (FK)</text>
+<path d="M 72 668 L 256 668" stroke="#000"/>
+<text x="80" y="686" font-size="13.4">First Edit Timestamp</text>
+<text x="1610" y="618" font-size="16.08" font-weight="bold">Ingredient</text>
+<rect x="1608" y="624" width="232" height="112" fill="#fff" stroke="#000"/>
+<text x="1616" y="642" font-size="13.4">Ingredient Key</text>
+<path d="M 1608 651 L 1840 651" stroke="#000"/>
+<text x="1616" y="669" font-size="13.4">Ingredient UID (AK2.1)</text>
+<text x="1616" y="686" font-size="13.4">INCI Name (AK1.1)</text>
+<text x="1616" y="703" font-size="13.4" fill="#0048be">Changed By User Account Key (FK)</text>
+<text x="1616" y="720" font-size="13.4">Last Change Timestamp</text>
+<text x="1906" y="618" font-size="16.08" font-weight="bold">Ingredient Limit</text>
+<rect x="1904" y="624" width="232" height="216" fill="#fff" stroke="#000"/>
+<text x="1912" y="642" font-size="13.4">Ingredient Limit Key</text>
+<path d="M 1904 651 L 2136 651" stroke="#000"/>
+<text x="1912" y="669" font-size="13.4" fill="#0048be">Ingredient Key (FK) (IF1,AK1.1)</text>
+<text x="1912" y="686" font-size="13.4">Limit Kind Code (AK1.2)</text>
+<text x="1912" y="703" font-size="13.4">Product Type Code (AK1.3)</text>
+<text x="1912" y="720" font-size="13.4">Limit Form Code</text>
+<text x="1912" y="737" font-size="13.4">Maximum Share Percent</text>
+<text x="1912" y="754" font-size="13.4">Condition Description</text>
+<text x="1912" y="771" font-size="13.4">Source Description</text>
+<text x="1912" y="788" font-size="13.4">Verification Date</text>
+<text x="1912" y="805" font-size="13.4" fill="#0048be">Changed By User Account Key (FK)</text>
+<text x="1912" y="822" font-size="13.4">Last Change Timestamp</text>
+<text x="1906" y="938" font-size="16.08" font-weight="bold">Limit Change</text>
+<rect x="1904" y="944" width="232" height="296" fill="#fff" stroke="#000"/>
+<text x="1912" y="962" font-size="13.4">Limit Change Key</text>
+<path d="M 1904 971 L 2136 971" stroke="#000"/>
+<text x="1912" y="989" font-size="13.4">Limit Change UID (AK1.1)</text>
+<text x="1912" y="1006" font-size="13.4" fill="#0048be">Ingredient Key (FK)</text>
+<text x="1912" y="1023" font-size="13.4">Limit Kind Code</text>
+<text x="1912" y="1040" font-size="13.4">Product Type Code</text>
+<text x="1912" y="1057" font-size="13.4">Change Type Code</text>
+<text x="1912" y="1074" font-size="13.4">Previous Limit Form Code</text>
+<text x="1912" y="1091" font-size="13.4">Previous Maximum Share Percent</text>
+<text x="1912" y="1108" font-size="13.4">Previous Condition Description</text>
+<text x="1912" y="1125" font-size="13.4">New Limit Form Code</text>
+<text x="1912" y="1142" font-size="13.4">New Maximum Share Percent</text>
+<text x="1912" y="1159" font-size="13.4">New Condition Description</text>
+<text x="1912" y="1176" font-size="13.4">Source Description</text>
+<text x="1912" y="1193" font-size="13.4">Verification Date</text>
+<text x="1912" y="1210" font-size="13.4" fill="#0048be">Changed By User Account Key (FK)</text>
+<text x="1912" y="1227" font-size="13.4">Change Timestamp</text>
+<text x="674" y="266" font-size="16.08" font-weight="bold">Phase</text>
+<rect x="672" y="272" width="248" height="112" fill="#fff" stroke="#000"/>
+<text x="680" y="290" font-size="13.4">Phase Key</text>
+<path d="M 672 299 L 920 299" stroke="#000"/>
+<text x="680" y="317" font-size="13.4">Phase UID (AK2.1)</text>
+<text x="680" y="334" font-size="13.4" fill="#0048be">Formula Version Key (FK) (IF1,AK1.1)</text>
+<text x="680" y="351" font-size="13.4">Phase Letter Code (AK1.2)</text>
+<text x="680" y="368" font-size="13.4">Phase Description</text>
+<text x="1306" y="266" font-size="16.08" font-weight="bold">Raw Material</text>
+<rect x="1304" y="272" width="232" height="176" fill="#fff" stroke="#000"/>
+<text x="1312" y="290" font-size="13.4">Raw Material Key</text>
+<path d="M 1304 299 L 1536 299" stroke="#000"/>
+<text x="1312" y="317" font-size="13.4">Raw Material UID (AK2.1)</text>
+<text x="1312" y="334" font-size="13.4">Raw Material Code (AK1.1)</text>
+<text x="1312" y="351" font-size="13.4">Trade Name</text>
+<text x="1312" y="368" font-size="13.4">Function Description</text>
+<text x="1312" y="385" font-size="13.4">Supplier Name</text>
+<text x="1312" y="402" font-size="13.4">Raw Material Status Code</text>
+<text x="1312" y="419" font-size="13.4" fill="#0048be">Changed By User Account Key (FK)</text>
+<text x="1312" y="436" font-size="13.4">Last Change Timestamp</text>
+<text x="50" y="50" font-size="16.08" font-weight="bold">Reserved Formula Number</text>
+<rect x="48" y="56" width="240" height="96" fill="#fff" stroke="#000"/>
+<text x="56" y="74" font-size="13.4">Reserved Formula Number Key</text>
+<path d="M 48 83 L 288 83" stroke="#000"/>
+<text x="56" y="101" font-size="13.4" fill="#0048be">Formula Key (FK) (IF1,AK1.1)</text>
+<text x="56" y="118" font-size="13.4" fill="#0048be">Reserved By User Account Key (FK)</text>
+<text x="56" y="135" font-size="13.4">Reservation Timestamp</text>
+<text x="82" y="266" font-size="16.08" font-weight="bold">User Account</text>
+<rect x="80" y="272" width="176" height="112" fill="#fff" stroke="#000"/>
+<text x="88" y="290" font-size="13.4">User Account Key</text>
+<path d="M 80 299 L 256 299" stroke="#000"/>
+<text x="88" y="317" font-size="13.4">User Account UID (AK2.1)</text>
+<text x="88" y="334" font-size="13.4">Directory Identifier (AK1.1)</text>
+<text x="88" y="351" font-size="13.4">User Name</text>
+<text x="88" y="368" font-size="13.4">Last Sign In Timestamp</text>
+<text x="354" y="618" font-size="16.08" font-weight="bold">Version Event</text>
+<rect x="352" y="624" width="256" height="192" fill="#fff" stroke="#000"/>
+<text x="360" y="642" font-size="13.4">Version Event Key</text>
+<path d="M 352 651 L 608 651" stroke="#000"/>
+<text x="360" y="669" font-size="13.4" fill="#0048be">Formula Version Key (FK)</text>
+<text x="360" y="686" font-size="13.4">Version Event Type Code</text>
+<text x="360" y="703" font-size="13.4" fill="#0048be">Performed By User Account Key (FK)</text>
+<text x="360" y="720" font-size="13.4">Event Timestamp</text>
+<text x="360" y="737" font-size="13.4">Comment Description</text>
+<text x="360" y="754" font-size="13.4" fill="#0048be">Ingredient Key (FK)</text>
+<text x="360" y="771" font-size="13.4">Ingredient Total Share Percent</text>
+<text x="360" y="788" font-size="13.4" fill="#0048be">Related Formula Version Key (FK)</text>
+<text x="360" y="805" font-size="13.4" fill="#0048be">Previous Author User Account Key (FK)</text>
+<text x="986" y="618" font-size="16.08" font-weight="bold">Warning Acknowledgement</text>
+<rect x="984" y="624" width="248" height="112" fill="#fff" stroke="#000"/>
+<text x="992" y="642" font-size="13.4">Warning Acknowledgement Key</text>
+<path d="M 984 651 L 1232 651" stroke="#000"/>
+<text x="992" y="669" font-size="13.4" fill="#0048be">Formula Version Key (FK) (IF1,AK1.1)</text>
+<text x="992" y="686" font-size="13.4" fill="#0048be">Ingredient Key (FK) (IF2,AK1.2)</text>
+<text x="992" y="703" font-size="13.4" fill="#0048be">Given By User Account Key (FK)</text>
+<text x="992" y="720" font-size="13.4">Acknowledgement Timestamp</text>
+</svg>

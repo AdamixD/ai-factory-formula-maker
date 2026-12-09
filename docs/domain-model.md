@@ -52,9 +52,9 @@ erDiagram
 | Concept | Definition | System of record | Stored by this product | Lifecycle |
 |---|---|---|---|---|
 | formula | A product's quantitative composition in % w/w, identified by its number and name, with its versions. | formula-maker | yes | [formula](#formula) |
-| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | formula-maker | yes | [formula version](#formula-version) |
+| formula version | One numbered state of a formula (v1, v2, ...) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | formula-maker | yes | [formula version](#formula-version) |
 | reserved formula number | The number of a discarded formula, kept with who discarded it and when and with the formula's record (its versions and their history); no new formula or copy may take it. | formula-maker | yes | – |
-| phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | formula-maker | yes | – |
+| phase | A group of raw materials prepared together, labelled A-E in order, with a description such as aqueous, oil or cool-down. | formula-maker | yes | – |
 | formula line | One raw material in one phase of a formula version, with its share. | formula-maker | yes | – |
 | raw material | A trade product from a supplier, identified by its code (such as S-002), with its composition of ingredients. | formula-maker (initial load from SRC-03@v1) | yes | [raw material](#raw-material) |
 | ingredient | A substance identified by its INCI name (International Nomenclature of Cosmetic Ingredients); limits belong to it. | formula-maker (initial load from SRC-03@v1) | yes | – |
@@ -65,7 +65,7 @@ erDiagram
 | deviation | Written consent of the head of R&D for one formula version to exceed an internal limit of one ingredient; never possible for a legal limit. | formula-maker | yes | [deviation](#deviation) |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | formula-maker | yes | – |
 | user | A person who signs in to formula-maker with their company account and one or more roles granted in the company user directory: technologist, senior technologist, head of R&D, regulatory, marketing viewer; with several roles they have every right of each. | company user directory (identity and roles; feature grilling T-06 2026-12-05) | yes, as a user account: the directory's identifier and the latest name, never the roles | – |
-| version event | One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard – with who did it and when. | formula-maker | yes | – |
+| version event | One recorded step in the life of a formula version - its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard - with who did it and when. | formula-maker | yes | – |
 | batch | A production quantity of a product of a given mass; a pilot batch is typically 5 kg, a production batch 250–500 kg. | formula-maker | no, computed on request | – |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | report-service (report type formula-sheet) | no, computed on request | – |
 
@@ -133,7 +133,7 @@ Read a row as: each formula has 1..n formula versions; each formula version belo
 | BR-14 | A raw material used in any formula line is never deleted, only made inactive; an inactive raw material is not chosen for new lines. | FR-04 |
 | BR-15 | In the first release each raw material consists of exactly one ingredient at a composition share of 100 %. | FR-30; product grilling 2026-12-03 |
 | BR-16 | An approval records the effective limits it applied as applied limits; the version in force gets the compliance flag when, for an ingredient, the version's ingredient total exceeds the current numeric effective limit and that limit is lower than the applied limit or the applied limit was not a number (missing, a text condition or not restricted). | FR-13, FR-37 (CR-006) |
-| BR-17 | Batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1 |
+| BR-17 | A batch is 1 g to 1 000 kg; batch masses are rounded to 0.1 g for batches up to 10 kg and to 1 g above. | FR-17; SRC-02@v1 §7.1; specs/018-batch-scaling FR-002 (the bound) |
 | BR-18 | Only regulatory changes ingredients and limits; only senior technologists change raw materials. | FR-28, FR-30 (CR-002), FR-20 |
 | BR-19 | A marketing viewer sees only approved versions (in force or superseded), as INCI names in descending order of ingredient total, equal totals alphabetically, without shares or masses; no separate order for ingredients below 1 %. | FR-31 (CR-002); SRC-01@v2 §6; feature grilling US-08 2026-12-04; feature grilling T-06 2026-12-05 |
 | BR-20 | A formula sheet is produced only for an approved version, in force or superseded; the sheet of a superseded version says which version replaced it and when. | FR-38 (CR-007); SRC-02@v1 §8.1; feature grilling US-08 2026-12-04 |

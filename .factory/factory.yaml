@@ -9,3 +9,9 @@ branches:
   integration: develop
   production: main
   template: "{type}/{number}-{slug}"  # number = GitHub issue, not padded
+data-model:
+  name: Formula Maker
+  schema: formula_maker
+  user-table: user_account
+  domains: docs/data-model-domains.csv
+  abbreviations: docs/data-model-abbreviations.csv

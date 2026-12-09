@@ -1,0 +1,109 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Position,Sort Order
+XAK1Applied Limit,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XAK1Applied Limit,,Index,Ingredient Key,ingredient_key,,,2,ASC
+XAK1Deviation,,Index,Deviation UID,deviation_uid,,,1,ASC
+XAK1Formula,,Index,Formula Number,formula_num,,,1,ASC
+XAK1Formula Line,,Index,Phase Key,phase_key,,,1,ASC
+XAK1Formula Line,,Index,Raw Material Key,raw_material_key,,,2,ASC
+XAK1Formula Version,,Index,Formula Key,formula_key,,,1,ASC
+XAK1Formula Version,,Index,Version Sequence Number,version_seq_num,,,2,ASC
+XAK1Formula Version,,Index,Variant Letter Code,variant_letter_code,,,3,ASC
+XAK1Ingredient,,Index,INCI Name,inci_name,,,1,ASC
+XAK1Ingredient Limit,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XAK1Ingredient Limit,,Index,Limit Kind Code,limit_kind_code,,,2,ASC
+XAK1Ingredient Limit,,Index,Product Type Code,product_type_code,,,3,ASC
+XAK1Limit Change,,Index,Limit Change UID,limit_change_uid,,,1,ASC
+XAK1Phase,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XAK1Phase,,Index,Phase Letter Code,phase_letter_code,,,2,ASC
+XAK1Raw Material,,Index,Raw Material Code,raw_material_code,,,1,ASC
+XAK1Reserved Formula Number,,Index,Formula Key,formula_key,,,1,ASC
+XAK1User Account,,Index,Directory Identifier,directory_id,,,1,ASC
+XAK1Warning Acknowledgement,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XAK1Warning Acknowledgement,,Index,Ingredient Key,ingredient_key,,,2,ASC
+XAK2Formula,,Index,Formula UID,formula_uid,,,1,ASC
+XAK2Formula Line,,Index,Formula Line UID,formula_line_uid,,,1,ASC
+XAK2Formula Version,,Index,Formula Version UID,formula_version_uid,,,1,ASC
+XAK2Ingredient,,Index,Ingredient UID,ingredient_uid,,,1,ASC
+XAK2Phase,,Index,Phase UID,phase_uid,,,1,ASC
+XAK2Raw Material,,Index,Raw Material UID,raw_material_uid,,,1,ASC
+XAK2User Account,,Index,User Account UID,user_account_uid,,,1,ASC
+XIF1Applied Limit,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XIF1Composition,,Index,Raw Material Key,raw_material_key,,,1,ASC
+XIF1Deviation,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XIF1Formula,,Index,Source Formula Version Key,source_formula_version_key,,,1,ASC
+XIF1Formula Line,,Index,Phase Key,phase_key,,,1,ASC
+XIF1Formula Version,,Index,Formula Key,formula_key,,,1,ASC
+XIF1Formula Version Editor,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XIF1Ingredient,,Index,Changed By User Account Key,changed_by_user_account_key,,,1,ASC
+XIF1Ingredient Limit,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF1Limit Change,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF1Phase,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XIF1Raw Material,,Index,Changed By User Account Key,changed_by_user_account_key,,,1,ASC
+XIF1Reserved Formula Number,,Index,Formula Key,formula_key,,,1,ASC
+XIF1User Account,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF1Version Event,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XIF1Warning Acknowledgement,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XIF2Applied Limit,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF2Composition,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF2Deviation,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF2Formula,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF2Formula Line,,Index,Raw Material Key,raw_material_key,,,1,ASC
+XIF2Formula Version,,Index,Source Formula Version Key,source_formula_version_key,,,1,ASC
+XIF2Formula Version Editor,,Index,User Account Key,user_account_key,,,1,ASC
+XIF2Ingredient,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF2Ingredient Limit,,Index,Changed By User Account Key,changed_by_user_account_key,,,1,ASC
+XIF2Limit Change,,Index,Changed By User Account Key,changed_by_user_account_key,,,1,ASC
+XIF2Phase,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF2Raw Material,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF2Reserved Formula Number,,Index,Reserved By User Account Key,reserved_by_user_account_key,,,1,ASC
+XIF2User Account,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF2Version Event,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF2Warning Acknowledgement,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XIF3Applied Limit,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Composition,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Deviation,,Index,Requested By User Account Key,requested_by_user_account_key,,,1,ASC
+XIF3Formula,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF3Formula Line,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Formula Version,,Index,Author User Account Key,author_user_account_key,,,1,ASC
+XIF3Formula Version Editor,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Ingredient,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF3Ingredient Limit,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Limit Change,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Phase,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF3Raw Material,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF3Reserved Formula Number,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF3Version Event,,Index,Related Formula Version Key,related_formula_version_key,,,1,ASC
+XIF3Warning Acknowledgement,,Index,Given By User Account Key,given_by_user_account_key,,,1,ASC
+XIF4Composition,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF4Deviation,,Index,Decided By User Account Key,decided_by_user_account_key,,,1,ASC
+XIF4Formula Line,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF4Formula Version,,Index,Approved By User Account Key,approved_by_user_account_key,,,1,ASC
+XIF4Formula Version Editor,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF4Ingredient Limit,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF4Version Event,,Index,Performed By User Account Key,performed_by_user_account_key,,,1,ASC
+XIF4Warning Acknowledgement,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF5Deviation,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF5Formula Version,,Index,Discarded By User Account Key,discarded_by_user_account_key,,,1,ASC
+XIF5Version Event,,Index,Previous Author User Account Key,previous_author_user_account_key,,,1,ASC
+XIF6Deviation,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XIF6Formula Version,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF6Version Event,,Index,Audit Create By User Account Key,audit_create_by_user_account_key,,,1,ASC
+XIF7Formula Version,,Index,Audit Update By User Account Key,audit_update_by_user_account_key,,,1,ASC
+XPKApplied Limit,,Index,Applied Limit Key,applied_limit_key,,,1,ASC
+XPKComposition,,Index,Raw Material Key,raw_material_key,,,1,ASC
+XPKComposition,,Index,Ingredient Key,ingredient_key,,,2,ASC
+XPKDeviation,,Index,Deviation Key,deviation_key,,,1,ASC
+XPKFormula,,Index,Formula Key,formula_key,,,1,ASC
+XPKFormula Line,,Index,Formula Line Key,formula_line_key,,,1,ASC
+XPKFormula Version,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XPKFormula Version Editor,,Index,Formula Version Key,formula_version_key,,,1,ASC
+XPKFormula Version Editor,,Index,User Account Key,user_account_key,,,2,ASC
+XPKIngredient,,Index,Ingredient Key,ingredient_key,,,1,ASC
+XPKIngredient Limit,,Index,Ingredient Limit Key,ingredient_limit_key,,,1,ASC
+XPKLimit Change,,Index,Limit Change Key,limit_change_key,,,1,ASC
+XPKPhase,,Index,Phase Key,phase_key,,,1,ASC
+XPKRaw Material,,Index,Raw Material Key,raw_material_key,,,1,ASC
+XPKReserved Formula Number,,Index,Reserved Formula Number Key,reserved_formula_num_key,,,1,ASC
+XPKUser Account,,Index,User Account Key,user_account_key,,,1,ASC
+XPKVersion Event,,Index,Version Event Key,version_event_key,,,1,ASC
+XPKWarning Acknowledgement,,Index,Warning Acknowledgement Key,warning_acknowledgement_key,,,1,ASC

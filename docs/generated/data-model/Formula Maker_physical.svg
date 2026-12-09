@@ -1,0 +1,552 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1592" viewBox="0 0 2400 1592" font-family="Calibri, Carlito, sans-serif">
+<title>Formula Maker - physical (formula_maker)</title>
+<rect x="0" y="0" width="2400" height="1592" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="1">
+<path d="M 648 344 L 648 432" stroke-dasharray="15,3"/>
+<path d="M 653 352 L 643 352"/>
+<path d="M 643 432 L 648 421"/>
+<path d="M 653 432 L 648 421"/>
+<path d="M 643 416 L 653 416"/>
+<path d="M 464 168 L 400 168" stroke-dasharray="15,3"/>
+<path d="M 456 173 L 456 163"/>
+<path d="M 408 163 L 408 173"/>
+<circle cx="416" cy="168" r="3" fill="#fff"/>
+<path d="M 632 432 L 632 344" stroke-dasharray="15,3"/>
+<path d="M 627 424 L 637 424"/>
+<circle cx="632" cy="416" r="3" fill="#fff"/>
+<path d="M 637 344 L 632 355"/>
+<path d="M 627 344 L 632 355"/>
+<circle cx="632" cy="360" r="3" fill="#fff"/>
+<path d="M 728 696 L 760 696 L 760 784 L 728 784 L 728 792 L 712 792 L 712 760" stroke-dasharray="15,3"/>
+<path d="M 736 691 L 736 701"/>
+<circle cx="744" cy="696" r="3" fill="#fff"/>
+<path d="M 717 760 L 712 771"/>
+<path d="M 707 760 L 712 771"/>
+<circle cx="712" cy="776" r="3" fill="#fff"/>
+<path d="M 728 464 L 792 464" stroke-dasharray="15,3"/>
+<path d="M 736 459 L 736 469"/>
+<path d="M 792 469 L 781 464"/>
+<path d="M 792 459 L 781 464"/>
+<circle cx="776" cy="464" r="3" fill="#fff"/>
+<path d="M 1056 448 L 1120 448" stroke-dasharray="15,3"/>
+<path d="M 1064 443 L 1064 453"/>
+<path d="M 1120 453 L 1109 448"/>
+<path d="M 1120 443 L 1109 448"/>
+<circle cx="1104" cy="448" r="3" fill="#fff"/>
+<path d="M 1448 480 L 1384 480" stroke-dasharray="15,3"/>
+<path d="M 1440 485 L 1440 475"/>
+<path d="M 1384 475 L 1395 480"/>
+<path d="M 1384 485 L 1395 480"/>
+<circle cx="1400" cy="480" r="3" fill="#fff"/>
+<path d="M 1712 480 L 1776 480"/>
+<path d="M 1720 475 L 1720 485"/>
+<path d="M 1776 485 L 1765 480"/>
+<path d="M 1776 475 L 1765 480"/>
+<path d="M 1760 485 L 1760 475"/>
+<path d="M 1912 848 L 1912 576"/>
+<path d="M 1907 840 L 1917 840"/>
+<path d="M 1917 576 L 1912 587"/>
+<path d="M 1907 576 L 1912 587"/>
+<circle cx="1912" cy="592" r="3" fill="#fff"/>
+<path d="M 2040 896 L 2104 896" stroke-dasharray="15,3"/>
+<path d="M 2048 891 L 2048 901"/>
+<path d="M 2104 901 L 2093 896"/>
+<path d="M 2104 891 L 2093 896"/>
+<circle cx="2088" cy="896" r="3" fill="#fff"/>
+<path d="M 2024 1024 L 2024 1272 L 2104 1272" stroke-dasharray="15,3"/>
+<path d="M 2029 1032 L 2019 1032"/>
+<path d="M 2104 1277 L 2093 1272"/>
+<path d="M 2104 1267 L 2093 1272"/>
+<circle cx="2088" cy="1272" r="3" fill="#fff"/>
+<path d="M 728 712 L 1416 712 L 1416 864 L 1448 864" stroke-dasharray="15,3"/>
+<path d="M 736 707 L 736 717"/>
+<path d="M 1448 869 L 1437 864"/>
+<path d="M 1448 859 L 1437 864"/>
+<circle cx="1432" cy="864" r="3" fill="#fff"/>
+<path d="M 1776 896 L 1712 896" stroke-dasharray="15,3"/>
+<path d="M 1768 901 L 1768 891"/>
+<path d="M 1712 891 L 1723 896"/>
+<path d="M 1712 901 L 1723 896"/>
+<circle cx="1728" cy="896" r="3" fill="#fff"/>
+<path d="M 728 728 L 904 728 L 904 848" stroke-dasharray="15,3"/>
+<path d="M 736 723 L 736 733"/>
+<path d="M 899 848 L 904 837"/>
+<path d="M 909 848 L 904 837"/>
+<circle cx="904" cy="832" r="3" fill="#fff"/>
+<path d="M 1840 1024 L 1840 1072 L 1056 1072" stroke-dasharray="15,3"/>
+<path d="M 1845 1032 L 1835 1032"/>
+<path d="M 1056 1067 L 1067 1072"/>
+<path d="M 1056 1077 L 1067 1072"/>
+<circle cx="1072" cy="1072" r="3" fill="#fff"/>
+<path d="M 728 744 L 1352 744 L 1352 848" stroke-dasharray="15,3"/>
+<path d="M 736 739 L 736 749"/>
+<path d="M 1347 848 L 1352 837"/>
+<path d="M 1357 848 L 1352 837"/>
+<circle cx="1352" cy="832" r="3" fill="#fff"/>
+<path d="M 1808 1024 L 1808 1088 L 1368 1088 L 1368 992" stroke-dasharray="15,3"/>
+<path d="M 1813 1032 L 1803 1032"/>
+<path d="M 1373 992 L 1368 1003"/>
+<path d="M 1363 992 L 1368 1003"/>
+<circle cx="1368" cy="1008" r="3" fill="#fff"/>
+<path d="M 464 744 L 376 744 L 376 848"/>
+<path d="M 456 749 L 456 739"/>
+<path d="M 371 848 L 376 837"/>
+<path d="M 381 848 L 376 837"/>
+<path d="M 371 832 L 381 832"/>
+<path d="M 632 760 L 632 848" stroke-dasharray="15,3"/>
+<path d="M 637 768 L 627 768"/>
+<path d="M 627 848 L 632 837"/>
+<path d="M 637 848 L 632 837"/>
+<circle cx="632" cy="832" r="3" fill="#fff"/>
+<path d="M 1776 1008 L 1744 1008 L 1744 1080 L 1088 1080 L 1088 1176 L 712 1176 L 712 1080" stroke-dasharray="15,3"/>
+<path d="M 1768 1013 L 1768 1003"/>
+<circle cx="1760" cy="1008" r="3" fill="#fff"/>
+<path d="M 717 1080 L 712 1091"/>
+<path d="M 707 1080 L 712 1091"/>
+<circle cx="712" cy="1096" r="3" fill="#fff"/>
+<path d="M 616 760 L 616 848" stroke-dasharray="15,3"/>
+<path d="M 621 768 L 611 768"/>
+<circle cx="616" cy="776" r="3" fill="#fff"/>
+<path d="M 611 848 L 616 837"/>
+<path d="M 621 848 L 616 837"/>
+<circle cx="616" cy="832" r="3" fill="#fff"/>
+<path d="M 400 528 L 464 528" stroke-dasharray="15,3"/>
+<path d="M 408 523 L 408 533"/>
+<path d="M 464 533 L 453 528"/>
+<path d="M 464 523 L 453 528"/>
+<circle cx="448" cy="528" r="3" fill="#fff"/>
+<path d="M 400 544 L 464 544" stroke-dasharray="15,3"/>
+<path d="M 408 539 L 408 549"/>
+<circle cx="416" cy="544" r="3" fill="#fff"/>
+<path d="M 464 549 L 453 544"/>
+<path d="M 464 539 L 453 544"/>
+<circle cx="448" cy="544" r="3" fill="#fff"/>
+<path d="M 400 480 L 464 480" stroke-dasharray="15,3"/>
+<path d="M 408 475 L 408 485"/>
+<circle cx="416" cy="480" r="3" fill="#fff"/>
+<path d="M 464 485 L 453 480"/>
+<path d="M 464 475 L 453 480"/>
+<circle cx="448" cy="480" r="3" fill="#fff"/>
+<path d="M 344 632 L 344 848"/>
+<path d="M 349 640 L 339 640"/>
+<path d="M 339 848 L 344 837"/>
+<path d="M 349 848 L 344 837"/>
+<circle cx="344" cy="832" r="3" fill="#fff"/>
+<path d="M 264 432 L 264 280" stroke-dasharray="15,3"/>
+<path d="M 259 424 L 269 424"/>
+<path d="M 269 280 L 264 291"/>
+<path d="M 259 280 L 264 291"/>
+<circle cx="264" cy="296" r="3" fill="#fff"/>
+<path d="M 136 472 L 56 472 L 56 72 L 384 72 L 384 56 L 776 56 L 776 432 L 760 432 L 760 688 L 888 688 L 888 848" stroke-dasharray="15,3"/>
+<path d="M 128 477 L 128 467"/>
+<path d="M 883 848 L 888 837"/>
+<path d="M 893 848 L 888 837"/>
+<circle cx="888" cy="832" r="3" fill="#fff"/>
+<path d="M 312 432 L 312 312 L 104 312 L 104 64 L 376 64 L 376 48 L 784 48 L 784 336 L 1072 336 L 1072 432 L 1088 432 L 1088 768 L 1040 768 L 1040 848" stroke-dasharray="15,3"/>
+<path d="M 307 424 L 317 424"/>
+<circle cx="312" cy="416" r="3" fill="#fff"/>
+<path d="M 1035 848 L 1040 837"/>
+<path d="M 1045 848 L 1040 837"/>
+<circle cx="1040" cy="832" r="3" fill="#fff"/>
+<path d="M 272 632 L 272 760 L 448 760 L 448 784 L 464 784 L 464 800 L 608 800 L 608 816 L 752 816 L 752 792 L 1088 792 L 1088 872 L 1120 872" stroke-dasharray="15,3"/>
+<path d="M 277 640 L 267 640"/>
+<path d="M 1120 877 L 1109 872"/>
+<path d="M 1120 867 L 1109 872"/>
+<circle cx="1104" cy="872" r="3" fill="#fff"/>
+<path d="M 368 632 L 368 680 L 400 680 L 400 824 L 448 824 L 448 808 L 600 808 L 600 848" stroke-dasharray="15,3"/>
+<path d="M 373 640 L 363 640"/>
+<path d="M 595 848 L 600 837"/>
+<path d="M 605 848 L 600 837"/>
+<circle cx="600" cy="832" r="3" fill="#fff"/>
+<path d="M 136 488 L 40 488 L 40 48 L 360 48 L 360 32 L 792 32 L 792 320 L 2072 320 L 2072 792 L 1096 792 L 1096 760 L 768 760 L 768 848 L 760 848 L 760 864 L 728 864" stroke-dasharray="15,3"/>
+<path d="M 128 493 L 128 483"/>
+<circle cx="120" cy="488" r="3" fill="#fff"/>
+<path d="M 728 859 L 739 864"/>
+<path d="M 728 869 L 739 864"/>
+<circle cx="744" cy="864" r="3" fill="#fff"/>
+<path d="M 136 512 L 64 512 L 64 80 L 392 80 L 392 64 L 1424 64 L 1424 376 L 1600 376 L 1600 432" stroke-dasharray="15,3"/>
+<path d="M 128 517 L 128 507"/>
+<circle cx="120" cy="512" r="3" fill="#fff"/>
+<path d="M 1595 432 L 1600 421"/>
+<path d="M 1605 432 L 1600 421"/>
+<circle cx="1600" cy="416" r="3" fill="#fff"/>
+<path d="M 160 632 L 160 720 L 64 720 L 64 1040 L 408 1040 L 408 1136 L 752 1136 L 752 1168 L 792 1168 L 792 1192 L 1792 1192 L 1792 1024" stroke-dasharray="15,3"/>
+<path d="M 165 640 L 155 640"/>
+<circle cx="160" cy="648" r="3" fill="#fff"/>
+<path d="M 1797 1024 L 1792 1035"/>
+<path d="M 1787 1024 L 1792 1035"/>
+<circle cx="1792" cy="1040" r="3" fill="#fff"/>
+<path d="M 216 632 L 216 768 L 56 768 L 56 1072 L 392 1072 L 392 1152 L 768 1152 L 768 1200 L 2072 1200 L 2072 1112 L 2104 1112" stroke-dasharray="15,3"/>
+<path d="M 221 640 L 211 640"/>
+<circle cx="216" cy="648" r="3" fill="#fff"/>
+<path d="M 2104 1117 L 2093 1112"/>
+<path d="M 2104 1107 L 2093 1112"/>
+<circle cx="2088" cy="1112" r="3" fill="#fff"/>
+<path d="M 176 632 L 176 792 L 104 792 L 104 1208 L 2072 1208 L 2072 1248 L 2104 1248" stroke-dasharray="15,3"/>
+<path d="M 181 640 L 171 640"/>
+<circle cx="176" cy="648" r="3" fill="#fff"/>
+<path d="M 2104 1253 L 2093 1248"/>
+<path d="M 2104 1243 L 2093 1248"/>
+<circle cx="2088" cy="1248" r="3" fill="#fff"/>
+<path d="M 136 600 L 104 600 L 104 664 L 152 664 L 152 632" stroke-dasharray="15,3"/>
+<path d="M 128 605 L 128 595"/>
+<path d="M 157 632 L 152 643"/>
+<path d="M 147 632 L 152 643"/>
+<circle cx="152" cy="648" r="3" fill="#fff"/>
+<path d="M 136 448 L 104 448 L 104 392 L 296 392 L 296 432" stroke-dasharray="15,3"/>
+<path d="M 128 453 L 128 443"/>
+<path d="M 291 432 L 296 421"/>
+<path d="M 301 432 L 296 421"/>
+<circle cx="296" cy="416" r="3" fill="#fff"/>
+<path d="M 344 432 L 344 328 L 464 328" stroke-dasharray="15,3"/>
+<path d="M 339 424 L 349 424"/>
+<path d="M 464 333 L 453 328"/>
+<path d="M 464 323 L 453 328"/>
+<circle cx="448" cy="328" r="3" fill="#fff"/>
+<path d="M 368 432 L 368 320 L 464 320" stroke-dasharray="15,3"/>
+<path d="M 363 424 L 373 424"/>
+<path d="M 464 325 L 453 320"/>
+<path d="M 464 315 L 453 320"/>
+<circle cx="448" cy="320" r="3" fill="#fff"/>
+<path d="M 280 432 L 280 280" stroke-dasharray="15,3"/>
+<path d="M 275 424 L 285 424"/>
+<path d="M 285 280 L 280 291"/>
+<path d="M 275 280 L 280 291"/>
+<circle cx="280" cy="296" r="3" fill="#fff"/>
+<path d="M 400 496 L 464 496" stroke-dasharray="15,3"/>
+<path d="M 408 491 L 408 501"/>
+<path d="M 464 501 L 453 496"/>
+<path d="M 464 491 L 453 496"/>
+<circle cx="448" cy="496" r="3" fill="#fff"/>
+<path d="M 400 512 L 464 512" stroke-dasharray="15,3"/>
+<path d="M 408 507 L 408 517"/>
+<path d="M 464 517 L 453 512"/>
+<path d="M 464 507 L 453 512"/>
+<circle cx="448" cy="512" r="3" fill="#fff"/>
+<path d="M 320 632 L 320 800 L 368 800 L 368 848" stroke-dasharray="15,3"/>
+<path d="M 325 640 L 315 640"/>
+<path d="M 363 848 L 368 837"/>
+<path d="M 373 848 L 368 837"/>
+<circle cx="368" cy="832" r="3" fill="#fff"/>
+<path d="M 304 632 L 304 776 L 360 776 L 360 848" stroke-dasharray="15,3"/>
+<path d="M 309 640 L 299 640"/>
+<path d="M 355 848 L 360 837"/>
+<path d="M 365 848 L 360 837"/>
+<circle cx="360" cy="832" r="3" fill="#fff"/>
+<path d="M 328 432 L 328 360 L 432 360 L 432 112 L 768 112 L 768 344 L 872 344 L 872 432" stroke-dasharray="15,3"/>
+<path d="M 323 424 L 333 424"/>
+<path d="M 867 432 L 872 421"/>
+<path d="M 877 432 L 872 421"/>
+<circle cx="872" cy="416" r="3" fill="#fff"/>
+<path d="M 136 464 L 96 464 L 96 112 L 424 112 L 424 104 L 760 104 L 760 328 L 888 328 L 888 432" stroke-dasharray="15,3"/>
+<path d="M 128 469 L 128 459"/>
+<path d="M 883 432 L 888 421"/>
+<path d="M 893 432 L 888 421"/>
+<circle cx="888" cy="416" r="3" fill="#fff"/>
+<path d="M 136 496 L 80 496 L 80 96 L 1088 96 L 1088 344 L 1248 344 L 1248 432" stroke-dasharray="15,3"/>
+<path d="M 128 501 L 128 491"/>
+<path d="M 1243 432 L 1248 421"/>
+<path d="M 1253 432 L 1248 421"/>
+<circle cx="1248" cy="416" r="3" fill="#fff"/>
+<path d="M 136 480 L 88 480 L 88 104 L 416 104 L 416 88 L 1096 88 L 1096 360 L 1240 360 L 1240 432" stroke-dasharray="15,3"/>
+<path d="M 128 485 L 128 475"/>
+<path d="M 1235 432 L 1240 421"/>
+<path d="M 1245 432 L 1240 421"/>
+<circle cx="1240" cy="416" r="3" fill="#fff"/>
+<path d="M 136 456 L 72 456 L 72 88 L 400 88 L 400 72 L 1416 72 L 1416 456 L 1448 456" stroke-dasharray="15,3"/>
+<path d="M 128 461 L 128 451"/>
+<path d="M 1448 461 L 1437 456"/>
+<path d="M 1448 451 L 1437 456"/>
+<circle cx="1432" cy="456" r="3" fill="#fff"/>
+<path d="M 400 456 L 432 456 L 432 432 L 448 432 L 448 392 L 1584 392 L 1584 432" stroke-dasharray="15,3"/>
+<path d="M 408 451 L 408 461"/>
+<path d="M 1579 432 L 1584 421"/>
+<path d="M 1589 432 L 1584 421"/>
+<circle cx="1584" cy="416" r="3" fill="#fff"/>
+<path d="M 376 432 L 376 384 L 728 384 L 728 368 L 1896 368 L 1896 432" stroke-dasharray="15,3"/>
+<path d="M 371 424 L 381 424"/>
+<path d="M 1891 432 L 1896 421"/>
+<path d="M 1901 432 L 1896 421"/>
+<circle cx="1896" cy="416" r="3" fill="#fff"/>
+<path d="M 360 432 L 360 368 L 464 368 L 464 376 L 736 376 L 736 360 L 1080 360 L 1080 352 L 1744 352 L 1744 456 L 1776 456" stroke-dasharray="15,3"/>
+<path d="M 355 424 L 365 424"/>
+<path d="M 1776 461 L 1765 456"/>
+<path d="M 1776 451 L 1765 456"/>
+<circle cx="1760" cy="456" r="3" fill="#fff"/>
+<path d="M 200 632 L 200 784 L 80 784 L 80 1064 L 376 1064 L 376 1184 L 736 1184 L 736 1232 L 1752 1232 L 1752 1056 L 1824 1056 L 1824 1024" stroke-dasharray="15,3"/>
+<path d="M 205 640 L 195 640"/>
+<path d="M 1829 1024 L 1824 1035"/>
+<path d="M 1819 1024 L 1824 1035"/>
+<circle cx="1824" cy="1040" r="3" fill="#fff"/>
+<path d="M 360 632 L 360 688 L 424 688 L 424 776 L 456 776 L 456 792 L 624 792 L 624 808 L 736 808 L 736 776 L 1744 776 L 1744 872 L 1776 872" stroke-dasharray="15,3"/>
+<path d="M 365 640 L 355 640"/>
+<path d="M 1776 877 L 1765 872"/>
+<path d="M 1776 867 L 1765 872"/>
+<circle cx="1760" cy="872" r="3" fill="#fff"/>
+<path d="M 136 568 L 72 568 L 72 1104 L 368 1104 L 368 1200 L 752 1200 L 752 1248 L 2048 1248 L 2048 1096 L 2104 1096" stroke-dasharray="15,3"/>
+<path d="M 128 573 L 128 563"/>
+<path d="M 2104 1101 L 2093 1096"/>
+<path d="M 2104 1091 L 2093 1096"/>
+<circle cx="2088" cy="1096" r="3" fill="#fff"/>
+<path d="M 248 632 L 248 760 L 112 760 L 112 848 L 88 848 L 88 1088 L 440 1088 L 440 1112 L 760 1112 L 760 1216 L 2088 1216 L 2088 1160 L 2120 1160 L 2120 1128" stroke-dasharray="15,3"/>
+<path d="M 253 640 L 243 640"/>
+<path d="M 2125 1128 L 2120 1139"/>
+<path d="M 2115 1128 L 2120 1139"/>
+<circle cx="2120" cy="1144" r="3" fill="#fff"/>
+<path d="M 136 528 L 48 528 L 48 56 L 368 56 L 368 40 L 2080 40 L 2080 848 L 2072 848 L 2072 1104 L 2064 1104 L 2064 1256 L 2104 1256" stroke-dasharray="15,3"/>
+<path d="M 128 533 L 128 523"/>
+<path d="M 2104 1261 L 2093 1256"/>
+<path d="M 2104 1251 L 2093 1256"/>
+<circle cx="2088" cy="1256" r="3" fill="#fff"/>
+<path d="M 192 632 L 192 776 L 96 776 L 96 1056 L 384 1056 L 384 1168 L 744 1168 L 744 1184 L 1416 1184 L 1416 1024 L 1448 1024" stroke-dasharray="15,3"/>
+<path d="M 197 640 L 187 640"/>
+<path d="M 1448 1029 L 1437 1024"/>
+<path d="M 1448 1019 L 1437 1024"/>
+<circle cx="1432" cy="1024" r="3" fill="#fff"/>
+<path d="M 168 632 L 168 736 L 48 736 L 48 1032 L 424 1032 L 424 1120 L 792 1120" stroke-dasharray="15,3"/>
+<path d="M 173 640 L 163 640"/>
+<path d="M 792 1125 L 781 1120"/>
+<path d="M 792 1115 L 781 1120"/>
+<circle cx="776" cy="1120" r="3" fill="#fff"/>
+<path d="M 136 608 L 40 608 L 40 1024 L 416 1024 L 416 1128 L 792 1128" stroke-dasharray="15,3"/>
+<path d="M 128 613 L 128 603"/>
+<path d="M 792 1133 L 781 1128"/>
+<path d="M 792 1123 L 781 1128"/>
+<circle cx="776" cy="1128" r="3" fill="#fff"/>
+<path d="M 232 632 L 232 752 L 32 752 L 32 1096 L 464 1096 L 464 1176 L 704 1176 L 704 1224 L 1104 1224 L 1104 1032 L 1152 1032 L 1152 992" stroke-dasharray="15,3"/>
+<path d="M 237 640 L 227 640"/>
+<path d="M 1157 992 L 1152 1003"/>
+<path d="M 1147 992 L 1152 1003"/>
+<circle cx="1152" cy="1008" r="3" fill="#fff"/>
+<path d="M 336 632 L 336 816 L 416 816 L 416 848 L 432 848 L 432 864 L 464 864" stroke-dasharray="15,3"/>
+<path d="M 341 640 L 331 640"/>
+<path d="M 464 869 L 453 864"/>
+<path d="M 464 859 L 453 864"/>
+<circle cx="448" cy="864" r="3" fill="#fff"/>
+</g>
+<text x="1450" y="842" font-size="16.08" font-weight="bold">applied_limit</text>
+<rect x="1448" y="848" width="264" height="192" fill="#fff" stroke="#000"/>
+<text x="1456" y="866" font-size="13.4">applied_limit_key</text>
+<path d="M 1448 875 L 1712 875" stroke="#000"/>
+<text x="1456" y="893" font-size="13.4" fill="#0048be">formula_version_key (FK)</text>
+<text x="1456" y="910" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<text x="1456" y="927" font-size="13.4">applied_limit_state_code</text>
+<text x="1456" y="944" font-size="13.4">max_share_pct</text>
+<text x="1456" y="961" font-size="13.4">limit_kind_code</text>
+<text x="1456" y="978" font-size="13.4">legal_condition_desc</text>
+<text x="1456" y="995" font-size="13.4">internal_condition_desc</text>
+<text x="1456" y="1012" font-size="13.4">audit_create_ts</text>
+<text x="1456" y="1029" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="1778" y="426" font-size="16.08" font-weight="bold">composition</text>
+<rect x="1776" y="432" width="264" height="144" fill="#fff" stroke="#000"/>
+<text x="1784" y="450" font-size="13.4" fill="#0048be">raw_material_key (FK)</text>
+<text x="1784" y="467" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<path d="M 1776 476 L 2040 476" stroke="#000"/>
+<text x="1784" y="494" font-size="13.4">composition_share_pct</text>
+<text x="1784" y="511" font-size="13.4">audit_create_ts</text>
+<text x="1784" y="528" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="1784" y="545" font-size="13.4">audit_update_ts</text>
+<text x="1784" y="562" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="794" y="842" font-size="16.08" font-weight="bold">deviation</text>
+<rect x="792" y="848" width="264" height="296" fill="#fff" stroke="#000"/>
+<text x="800" y="866" font-size="13.4">deviation_key</text>
+<path d="M 792 875 L 1056 875" stroke="#000"/>
+<text x="800" y="893" font-size="13.4">deviation_uid</text>
+<text x="800" y="910" font-size="13.4" fill="#0048be">formula_version_key (FK)</text>
+<text x="800" y="927" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<text x="800" y="944" font-size="13.4">deviation_status_code</text>
+<text x="800" y="961" font-size="13.4">ingredient_total_share_pct</text>
+<text x="800" y="978" font-size="13.4">justification_desc</text>
+<text x="800" y="995" font-size="13.4" fill="#0048be">requested_by_user_account_key (FK)</text>
+<text x="800" y="1012" font-size="13.4">request_ts</text>
+<text x="800" y="1029" font-size="13.4" fill="#0048be">decided_by_user_account_key (FK)</text>
+<text x="800" y="1046" font-size="13.4">decision_ts</text>
+<text x="800" y="1063" font-size="13.4">decision_comment_desc</text>
+<text x="800" y="1080" font-size="13.4">audit_create_ts</text>
+<text x="800" y="1097" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="800" y="1114" font-size="13.4">audit_update_ts</text>
+<text x="800" y="1131" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="466" y="146" font-size="16.08" font-weight="bold">formula</text>
+<rect x="464" y="152" width="264" height="192" fill="#fff" stroke="#000"/>
+<text x="472" y="170" font-size="13.4">formula_key</text>
+<path d="M 464 179 L 728 179" stroke="#000"/>
+<text x="472" y="197" font-size="13.4">formula_uid</text>
+<text x="472" y="214" font-size="13.4">formula_num</text>
+<text x="472" y="231" font-size="13.4">formula_name</text>
+<text x="472" y="248" font-size="13.4">formula_status_code</text>
+<text x="472" y="265" font-size="13.4" fill="#0048be">source_formula_version_key (FK)</text>
+<text x="472" y="282" font-size="13.4">audit_create_ts</text>
+<text x="472" y="299" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="472" y="316" font-size="13.4">audit_update_ts</text>
+<text x="472" y="333" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="1122" y="426" font-size="16.08" font-weight="bold">formula_line</text>
+<rect x="1120" y="432" width="264" height="216" fill="#fff" stroke="#000"/>
+<text x="1128" y="450" font-size="13.4">formula_line_key</text>
+<path d="M 1120 459 L 1384 459" stroke="#000"/>
+<text x="1128" y="477" font-size="13.4">formula_line_uid</text>
+<text x="1128" y="494" font-size="13.4" fill="#0048be">phase_key (FK)</text>
+<text x="1128" y="511" font-size="13.4" fill="#0048be">raw_material_key (FK)</text>
+<text x="1128" y="528" font-size="13.4">line_share_pct</text>
+<text x="1128" y="545" font-size="13.4">qs_flag</text>
+<text x="1128" y="562" font-size="13.4">position_seq_num</text>
+<text x="1128" y="579" font-size="13.4">audit_create_ts</text>
+<text x="1128" y="596" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="1128" y="613" font-size="13.4">audit_update_ts</text>
+<text x="1128" y="630" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="466" y="426" font-size="16.08" font-weight="bold">formula_version</text>
+<rect x="464" y="432" width="264" height="328" fill="#fff" stroke="#000"/>
+<text x="472" y="450" font-size="13.4">formula_version_key</text>
+<path d="M 464 459 L 728 459" stroke="#000"/>
+<text x="472" y="477" font-size="13.4">formula_version_uid</text>
+<text x="472" y="494" font-size="13.4" fill="#0048be">formula_key (FK)</text>
+<text x="472" y="511" font-size="13.4">version_seq_num</text>
+<text x="472" y="528" font-size="13.4">variant_letter_code</text>
+<text x="472" y="545" font-size="13.4">version_status_code</text>
+<text x="472" y="562" font-size="13.4">product_type_code</text>
+<text x="472" y="579" font-size="13.4" fill="#0048be">author_user_account_key (FK)</text>
+<text x="472" y="596" font-size="13.4" fill="#0048be">approved_by_user_account_key (FK)</text>
+<text x="472" y="613" font-size="13.4">approval_ts</text>
+<text x="472" y="630" font-size="13.4" fill="#0048be">discarded_by_user_account_key (FK)</text>
+<text x="472" y="647" font-size="13.4">discard_ts</text>
+<text x="472" y="664" font-size="13.4" fill="#0048be">source_formula_version_key (FK)</text>
+<text x="472" y="681" font-size="13.4">last_change_ts</text>
+<text x="472" y="698" font-size="13.4">audit_create_ts</text>
+<text x="472" y="715" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="472" y="732" font-size="13.4">audit_update_ts</text>
+<text x="472" y="749" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="138" y="842" font-size="16.08" font-weight="bold">formula_version_editor</text>
+<rect x="136" y="848" width="264" height="144" fill="#fff" stroke="#000"/>
+<text x="144" y="866" font-size="13.4" fill="#0048be">formula_version_key (FK)</text>
+<text x="144" y="883" font-size="13.4" fill="#0048be">user_account_key (FK)</text>
+<path d="M 136 892 L 400 892" stroke="#000"/>
+<text x="144" y="910" font-size="13.4">first_edit_ts</text>
+<text x="144" y="927" font-size="13.4">audit_create_ts</text>
+<text x="144" y="944" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="144" y="961" font-size="13.4">audit_update_ts</text>
+<text x="144" y="978" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="1778" y="842" font-size="16.08" font-weight="bold">ingredient</text>
+<rect x="1776" y="848" width="264" height="176" fill="#fff" stroke="#000"/>
+<text x="1784" y="866" font-size="13.4">ingredient_key</text>
+<path d="M 1776 875 L 2040 875" stroke="#000"/>
+<text x="1784" y="893" font-size="13.4">ingredient_uid</text>
+<text x="1784" y="910" font-size="13.4">inci_name</text>
+<text x="1784" y="927" font-size="13.4" fill="#0048be">changed_by_user_account_key (FK)</text>
+<text x="1784" y="944" font-size="13.4">last_change_ts</text>
+<text x="1784" y="961" font-size="13.4">audit_create_ts</text>
+<text x="1784" y="978" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="1784" y="995" font-size="13.4">audit_update_ts</text>
+<text x="1784" y="1012" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="2106" y="842" font-size="16.08" font-weight="bold">ingredient_limit</text>
+<rect x="2104" y="848" width="264" height="280" fill="#fff" stroke="#000"/>
+<text x="2112" y="866" font-size="13.4">ingredient_limit_key</text>
+<path d="M 2104 875 L 2368 875" stroke="#000"/>
+<text x="2112" y="893" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<text x="2112" y="910" font-size="13.4">limit_kind_code</text>
+<text x="2112" y="927" font-size="13.4">product_type_code</text>
+<text x="2112" y="944" font-size="13.4">limit_form_code</text>
+<text x="2112" y="961" font-size="13.4">max_share_pct</text>
+<text x="2112" y="978" font-size="13.4">condition_desc</text>
+<text x="2112" y="995" font-size="13.4">source_desc</text>
+<text x="2112" y="1012" font-size="13.4">verification_date</text>
+<text x="2112" y="1029" font-size="13.4" fill="#0048be">changed_by_user_account_key (FK)</text>
+<text x="2112" y="1046" font-size="13.4">last_change_ts</text>
+<text x="2112" y="1063" font-size="13.4">audit_create_ts</text>
+<text x="2112" y="1080" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="2112" y="1097" font-size="13.4">audit_update_ts</text>
+<text x="2112" y="1114" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="2106" y="1226" font-size="16.08" font-weight="bold">limit_change</text>
+<rect x="2104" y="1232" width="264" height="328" fill="#fff" stroke="#000"/>
+<text x="2112" y="1250" font-size="13.4">limit_change_key</text>
+<path d="M 2104 1259 L 2368 1259" stroke="#000"/>
+<text x="2112" y="1277" font-size="13.4">limit_change_uid</text>
+<text x="2112" y="1294" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<text x="2112" y="1311" font-size="13.4">limit_kind_code</text>
+<text x="2112" y="1328" font-size="13.4">product_type_code</text>
+<text x="2112" y="1345" font-size="13.4">change_type_code</text>
+<text x="2112" y="1362" font-size="13.4">previous_limit_form_code</text>
+<text x="2112" y="1379" font-size="13.4">previous_max_share_pct</text>
+<text x="2112" y="1396" font-size="13.4">previous_condition_desc</text>
+<text x="2112" y="1413" font-size="13.4">new_limit_form_code</text>
+<text x="2112" y="1430" font-size="13.4">new_max_share_pct</text>
+<text x="2112" y="1447" font-size="13.4">new_condition_desc</text>
+<text x="2112" y="1464" font-size="13.4">source_desc</text>
+<text x="2112" y="1481" font-size="13.4">verification_date</text>
+<text x="2112" y="1498" font-size="13.4" fill="#0048be">changed_by_user_account_key (FK)</text>
+<text x="2112" y="1515" font-size="13.4">change_ts</text>
+<text x="2112" y="1532" font-size="13.4">audit_create_ts</text>
+<text x="2112" y="1549" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="794" y="426" font-size="16.08" font-weight="bold">phase</text>
+<rect x="792" y="432" width="264" height="176" fill="#fff" stroke="#000"/>
+<text x="800" y="450" font-size="13.4">phase_key</text>
+<path d="M 792 459 L 1056 459" stroke="#000"/>
+<text x="800" y="477" font-size="13.4">phase_uid</text>
+<text x="800" y="494" font-size="13.4" fill="#0048be">formula_version_key (FK)</text>
+<text x="800" y="511" font-size="13.4">phase_letter_code</text>
+<text x="800" y="528" font-size="13.4">phase_desc</text>
+<text x="800" y="545" font-size="13.4">audit_create_ts</text>
+<text x="800" y="562" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="800" y="579" font-size="13.4">audit_update_ts</text>
+<text x="800" y="596" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="1450" y="426" font-size="16.08" font-weight="bold">raw_material</text>
+<rect x="1448" y="432" width="264" height="248" fill="#fff" stroke="#000"/>
+<text x="1456" y="450" font-size="13.4">raw_material_key</text>
+<path d="M 1448 459 L 1712 459" stroke="#000"/>
+<text x="1456" y="477" font-size="13.4">raw_material_uid</text>
+<text x="1456" y="494" font-size="13.4">raw_material_code</text>
+<text x="1456" y="511" font-size="13.4">trade_name</text>
+<text x="1456" y="528" font-size="13.4">function_desc</text>
+<text x="1456" y="545" font-size="13.4">supplier_name</text>
+<text x="1456" y="562" font-size="13.4">raw_material_status_code</text>
+<text x="1456" y="579" font-size="13.4" fill="#0048be">changed_by_user_account_key (FK)</text>
+<text x="1456" y="596" font-size="13.4">last_change_ts</text>
+<text x="1456" y="613" font-size="13.4">audit_create_ts</text>
+<text x="1456" y="630" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="1456" y="647" font-size="13.4">audit_update_ts</text>
+<text x="1456" y="664" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="138" y="146" font-size="16.08" font-weight="bold">reserved_formula_num</text>
+<rect x="136" y="152" width="264" height="128" fill="#fff" stroke="#000"/>
+<text x="144" y="170" font-size="13.4">reserved_formula_num_key</text>
+<path d="M 136 179 L 400 179" stroke="#000"/>
+<text x="144" y="197" font-size="13.4" fill="#0048be">formula_key (FK)</text>
+<text x="144" y="214" font-size="13.4" fill="#0048be">reserved_by_user_account_key (FK)</text>
+<text x="144" y="231" font-size="13.4">reservation_ts</text>
+<text x="144" y="248" font-size="13.4">audit_create_ts</text>
+<text x="144" y="265" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="138" y="426" font-size="16.08" font-weight="bold">user_account</text>
+<rect x="136" y="432" width="264" height="200" fill="#fff" stroke="#000"/>
+<text x="144" y="450" font-size="13.4">user_account_key</text>
+<path d="M 136 459 L 400 459" stroke="#000"/>
+<text x="144" y="477" font-size="13.4">user_account_uid</text>
+<text x="144" y="494" font-size="13.4">directory_id</text>
+<text x="144" y="511" font-size="13.4">user_name</text>
+<text x="144" y="528" font-size="13.4">last_sign_in_ts</text>
+<text x="144" y="545" font-size="13.4">audit_create_ts</text>
+<text x="144" y="562" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="144" y="579" font-size="13.4">audit_update_ts</text>
+<text x="144" y="596" font-size="13.4" fill="#0048be">audit_update_by_user_account_key (FK)</text>
+<text x="466" y="842" font-size="16.08" font-weight="bold">version_event</text>
+<rect x="464" y="848" width="264" height="232" fill="#fff" stroke="#000"/>
+<text x="472" y="866" font-size="13.4">version_event_key</text>
+<path d="M 464 875 L 728 875" stroke="#000"/>
+<text x="472" y="893" font-size="13.4" fill="#0048be">formula_version_key (FK)</text>
+<text x="472" y="910" font-size="13.4">version_event_type_code</text>
+<text x="472" y="927" font-size="13.4" fill="#0048be">performed_by_user_account_key (FK)</text>
+<text x="472" y="944" font-size="13.4">event_ts</text>
+<text x="472" y="961" font-size="13.4">comment_desc</text>
+<text x="472" y="978" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<text x="472" y="995" font-size="13.4">ingredient_total_share_pct</text>
+<text x="472" y="1012" font-size="13.4" fill="#0048be">related_formula_version_key (FK)</text>
+<text x="472" y="1029" font-size="13.4" fill="#0048be">previous_author_user_account_key (FK)</text>
+<text x="472" y="1046" font-size="13.4">audit_create_ts</text>
+<text x="472" y="1063" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+<text x="1122" y="842" font-size="16.08" font-weight="bold">warning_acknowledgement</text>
+<rect x="1120" y="848" width="264" height="144" fill="#fff" stroke="#000"/>
+<text x="1128" y="866" font-size="13.4">warning_acknowledgement_key</text>
+<path d="M 1120 875 L 1384 875" stroke="#000"/>
+<text x="1128" y="893" font-size="13.4" fill="#0048be">formula_version_key (FK)</text>
+<text x="1128" y="910" font-size="13.4" fill="#0048be">ingredient_key (FK)</text>
+<text x="1128" y="927" font-size="13.4" fill="#0048be">given_by_user_account_key (FK)</text>
+<text x="1128" y="944" font-size="13.4">acknowledgement_ts</text>
+<text x="1128" y="961" font-size="13.4">audit_create_ts</text>
+<text x="1128" y="978" font-size="13.4" fill="#0048be">audit_create_by_user_account_key (FK)</text>
+</svg>

@@ -1,17 +1,92 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.1.0
-  summary: The first contract of formula-maker, derived at P3 from docs/data-model.md and prototype v1.
+  version: 0.2.0
+  summary: The contract of formula-maker in core's data model convention (T-07), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
-    docs/data-model.md and the accepted prototype v1 (tag prototype-v1; web/src/domain/ and
-    web/src/mocks/handlers/). Shares, totals and limits are percentages w/w with three decimal
-    places (BR-03); batch sizes and masses are grams with one decimal place (BR-17). Users sign in
+    docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
+    prototype v1 (tag prototype-v1; web/src/domain/ and web/src/mocks/handlers/). A resource is
+    identified by its public identifier (`id`); a reference is `<parent>Id`; every other property
+    is its column's name in camelCase. Shares, totals and limits are percentages w/w with three
+    decimal places (BR-03, schema SharePercent); batch sizes and masses are grams with one decimal
+    place (BR-17, schema GramQuantity; a batch size, from 1 g to 1 000 kg, schema BatchSize); all are
+    decimal strings (core ADR-0051). Users sign in
     with their company account; their roles come from the company user directory (T-06 grilling
     Q1), so the API has no sign-in or user administration operations. Every operation checks the
     caller's roles (FR-20) and answers 403 when a role lacks the right. Errors are RFC 9457
-    Problem Details.
+    Problem Details. The security scheme and the problem schemas follow core's contract rules in
+    T-10 (E4); the prototype follows this contract in T-08 (E4).
+
+    ## Changes from 0.1.0
+
+    Breaking (0.x minor bump). No consumer exists yet: the prototype still uses its own schemas
+    until T-08.
+
+    | 0.1.0 | 0.2.0 | Where |
+    |---|---|---|
+    | `number` | `formulaNum` | FormulaInput, FormulaSummary, Formula, RawMaterial.usedIn |
+    | `name` | `formulaName` | FormulaInput, FormulaSummary, Formula, RawMaterial.usedIn |
+    | `name` | `userName` | UserRef, CurrentUser |
+    | `formulaNumber` | `formulaNum` | Formula.copiedFrom, VersionEvent.relatedFormulaVersion, FormulaSheet, AffectedVersion |
+    | `status` | `formulaStatusCode` | Formula |
+    | `status` | `versionStatusCode` | FormulaSummary.inProgress, FormulaVersion |
+    | `status` | `deviationStatusCode` | Deviation |
+    | `status` | `rawMaterialStatusCode` | LineRawMaterial, RawMaterialStatusInput, RawMaterialSummary, RawMaterial, Ingredient.rawMaterials |
+    | `productType` | `productTypeCode` | FormulaInput, FormulaSummary, FormulaVersion, FormulaVersionInput, FormulaSheet, Limit, LimitChange |
+    | `versionNumber` | `versionSeqNum` | FormulaSummary, FormulaVersion, FormulaSheet, AffectedVersion |
+    | `letter` | `variantLetterCode` | FormulaSummary.inProgress, FormulaVersion |
+    | `letter` | `phaseLetterCode` | Phase, FormulaSheet.phases |
+    | `phase` | `phaseLetterCode` | FormulaLineInput |
+    | `description` | `phaseDesc` | PhaseInput, Phase, FormulaSheet.phases |
+    | `createdAt` | `auditCreateTs` | FormulaVersion |
+    | `changedAt` | `lastChangeTs` | FormulaSummary, FormulaVersion, RawMaterial, Limit, Ingredient |
+    | `changedAt` | `changeTs` | LimitChange |
+    | `approvedAt` | `approvalTs` | FormulaSummary.current, FormulaVersion, FormulaSheet |
+    | `discardedAt` | `discardTs` | FormulaVersion |
+    | `sourceVersionId` | `sourceFormulaVersionId` | FormulaVersion, VariantInput |
+    | `notCompliant` | `notCompliantFlag` | FormulaSummary.current, FormulaVersion |
+    | `inci` | `inciName` | Deviation, Acknowledgement, VersionEvent, LineRawMaterial, IngredientCheck, AppliedLimit, FormulaSheet.deviations, RawMaterialSummary, RawMaterial.composition, IngredientInput, IngredientSummary, Ingredient |
+    | `ingredientTotal` | `ingredientTotalSharePct` | Deviation, VersionEvent, IngredientCheck, FormulaSheet.deviations |
+    | `justification` | `justificationDesc` | Deviation, DeviationInput |
+    | `requestedAt` | `requestTs` | Deviation |
+    | `decidedAt` | `decisionTs` | Deviation, FormulaSheet.deviations |
+    | `decisionComment`, `comment` | `decisionCommentDesc` | Deviation, DeviationDecisionInput |
+    | `givenAt` | `acknowledgementTs` | Acknowledgement |
+    | `type`, `by`, `at`, `comment` | `versionEventTypeCode`, `performedBy`, `eventTs`, `commentDesc` | VersionEvent |
+    | `relatedVersion` | `relatedFormulaVersion` | VersionEvent |
+    | `comment` | `commentDesc` | CommentInput |
+    | `share`, `qs` | `lineSharePct`, `qsFlag` | FormulaLineInput, FormulaLine, SheetLine |
+    | `code` | `rawMaterialCode` | LineRawMaterial, RawMaterialSummary, RawMaterial, Ingredient.rawMaterials |
+    | `function`, `supplier` | `functionDesc`, `supplierName` | LineRawMaterial, RawMaterialInput, RawMaterialSummary, RawMaterial |
+    | `compositionShare` | `compositionSharePct` | RawMaterial.composition |
+    | `state`, `value`, `kind`, `text` | `appliedLimitStateCode`, `maxSharePct`, `limitKindCode`, `conditionDesc` | EffectiveLimit (and its conditions) |
+    | `kind`, `value`, `excess`, `warning` | `limitKindCode`, `maxSharePct`, `excessSharePct`, `limitWarningCode` | IngredientCheck (and exceeded) |
+    | `total`, `difference`, `qsShare` | `totalSharePct`, `differenceSharePct`, `qsSharePct` | Total |
+    | `versionId` | `formulaVersionId` | Composition, InciList |
+    | `mass` | `massGramQty` | SheetLine |
+    | `batchSize`, `totalShare`, `totalMass` | `batchSizeGramQty`, `totalSharePct`, `totalMassGramQty` | FormulaSheet; the query parameter `batchSize` is `batchSizeGramQty` |
+    | `form`, `value`, `condition` | `limitFormCode`, `maxSharePct`, `conditionDesc` | LimitForm, Limit |
+    | `kind` | `limitKindCode` | Limit, LimitChange |
+    | `changeType` | `changeTypeCode` | LimitChange |
+    | `source`, `verifiedOn` | `sourceDesc`, `verificationDate` | LimitInput, Limit, LimitChange; `verifiedOn` also IngredientSummary |
+    | path `{versionId}`, `{lineId}` | `{formulaVersionId}`, `{formulaLineId}` | every path of formula versions and formula lines |
+    | path `{kind}`, `{productType}` | `{limitKindCode}`, `{productTypeCode}` | the limit paths of an ingredient |
+
+    Values of the lists follow the validation rules of the data model, in lower snake case:
+    `leave-on`, `rinse-off` → `leave_on`, `rinse_off`; `not-restricted` → `not_restricted`;
+    the version event types `deviation-requested`, `deviation-accepted`, `deviation-rejected`,
+    `deviation-expired`, `not-selected`, `taken-over` → `deviation_requested`, `deviation_accepted`,
+    `deviation_rejected`, `deviation_expired`, `not_selected`, `taken_over`; the phase letters
+    `A`–`E` → `a`–`e` (displayed as A–E). Decimals that were numbers are strings: `Percent` is
+    `SharePercent` (`"12.345"`), the sums of a draft are `ShareSum`, masses are `GramQuantity`
+    (`"5000.0"`). Shares and limits that the model keeps above 0 (the line
+    share a user enters, composition shares and every limit; the computed q.s. share of a line
+    may be 0) are `PositiveSharePercent`, and a batch size is `BatchSize` (1 g to 1 000 kg), as in 0.1.0. The
+    sums of a draft were unbounded numbers and are now strings of at most 9999.999 % (`ShareSum`),
+    far above any reachable sum. `LimitChange.sourceDesc` is no longer nullable: the model and FR-39
+    always keep the source. Nullable values are `anyOf: [X, {type: "null"}]` instead of
+    `oneOf: [{type: "null"}, X]`, with the same meaning.
 servers:
   - url: /api
 tags:
@@ -121,9 +196,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}:
+  /formula-versions/{formulaVersionId}:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     patch:
       operationId: updateFormulaVersion
       summary: Change the product type of a draft
@@ -145,9 +220,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/composition:
+  /formula-versions/{formulaVersionId}/composition:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getComposition
       summary: The phases and lines of a version with its total and limit check
@@ -162,9 +237,9 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /formula-versions/{versionId}/phases:
+  /formula-versions/{formulaVersionId}/phases:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: addPhase
       summary: Add the next phase, up to E
@@ -225,9 +300,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/formula-lines:
+  /formula-versions/{formulaVersionId}/formula-lines:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: addFormulaLine
       summary: Add a line of an active raw material to a phase of a draft
@@ -249,9 +324,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-lines/{lineId}:
+  /formula-lines/{formulaLineId}:
     parameters:
-      - $ref: "#/components/parameters/LineId"
+      - $ref: "#/components/parameters/FormulaLineId"
     put:
       operationId: updateFormulaLine
       summary: Change a line's phase, raw material, share or q.s.
@@ -288,9 +363,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-lines/{lineId}/move:
+  /formula-lines/{formulaLineId}/move:
     parameters:
-      - $ref: "#/components/parameters/LineId"
+      - $ref: "#/components/parameters/FormulaLineId"
     post:
       operationId: moveFormulaLine
       summary: Move a line up or down within its phase
@@ -312,9 +387,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/submit:
+  /formula-versions/{formulaVersionId}/submit:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: submitFormulaVersion
       summary: Submit a draft whose total is 100.00 % ±0.01 %
@@ -326,9 +401,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/withdraw:
+  /formula-versions/{formulaVersionId}/withdraw:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: withdrawFormulaVersion
       summary: Withdraw a submitted version to draft
@@ -340,9 +415,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/return:
+  /formula-versions/{formulaVersionId}/return:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: returnFormulaVersion
       summary: Return a submitted version to its author with a comment
@@ -360,9 +435,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/approve:
+  /formula-versions/{formulaVersionId}/approve:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: approveFormulaVersion
       summary: Approve a submitted version, acknowledging its warnings
@@ -381,9 +456,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/deviations:
+  /formula-versions/{formulaVersionId}/deviations:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: requestDeviation
       summary: Request a deviation from an internal limit with a justification
@@ -425,9 +500,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/take-over:
+  /formula-versions/{formulaVersionId}/take-over:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: takeOverFormulaVersion
       summary: Become the author of another technologist's draft variant
@@ -439,9 +514,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/discard:
+  /formula-versions/{formulaVersionId}/discard:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: discardFormulaVersion
       summary: Discard one's own draft variant, and the formula when it was its only version
@@ -457,9 +532,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/copy:
+  /formula-versions/{formulaVersionId}/copy:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: copyFormulaVersion
       summary: Copy a version into a new formula with draft version 1 A
@@ -481,9 +556,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/formula-sheet:
+  /formula-versions/{formulaVersionId}/formula-sheet:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getFormulaSheet
       summary: The formula sheet data of an approved or superseded version for a batch size
@@ -491,11 +566,11 @@ paths:
       tags: [outputs]
       x-fr: [FR-17, FR-38]
       parameters:
-        - name: batchSize
+        - name: batchSizeGramQty
           in: query
           required: true
           description: The batch size in grams with one decimal place, from 1 g to 1 000 kg.
-          schema: { type: number, minimum: 1, maximum: 1000000, multipleOf: 0.1 }
+          schema: { $ref: "#/components/schemas/BatchSize" }
       responses:
         "200":
           description: The formula sheet.
@@ -507,9 +582,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /formula-versions/{versionId}/inci-list:
+  /formula-versions/{formulaVersionId}/inci-list:
     parameters:
-      - $ref: "#/components/parameters/VersionId"
+      - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getInciList
       summary: The INCI names of an approved or superseded version by ingredient total, highest first
@@ -737,7 +812,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients/{ingredientId}/limits/{kind}/{productType}:
+  /ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
       - $ref: "#/components/parameters/LimitKind"
@@ -778,7 +853,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients/{ingredientId}/limits/{kind}/{productType}/verification:
+  /ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}/verification:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
       - $ref: "#/components/parameters/LimitKind"
@@ -798,7 +873,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /ingredients/{ingredientId}/limits/{kind}/{productType}/impact:
+  /ingredients/{ingredientId}/limits/{limitKindCode}/{productTypeCode}/impact:
     parameters:
       - $ref: "#/components/parameters/IngredientId"
       - $ref: "#/components/parameters/LimitKind"
@@ -838,8 +913,8 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
-    VersionId:
-      name: versionId
+    FormulaVersionId:
+      name: formulaVersionId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -848,8 +923,8 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
-    LineId:
-      name: lineId
+    FormulaLineId:
+      name: formulaLineId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -869,12 +944,12 @@ components:
       required: true
       schema: { type: string, format: uuid }
     LimitKind:
-      name: kind
+      name: limitKindCode
       in: path
       required: true
       schema: { $ref: "#/components/schemas/LimitKind" }
     LimitProductType:
-      name: productType
+      name: productTypeCode
       in: path
       required: true
       schema: { $ref: "#/components/schemas/ProductType" }
@@ -934,17 +1009,17 @@ components:
     UserRef:
       type: object
       description: A user as a record names them (table user_account).
-      required: [id, name]
+      required: [id, userName]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        name: { type: string, minLength: 1, maxLength: 200 }
+        userName: { type: string, minLength: 1, maxLength: 200 }
     CurrentUser:
       type: object
       description: The signed-in user (table user_account) with the roles of the company user directory.
-      required: [id, name, roles]
+      required: [id, userName, roles]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        name: { type: string, minLength: 1, maxLength: 200 }
+        userName: { type: string, minLength: 1, maxLength: 200 }
         roles:
           type: array
           minItems: 1
@@ -952,18 +1027,38 @@ components:
           items: { $ref: "#/components/schemas/Role" }
     ProductType:
       type: string
-      enum: [leave-on, rinse-off]
+      enum: [leave_on, rinse_off]
     VersionStatus:
       type: string
       enum: [draft, submitted, approved, superseded, not_selected, discarded]
     LimitKind:
       type: string
       enum: [legal, internal]
-    Percent:
-      type: number
-      minimum: 0
-      maximum: 100
-      description: A share in % w/w, three decimal places.
+    SharePercent:
+      type: string
+      pattern: "^(100(\\.0{1,3})?|[0-9]{1,2}(\\.[0-9]{1,3})?)$"
+      format: decimal
+      description: A share, limit or ingredient total in % w/w from 0 to 100 with up to three decimal places, as a string (domain Share Percent, BR-03; core ADR-0051).
+    ShareSum:
+      type: string
+      pattern: "^[0-9]{1,4}(\\.[0-9]{1,3})?$"
+      format: decimal
+      description: A sum or difference of shares in % w/w with up to three decimal places, as a string; it may exceed 100 while a draft overflows (BR-01, BR-03).
+    PositiveSharePercent:
+      type: string
+      pattern: "^(100(\\.0{1,3})?|[1-9][0-9]?(\\.[0-9]{1,3})?|0\\.([1-9][0-9]{0,2}|0[1-9][0-9]?|00[1-9]))$"
+      format: decimal
+      description: A share or limit in % w/w greater than 0 and at most 100 with up to three decimal places, as a string (domain Share Percent with the model's constraint `> 0, <= 100`; BR-03).
+    GramQuantity:
+      type: string
+      pattern: "^[0-9]{1,7}(\\.[0-9])?$"
+      format: decimal
+      description: A mass in grams with one decimal place, as a string (domain Gram Quantity, BR-17).
+    BatchSize:
+      type: string
+      pattern: "^(1000000(\\.0)?|[1-9][0-9]{0,5}(\\.[0-9])?)$"
+      format: decimal
+      description: A batch size in grams with one decimal place, from 1 g to 1 000 kg, as a string (domain Gram Quantity with the model's `range 1..1000000`; BR-17).
     FormulaNumber:
       type: string
       pattern: "^[A-ZĄĆĘŁŃÓŚŹŻ]{1,4}-[0-9]{1,4}$"
@@ -971,68 +1066,68 @@ components:
     FormulaInput:
       type: object
       description: A new formula or a copy (table formula; FR-06, FR-22).
-      required: [number, name, productType]
+      required: [formulaNum, formulaName, productTypeCode]
       properties:
-        number: { $ref: "#/components/schemas/FormulaNumber" }
-        name: { type: string, minLength: 1, maxLength: 120 }
-        productType: { $ref: "#/components/schemas/ProductType" }
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        formulaName: { type: string, minLength: 1, maxLength: 120 }
+        productTypeCode: { $ref: "#/components/schemas/ProductType" }
     FormulaSummary:
       type: object
       description: A formula as the formula list shows it (tables formula and formula_version, computed value compliance_flag).
-      required: [id, number, name, productType, current, inProgress, author, changedAt, deviationPending]
+      required: [id, formulaNum, formulaName, productTypeCode, current, inProgress, author, lastChangeTs, deviationPending]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        number: { $ref: "#/components/schemas/FormulaNumber" }
-        name: { type: string }
-        productType:
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        formulaName: { type: string }
+        productTypeCode:
           $ref: "#/components/schemas/ProductType"
           description: The product type of the version in force, otherwise of the open variant changed last.
         current:
           description: The version in force; null without one.
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: object
-              required: [versionNumber, approvedAt, notCompliant]
+              required: [versionSeqNum, approvalTs, notCompliantFlag]
               properties:
-                versionNumber: { type: integer, minimum: 1 }
-                approvedAt: { type: string, format: date-time }
-                notCompliant: { type: boolean, description: The compliance flag (FR-37, BR-16). }
+                versionSeqNum: { type: integer, minimum: 1 }
+                approvalTs: { type: string, format: date-time }
+                notCompliantFlag: { type: boolean, description: The compliance flag (FR-37, BR-16). }
+            - type: "null"
         inProgress:
           description: The open variants; null without one and always for marketing viewers.
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: object
-              required: [versionNumber, letter, count, status, workStates]
+              required: [versionSeqNum, variantLetterCode, count, versionStatusCode, workStates]
               properties:
-                versionNumber: { type: integer, minimum: 1 }
-                letter: { type: ["string", "null"], pattern: "^[A-Z]$", description: The letter of a single open variant; null when there are several. }
+                versionSeqNum: { type: integer, minimum: 1 }
+                variantLetterCode: { type: ["string", "null"], pattern: "^[A-Z]$", description: The letter of a single open variant; null when there are several. }
                 count: { type: integer, minimum: 1 }
-                status: { type: string, enum: [draft, submitted] }
+                versionStatusCode: { type: string, enum: [draft, submitted] }
                 workStates:
                   type: array
                   minItems: 1
                   items: { type: string, enum: [deviation, submitted, draft] }
+            - type: "null"
         author: { type: ["string", "null"], description: Authors of the open variants, otherwise of the version in force; null for marketing viewers. }
-        changedAt: { type: ["string", "null"], format: date-time }
+        lastChangeTs: { type: ["string", "null"], format: date-time }
         deviationPending: { type: boolean }
     Formula:
       type: object
-      description: A formula with its versions (tables formula, reserved_formula_number, formula_version).
-      required: [id, number, name, status, copiedFrom, versions]
+      description: A formula with its versions (tables formula, reserved_formula_num, formula_version).
+      required: [id, formulaNum, formulaName, formulaStatusCode, copiedFrom, versions]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        number: { $ref: "#/components/schemas/FormulaNumber" }
-        name: { type: string, minLength: 1, maxLength: 120 }
-        status: { type: string, enum: [in_use, discarded] }
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        formulaName: { type: string, minLength: 1, maxLength: 120 }
+        formulaStatusCode: { type: string, enum: [in_use, discarded] }
         copiedFrom:
           description: The formula number and version name of the copy's source (FR-22, BR-26); null for a formula created new.
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: object
-              required: [formulaNumber, versionName]
+              required: [formulaNum, versionName]
               properties:
-                formulaNumber: { $ref: "#/components/schemas/FormulaNumber" }
+                formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
                 versionName: { type: string, examples: ["v3 B"] }
+            - type: "null"
         versions:
           type: array
           minItems: 1
@@ -1041,31 +1136,31 @@ components:
     FormulaVersion:
       type: object
       description: One formula version or variant (tables formula_version, formula_version_editor, deviation, warning_acknowledgement, version_event; computed value compliance_flag).
-      required: [id, versionNumber, letter, status, productType, author, createdAt, changedAt, approvedBy, approvedAt, notCompliant, editors, deviations, acknowledgements, history]
+      required: [id, versionSeqNum, variantLetterCode, versionStatusCode, productTypeCode, author, auditCreateTs, lastChangeTs, approvedBy, approvalTs, notCompliantFlag, editors, deviations, acknowledgements, history]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        versionNumber: { type: integer, minimum: 1 }
-        letter:
+        versionSeqNum: { type: integer, minimum: 1 }
+        variantLetterCode:
           type: ["string", "null"]
           pattern: "^[A-Z]$"
           description: The variant letter; null for marketing viewers, who do not see variants (BR-19).
-        status: { $ref: "#/components/schemas/VersionStatus" }
-        productType: { $ref: "#/components/schemas/ProductType" }
+        versionStatusCode: { $ref: "#/components/schemas/VersionStatus" }
+        productTypeCode: { $ref: "#/components/schemas/ProductType" }
         author: { $ref: "#/components/schemas/UserRef" }
-        createdAt: { type: string, format: date-time }
-        changedAt: { type: string, format: date-time }
+        auditCreateTs: { type: string, format: date-time }
+        lastChangeTs: { type: string, format: date-time }
         approvedBy:
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        approvedAt: { type: ["string", "null"], format: date-time }
+            - type: "null"
+        approvalTs: { type: ["string", "null"], format: date-time }
         discardedBy:
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        discardedAt: { type: ["string", "null"], format: date-time }
-        sourceVersionId: { type: ["string", "null"], format: uuid, description: The version the variant was started from. }
-        notCompliant: { type: boolean, description: The compliance flag of a version in force (FR-37, BR-16); false otherwise. }
+            - type: "null"
+        discardTs: { type: ["string", "null"], format: date-time }
+        sourceFormulaVersionId: { type: ["string", "null"], format: uuid, description: The version the variant was started from. }
+        notCompliantFlag: { type: boolean, description: The compliance flag of a version in force (FR-37, BR-16); false otherwise. }
         editors:
           type: array
           description: The author and everyone who edited the version (BR-09); empty for marketing viewers.
@@ -1083,96 +1178,96 @@ components:
           items: { $ref: "#/components/schemas/VersionEvent" }
     FormulaVersionInput:
       type: object
-      required: [productType]
+      required: [productTypeCode]
       properties:
-        productType: { $ref: "#/components/schemas/ProductType" }
+        productTypeCode: { $ref: "#/components/schemas/ProductType" }
     VariantInput:
       type: object
       description: The version a new variant is copied from (FR-32).
-      required: [sourceVersionId]
+      required: [sourceFormulaVersionId]
       properties:
-        sourceVersionId: { type: string, format: uuid }
+        sourceFormulaVersionId: { type: string, format: uuid }
     Deviation:
       type: object
       description: A deviation request and its decision (table deviation).
-      required: [id, ingredientId, inci, status, ingredientTotal, justification, requestedBy, requestedAt, decidedBy, decidedAt, decisionComment]
+      required: [id, ingredientId, inciName, deviationStatusCode, ingredientTotalSharePct, justificationDesc, requestedBy, requestTs, decidedBy, decisionTs, decisionCommentDesc]
       properties:
         id: { type: string, format: uuid, readOnly: true }
         ingredientId: { type: string, format: uuid }
-        inci: { type: string }
-        status: { type: string, enum: [requested, accepted, rejected, lapsed, expired] }
-        ingredientTotal: { $ref: "#/components/schemas/Percent" }
-        justification: { type: string, minLength: 1, maxLength: 500 }
+        inciName: { type: string }
+        deviationStatusCode: { type: string, enum: [requested, accepted, rejected, lapsed, expired] }
+        ingredientTotalSharePct: { $ref: "#/components/schemas/SharePercent" }
+        justificationDesc: { type: string, minLength: 1, maxLength: 500 }
         requestedBy: { $ref: "#/components/schemas/UserRef" }
-        requestedAt: { type: string, format: date-time }
+        requestTs: { type: string, format: date-time }
         decidedBy:
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        decidedAt: { type: ["string", "null"], format: date-time }
-        decisionComment: { type: ["string", "null"], minLength: 1, maxLength: 500 }
+            - type: "null"
+        decisionTs: { type: ["string", "null"], format: date-time }
+        decisionCommentDesc: { type: ["string", "null"], minLength: 1, maxLength: 500 }
     DeviationInput:
       type: object
-      required: [ingredientId, justification]
+      required: [ingredientId, justificationDesc]
       properties:
         ingredientId: { type: string, format: uuid }
-        justification: { type: string, minLength: 1, maxLength: 500 }
+        justificationDesc: { type: string, minLength: 1, maxLength: 500 }
     DeviationDecisionInput:
       type: object
       description: A rejection needs a comment (FR-15).
       required: [accepted]
       properties:
         accepted: { type: boolean }
-        comment: { type: ["string", "null"], minLength: 1, maxLength: 500 }
+        decisionCommentDesc: { type: ["string", "null"], minLength: 1, maxLength: 500 }
     Acknowledgement:
       type: object
       description: A warning acknowledgement (table warning_acknowledgement).
-      required: [ingredientId, inci, givenBy, givenAt]
+      required: [ingredientId, inciName, givenBy, acknowledgementTs]
       properties:
         ingredientId: { type: string, format: uuid }
-        inci: { type: string }
+        inciName: { type: string }
         givenBy: { $ref: "#/components/schemas/UserRef" }
-        givenAt: { type: string, format: date-time }
+        acknowledgementTs: { type: string, format: date-time }
     VersionEvent:
       type: object
       description: One step in the life of a version (table version_event; NFR-02).
-      required: [type, by, at]
+      required: [versionEventTypeCode, performedBy, eventTs]
       properties:
-        type:
+        versionEventTypeCode:
           type: string
-          enum: [created, copied, submitted, withdrawn, returned, deviation-requested, deviation-accepted, deviation-rejected, deviation-expired, approved, superseded, not-selected, taken-over, discarded]
-        by: { $ref: "#/components/schemas/UserRef" }
-        at: { type: string, format: date-time }
-        comment: { type: ["string", "null"], maxLength: 500 }
+          enum: [created, copied, submitted, withdrawn, returned, deviation_requested, deviation_accepted, deviation_rejected, deviation_expired, approved, superseded, not_selected, taken_over, discarded]
+        performedBy: { $ref: "#/components/schemas/UserRef" }
+        eventTs: { type: string, format: date-time }
+        commentDesc: { type: ["string", "null"], maxLength: 500 }
         ingredientId: { type: ["string", "null"], format: uuid }
-        inci: { type: ["string", "null"] }
-        ingredientTotal:
-          oneOf:
+        inciName: { type: ["string", "null"] }
+        ingredientTotalSharePct:
+          anyOf:
+            - $ref: "#/components/schemas/SharePercent"
             - type: "null"
-            - $ref: "#/components/schemas/Percent"
-        relatedVersion:
+        relatedFormulaVersion:
           description: The version a variant was started or copied from, or the variant approved instead, with its formula number and name.
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: object
-              required: [id, formulaNumber, versionName]
+              required: [id, formulaNum, versionName]
               properties:
                 id: { type: string, format: uuid }
-                formulaNumber: { $ref: "#/components/schemas/FormulaNumber" }
+                formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
                 versionName: { type: string }
-        previousAuthor:
-          oneOf:
             - type: "null"
+        previousAuthor:
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
+            - type: "null"
         acknowledged:
           type: array
           description: The INCI names acknowledged with an approval.
           items: { type: string }
     CommentInput:
       type: object
-      required: [comment]
+      required: [commentDesc]
       properties:
-        comment: { type: string, minLength: 1, maxLength: 500 }
+        commentDesc: { type: string, minLength: 1, maxLength: 500 }
     ApprovalInput:
       type: object
       description: The ingredients whose warnings the approver acknowledges; every warning must be acknowledged (FR-29).
@@ -1184,12 +1279,13 @@ components:
           items: { type: string, format: uuid }
     PhaseLetter:
       type: string
-      enum: [A, B, C, D, E]
+      enum: [a, b, c, d, e]
+      description: The phase letter as a value of the validation rule Phase Letter; displayed as A-E (BR-13).
     PhaseInput:
       type: object
-      required: [description]
+      required: [phaseDesc]
       properties:
-        description: { type: string, maxLength: 60 }
+        phaseDesc: { type: string, maxLength: 60 }
     MoveInput:
       type: object
       required: [direction]
@@ -1198,125 +1294,122 @@ components:
     FormulaLineInput:
       type: object
       description: A line form; the share is required unless the line is q.s. (BR-02).
-      required: [phase, rawMaterialId, share, qs]
+      required: [phaseLetterCode, rawMaterialId, lineSharePct, qsFlag]
       properties:
-        phase: { $ref: "#/components/schemas/PhaseLetter" }
+        phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
         rawMaterialId: { type: string, format: uuid }
-        share:
+        lineSharePct:
           description: In % w/w, greater than 0, at most 100, three decimal places; null for the q.s. line.
-          oneOf:
+          anyOf:
+            - $ref: "#/components/schemas/PositiveSharePercent"
             - type: "null"
-            - type: number
-              exclusiveMinimum: 0
-              maximum: 100
-              multipleOf: 0.001
-        qs: { type: boolean }
+        qsFlag: { type: boolean }
     LineRawMaterial:
       type: object
       description: The raw material of a line as the catalogue describes it now.
-      required: [id, code, tradeName, inci, function, status]
+      required: [id, rawMaterialCode, tradeName, inciName, functionDesc, rawMaterialStatusCode]
       properties:
         id: { type: string, format: uuid }
-        code: { type: string, pattern: "^S-[0-9]{3,}$" }
+        rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
         tradeName: { type: string }
-        inci: { type: string }
-        function: { type: string }
-        status: { $ref: "#/components/schemas/RawMaterialStatus" }
+        inciName: { type: string }
+        functionDesc: { type: string }
+        rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
     FormulaLine:
       type: object
       description: A formula line (table formula_line).
-      required: [id, rawMaterial, share, qs]
+      required: [id, rawMaterial, lineSharePct, qsFlag]
       properties:
         id: { type: string, format: uuid, readOnly: true }
         rawMaterial: { $ref: "#/components/schemas/LineRawMaterial" }
-        share:
+        lineSharePct:
           description: The share in % w/w; for the q.s. line the computed share, null when the other lines exceed 100 %.
-          oneOf:
+          anyOf:
+            - $ref: "#/components/schemas/SharePercent"
             - type: "null"
-            - $ref: "#/components/schemas/Percent"
-        qs: { type: boolean }
+        qsFlag: { type: boolean }
     Phase:
       type: object
       description: A phase with its lines in their order (tables phase and formula_line).
-      required: [id, letter, description, lines]
+      required: [id, phaseLetterCode, phaseDesc, lines]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        letter: { $ref: "#/components/schemas/PhaseLetter" }
-        description: { type: string, maxLength: 60 }
+        phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
+        phaseDesc: { type: string, maxLength: 60 }
         lines:
           type: array
           items: { $ref: "#/components/schemas/FormulaLine" }
     EffectiveLimit:
       type: object
       description: The limit that applies for a product type (BR-05).
-      required: [state]
+      required: [appliedLimitStateCode]
       properties:
-        state: { type: string, enum: [missing, not-restricted, number, text] }
-        value:
+        appliedLimitStateCode: { type: string, enum: [missing, not_restricted, number, text] }
+        maxSharePct:
           description: The lowest numeric limit, present when the state is number.
-          oneOf:
+          anyOf:
+            - $ref: "#/components/schemas/PositiveSharePercent"
             - type: "null"
-            - $ref: "#/components/schemas/Percent"
-        kind:
-          oneOf:
-            - type: "null"
+        limitKindCode:
+          anyOf:
             - $ref: "#/components/schemas/LimitKind"
+            - type: "null"
         conditions:
           type: array
           description: The text conditions to acknowledge, legal first.
           items:
             type: object
-            required: [kind, text]
+            required: [limitKindCode, conditionDesc]
             properties:
-              kind: { $ref: "#/components/schemas/LimitKind" }
-              text: { type: string, maxLength: 200 }
+              limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+              conditionDesc: { type: string, maxLength: 200 }
     IngredientCheck:
       type: object
       description: The limit check of one ingredient of a version (computed value limit_check).
-      required: [ingredientId, inci, ingredientTotal, limit, exceeded, warning]
+      required: [ingredientId, inciName, ingredientTotalSharePct, limit, exceeded, limitWarningCode]
       properties:
         ingredientId: { type: string, format: uuid }
-        inci: { type: string }
-        ingredientTotal: { $ref: "#/components/schemas/Percent" }
+        inciName: { type: string }
+        ingredientTotalSharePct: { $ref: "#/components/schemas/SharePercent" }
         limit: { $ref: "#/components/schemas/EffectiveLimit" }
         exceeded:
           description: The limit exceeded; the legal one when the total is above it.
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: object
-              required: [kind, value, excess]
+              required: [limitKindCode, maxSharePct, excessSharePct]
               properties:
-                kind: { $ref: "#/components/schemas/LimitKind" }
-                value: { $ref: "#/components/schemas/Percent" }
-                excess: { $ref: "#/components/schemas/Percent" }
-        warning: { type: ["string", "null"], enum: [missing, text, null] }
+                limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+                maxSharePct: { $ref: "#/components/schemas/PositiveSharePercent" }
+                excessSharePct: { $ref: "#/components/schemas/SharePercent" }
+            - type: "null"
+        limitWarningCode: { type: ["string", "null"], enum: [missing, text, null] }
     AppliedLimit:
       type: object
       description: An applied limit recorded at approval (table applied_limit).
-      required: [ingredientId, inci, limit]
+      required: [ingredientId, inciName, limit]
       properties:
         ingredientId: { type: string, format: uuid }
-        inci: { type: string }
+        inciName: { type: string }
         limit: { $ref: "#/components/schemas/EffectiveLimit" }
     Total:
       type: object
       description: The total of the version's lines (FR-09, BR-01, BR-02).
-      required: [total, status, difference, qsShare]
+      required: [totalSharePct, status, differenceSharePct, qsSharePct]
       properties:
-        total: { type: number, minimum: 0, description: In % w/w, three decimal places; with overflow, the sum of the lines other than q.s. }
+        totalSharePct: { $ref: "#/components/schemas/ShareSum", description: "In % w/w; with overflow, the sum of the lines other than q.s." }
         status: { type: string, enum: [within, missing, excess, overflow] }
-        difference: { type: number, minimum: 0, description: The distance from 100 % in % w/w. }
-        qsShare:
+        differenceSharePct: { $ref: "#/components/schemas/ShareSum", description: "The distance from 100 % in % w/w." }
+        qsSharePct:
           description: The computed share of the q.s. line; null without one or on overflow.
-          oneOf:
+          anyOf:
+            - $ref: "#/components/schemas/SharePercent"
             - type: "null"
-            - $ref: "#/components/schemas/Percent"
     Composition:
       type: object
       description: The formula composition of a version with its live total and limit check.
-      required: [versionId, phases, total, checks, appliedLimits]
+      required: [formulaVersionId, phases, total, checks, appliedLimits]
       properties:
-        versionId: { type: string, format: uuid }
+        formulaVersionId: { type: string, format: uuid }
         phases:
           type: array
           minItems: 1
@@ -1328,16 +1421,16 @@ components:
           items: { $ref: "#/components/schemas/IngredientCheck" }
         appliedLimits:
           description: The limits applied at approval; null for a version never approved (BR-16).
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: array
               items: { $ref: "#/components/schemas/AppliedLimit" }
+            - type: "null"
     InciList:
       type: object
       description: The marketing INCI list (computed value inci_list; BR-19).
-      required: [versionId, inciNames]
+      required: [formulaVersionId, inciNames]
       properties:
-        versionId: { type: string, format: uuid }
+        formulaVersionId: { type: string, format: uuid }
         inciNames:
           type: array
           description: By ingredient total, highest first; equal totals alphabetically.
@@ -1345,7 +1438,7 @@ components:
     SheetLine:
       type: object
       description: One formula line of the sheet; one raw material with one mass (FR-38).
-      required: [rawMaterialCode, tradeName, inciNames, share, qs, mass]
+      required: [rawMaterialCode, tradeName, inciNames, lineSharePct, qsFlag, massGramQty]
       properties:
         rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
         tradeName: { type: string }
@@ -1354,249 +1447,246 @@ components:
           minItems: 1
           description: The INCI names of the raw material's composition, shown in one cell.
           items: { type: string }
-        share: { $ref: "#/components/schemas/Percent" }
-        qs: { type: boolean }
-        mass: { type: number, minimum: 0, description: In g, rounded to 0.1 g up to 10 kg and to 1 g above (BR-17). }
+        lineSharePct: { $ref: "#/components/schemas/SharePercent" }
+        qsFlag: { type: boolean }
+        massGramQty: { $ref: "#/components/schemas/GramQuantity", description: "In g, rounded to 0.1 g up to 10 kg and to 1 g above (BR-17)." }
     FormulaSheet:
       type: object
       description: The formula sheet data for report-service (computed value formula_sheet; FR-38, BR-20).
-      required: [formulaNumber, formulaName, versionNumber, productType, batchSize, supersededBy, phases, totalShare, totalMass, deviations, approvedBy, approvedAt]
+      required: [formulaNum, formulaName, versionSeqNum, productTypeCode, batchSizeGramQty, supersededBy, phases, totalSharePct, totalMassGramQty, deviations, approvedBy, approvalTs]
       properties:
-        formulaNumber: { $ref: "#/components/schemas/FormulaNumber" }
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
         formulaName: { type: string }
-        versionNumber: { type: integer, minimum: 1, description: The version, never a letter. }
-        productType: { $ref: "#/components/schemas/ProductType" }
-        batchSize: { type: number, minimum: 1, maximum: 1000000, description: In g. }
+        versionSeqNum: { type: integer, minimum: 1, description: The version, never a letter. }
+        productTypeCode: { $ref: "#/components/schemas/ProductType" }
+        batchSizeGramQty: { $ref: "#/components/schemas/BatchSize", description: "In g, from 1 g to 1 000 kg (BR-17)." }
         supersededBy:
           description: The version that replaced a superseded one and when; null for the version in force.
-          oneOf:
-            - type: "null"
+          anyOf:
             - type: object
-              required: [versionNumber, approvedAt]
+              required: [versionSeqNum, approvalTs]
               properties:
-                versionNumber: { type: integer, minimum: 1 }
-                approvedAt: { type: string, format: date-time }
+                versionSeqNum: { type: integer, minimum: 1 }
+                approvalTs: { type: string, format: date-time }
+            - type: "null"
         phases:
           type: array
           items:
             type: object
-            required: [letter, description, lines]
+            required: [phaseLetterCode, phaseDesc, lines]
             properties:
-              letter: { $ref: "#/components/schemas/PhaseLetter" }
-              description: { type: string }
+              phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
+              phaseDesc: { type: string }
               lines:
                 type: array
                 items: { $ref: "#/components/schemas/SheetLine" }
-        totalShare: { $ref: "#/components/schemas/Percent" }
-        totalMass: { type: number, minimum: 0, description: In g. }
+        totalSharePct: { $ref: "#/components/schemas/SharePercent" }
+        totalMassGramQty: { $ref: "#/components/schemas/GramQuantity", description: In g. }
         deviations:
           type: array
           description: The accepted deviations from an internal limit.
           items:
             type: object
-            required: [inci, ingredientTotal, decidedBy, decidedAt]
+            required: [inciName, ingredientTotalSharePct, decidedBy, decisionTs]
             properties:
-              inci: { type: string }
-              ingredientTotal: { $ref: "#/components/schemas/Percent" }
+              inciName: { type: string }
+              ingredientTotalSharePct: { $ref: "#/components/schemas/SharePercent" }
               decidedBy: { $ref: "#/components/schemas/UserRef" }
-              decidedAt: { type: string, format: date-time }
+              decisionTs: { type: string, format: date-time }
         approvedBy: { $ref: "#/components/schemas/UserRef" }
-        approvedAt: { type: string, format: date-time }
+        approvalTs: { type: string, format: date-time }
     RawMaterialStatus:
       type: string
       enum: [active, inactive]
     RawMaterialInput:
       type: object
       description: A raw material form; one ingredient at 100 % in the first release (BR-15).
-      required: [tradeName, function, supplier, ingredientId]
+      required: [tradeName, functionDesc, supplierName, ingredientId]
       properties:
         tradeName: { type: string, minLength: 1, maxLength: 120 }
-        function: { type: string, minLength: 1, maxLength: 80 }
-        supplier: { type: string, minLength: 1, maxLength: 120 }
+        functionDesc: { type: string, minLength: 1, maxLength: 80 }
+        supplierName: { type: string, minLength: 1, maxLength: 120 }
         ingredientId: { type: string, format: uuid }
     RawMaterialStatusInput:
       type: object
-      required: [status]
+      required: [rawMaterialStatusCode]
       properties:
-        status: { $ref: "#/components/schemas/RawMaterialStatus" }
+        rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
     RawMaterialSummary:
       type: object
       description: A row of the catalogue (table raw_material).
-      required: [id, code, tradeName, inci, function, supplier, status, inUse]
+      required: [id, rawMaterialCode, tradeName, inciName, functionDesc, supplierName, rawMaterialStatusCode, inUse]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        code: { type: string, pattern: "^S-[0-9]{3,}$", readOnly: true }
+        rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$", readOnly: true }
         tradeName: { type: string }
-        inci: { type: string }
-        function: { type: string }
-        supplier: { type: string }
-        status: { $ref: "#/components/schemas/RawMaterialStatus" }
+        inciName: { type: string }
+        functionDesc: { type: string }
+        supplierName: { type: string }
+        rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
         inUse: { type: boolean }
     RawMaterial:
       type: object
       description: A raw material with its composition and usage (tables raw_material and composition).
-      required: [id, code, tradeName, function, supplier, status, composition, changedBy, changedAt, usedIn]
+      required: [id, rawMaterialCode, tradeName, functionDesc, supplierName, rawMaterialStatusCode, composition, changedBy, lastChangeTs, usedIn]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        code: { type: string, pattern: "^S-[0-9]{3,}$", readOnly: true }
+        rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$", readOnly: true }
         tradeName: { type: string, minLength: 1, maxLength: 120 }
-        function: { type: string, minLength: 1, maxLength: 80 }
-        supplier: { type: string, minLength: 1, maxLength: 120 }
-        status: { $ref: "#/components/schemas/RawMaterialStatus" }
+        functionDesc: { type: string, minLength: 1, maxLength: 80 }
+        supplierName: { type: string, minLength: 1, maxLength: 120 }
+        rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
         composition:
           type: array
           minItems: 1
           maxItems: 1
           items:
             type: object
-            required: [ingredientId, inci, compositionShare]
+            required: [ingredientId, inciName, compositionSharePct]
             properties:
               ingredientId: { type: string, format: uuid }
-              inci: { type: string }
-              compositionShare: { type: number, exclusiveMinimum: 0, maximum: 100, description: In %, 100 in the first release (BR-15). }
+              inciName: { type: string }
+              compositionSharePct: { $ref: "#/components/schemas/PositiveSharePercent", description: "In % w/w; 100 in the first release (BR-15)." }
         changedBy:
           description: Null after the initial load.
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        changedAt: { type: string, format: date-time }
+            - type: "null"
+        lastChangeTs: { type: string, format: date-time }
         usedIn:
           type: array
           description: The formulas whose versions use the raw material, with the version names.
           items:
             type: object
-            required: [formulaId, number, name, versionNames]
+            required: [formulaId, formulaNum, formulaName, versionNames]
             properties:
               formulaId: { type: string, format: uuid }
-              number: { $ref: "#/components/schemas/FormulaNumber" }
-              name: { type: string }
+              formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+              formulaName: { type: string }
               versionNames:
                 type: array
                 minItems: 1
                 items: { type: string }
     IngredientInput:
       type: object
-      required: [inci]
+      required: [inciName]
       properties:
-        inci: { type: string, minLength: 1, maxLength: 120 }
+        inciName: { type: string, minLength: 1, maxLength: 120 }
     LimitFormType:
       type: string
-      enum: [number, text, not-restricted]
+      enum: [number, text, not_restricted]
     LimitForm:
       type: object
       description: A number, a text condition or not restricted (FR-28).
-      required: [form]
+      required: [limitFormCode]
       properties:
-        form: { $ref: "#/components/schemas/LimitFormType" }
-        value:
+        limitFormCode: { $ref: "#/components/schemas/LimitFormType" }
+        maxSharePct:
           description: Present when the form is number; greater than 0, at most 100, three decimal places.
-          oneOf:
+          anyOf:
+            - $ref: "#/components/schemas/PositiveSharePercent"
             - type: "null"
-            - type: number
-              exclusiveMinimum: 0
-              maximum: 100
-              multipleOf: 0.001
-        condition: { type: ["string", "null"], minLength: 1, maxLength: 200, description: Present when the form is text. }
+        conditionDesc: { type: ["string", "null"], minLength: 1, maxLength: 200, description: Present when the form is text. }
     LimitInput:
       allOf:
         - $ref: "#/components/schemas/LimitForm"
         - type: object
-          required: [source, verifiedOn]
+          required: [sourceDesc, verificationDate]
           properties:
-            source: { type: string, minLength: 1, maxLength: 200 }
-            verifiedOn: { type: string, format: date, description: Never in the future. }
+            sourceDesc: { type: string, minLength: 1, maxLength: 200 }
+            verificationDate: { type: string, format: date, description: Never in the future. }
     LimitImpactInput:
       $ref: "#/components/schemas/LimitForm"
     Limit:
       type: object
       description: A limit of an ingredient (table ingredient_limit).
-      required: [kind, productType, form, value, condition, source, verifiedOn, changedBy, changedAt]
+      required: [limitKindCode, productTypeCode, limitFormCode, maxSharePct, conditionDesc, sourceDesc, verificationDate, changedBy, lastChangeTs]
       properties:
-        kind: { $ref: "#/components/schemas/LimitKind" }
-        productType: { $ref: "#/components/schemas/ProductType" }
-        form: { $ref: "#/components/schemas/LimitFormType" }
-        value:
-          oneOf:
+        limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+        productTypeCode: { $ref: "#/components/schemas/ProductType" }
+        limitFormCode: { $ref: "#/components/schemas/LimitFormType" }
+        maxSharePct:
+          anyOf:
+            - $ref: "#/components/schemas/PositiveSharePercent"
             - type: "null"
-            - $ref: "#/components/schemas/Percent"
-        condition: { type: ["string", "null"], maxLength: 200 }
-        source: { type: string, minLength: 1, maxLength: 200 }
-        verifiedOn: { type: ["string", "null"], format: date }
+        conditionDesc: { type: ["string", "null"], maxLength: 200 }
+        sourceDesc: { type: string, minLength: 1, maxLength: 200 }
+        verificationDate: { type: ["string", "null"], format: date }
         changedBy:
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        changedAt: { type: string, format: date-time }
+            - type: "null"
+        lastChangeTs: { type: string, format: date-time }
     LimitChange:
       type: object
       description: One save, verification or removal of a limit (table limit_change; FR-39).
-      required: [id, kind, productType, changeType, previous, new, source, verifiedOn, changedBy, changedAt]
+      required: [id, limitKindCode, productTypeCode, changeTypeCode, previous, new, sourceDesc, verificationDate, changedBy, changeTs]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        kind: { $ref: "#/components/schemas/LimitKind" }
-        productType: { $ref: "#/components/schemas/ProductType" }
-        changeType: { type: string, enum: [saved, verified, removed] }
+        limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+        productTypeCode: { $ref: "#/components/schemas/ProductType" }
+        changeTypeCode: { type: string, enum: [saved, verified, removed] }
         previous:
           description: The limit before the change; null when there was none.
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/LimitForm"
+            - type: "null"
         new:
           description: The limit after the change; null when it was removed.
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/LimitForm"
-        source: { type: ["string", "null"], maxLength: 200 }
-        verifiedOn: { type: ["string", "null"], format: date }
+            - type: "null"
+        sourceDesc: { type: string, minLength: 1, maxLength: 200 }
+        verificationDate: { type: ["string", "null"], format: date }
         changedBy:
           description: Null for the initial load.
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        changedAt: { type: string, format: date-time, description: The moment from which the limit after the change applies. }
+            - type: "null"
+        changeTs: { type: string, format: date-time, description: The moment from which the limit after the change applies. }
     IngredientSummary:
       type: object
       description: A row of the ingredient dictionary (table ingredient).
-      required: [id, inci, leaveOn, rinseOff, verifiedOn, toVerify, rawMaterialCount]
+      required: [id, inciName, leaveOn, rinseOff, verificationDate, toVerify, rawMaterialCount]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        inci: { type: string }
+        inciName: { type: string }
         leaveOn: { $ref: "#/components/schemas/EffectiveLimit" }
         rinseOff: { $ref: "#/components/schemas/EffectiveLimit" }
-        verifiedOn: { type: ["string", "null"], format: date, description: The oldest verification date of its limits; null when one has none. }
+        verificationDate: { type: ["string", "null"], format: date, description: The oldest verification date of its limits; null when one has none. }
         toVerify: { type: boolean }
         rawMaterialCount: { type: integer, minimum: 0 }
     Ingredient:
       type: object
       description: An ingredient with its limits (tables ingredient and ingredient_limit).
-      required: [id, inci, limits, changedBy, changedAt, rawMaterials]
+      required: [id, inciName, limits, changedBy, lastChangeTs, rawMaterials]
       properties:
         id: { type: string, format: uuid, readOnly: true }
-        inci: { type: string, minLength: 1, maxLength: 120 }
+        inciName: { type: string, minLength: 1, maxLength: 120 }
         limits:
           type: array
           items: { $ref: "#/components/schemas/Limit" }
         changedBy:
-          oneOf:
-            - type: "null"
+          anyOf:
             - $ref: "#/components/schemas/UserRef"
-        changedAt: { type: string, format: date-time }
+            - type: "null"
+        lastChangeTs: { type: string, format: date-time }
         rawMaterials:
           type: array
           description: The raw materials that consist of the ingredient.
           items:
             type: object
-            required: [id, code, tradeName, status]
+            required: [id, rawMaterialCode, tradeName, rawMaterialStatusCode]
             properties:
               id: { type: string, format: uuid }
-              code: { type: string, pattern: "^S-[0-9]{3,}$" }
+              rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
               tradeName: { type: string }
-              status: { $ref: "#/components/schemas/RawMaterialStatus" }
+              rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
     AffectedVersion:
       type: object
       description: A version in force that a limit change would flag.
-      required: [formulaId, formulaNumber, versionNumber]
+      required: [formulaId, formulaNum, versionSeqNum]
       properties:
         formulaId: { type: string, format: uuid }
-        formulaNumber: { $ref: "#/components/schemas/FormulaNumber" }
-        versionNumber: { type: integer, minimum: 1 }
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        versionSeqNum: { type: integer, minimum: 1 }

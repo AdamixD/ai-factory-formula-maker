@@ -24,7 +24,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | formula line | One raw material in one phase of a formula version, with its share. | składnik (SRC-01@v1) |
 | formula number | The identifier a technologist gives a formula, such as KN-07; unique and never changed. | numer receptury (SRC-02@v1) |
 | formula sheet | The printable card of an approved formula version for a batch size, produced by report-service. | karta receptury (SRC-01@v1), karta receptury (SRC-02@v1) |
-| formula version | One numbered state of a formula (v1, v2, …) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | wersja (SRC-01@v1), wersja (SRC-02@v1) |
+| formula version | One numbered state of a formula (v1, v2, ...) that goes through draft, submission and approval; until one is approved, the next version may exist as several variants, each a formula version of its own. | wersja (SRC-01@v1), wersja (SRC-02@v1) |
 | fragrance allergen | A substance in a fragrance composition that must be declared on the label above a threshold (0.001 % leave-on, 0.01 % rinse-off). | alergeny zapachowe (SRC-04@v1) |
 | head of R&D | The person who decides on deviations from internal limits and may also review. | Kierownik R&D (SRC-02@v1) |
 | INCI ingredient | Use *ingredient*. | – |
@@ -39,7 +39,7 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | missing limit | The state of an ingredient that has neither a legal nor an internal limit for a product type; nobody has assessed it yet. | – |
 | not restricted | A limit recording that the ingredient has no maximum concentration for a product type; it raises no warning. | – |
 | not selected | The final state of a variant that was not approved because another variant of the same version was; read-only and kept in history. | pozostałe warianty zostają w historii (SRC-01@v2) |
-| phase | A group of raw materials prepared together, labelled A–E in order, with a description such as aqueous, oil or cool-down. | faza (SRC-01@v1), faza (SRC-02@v1) |
+| phase | A group of raw materials prepared together, labelled A-E in order, with a description such as aqueous, oil or cool-down. | faza (SRC-01@v1), faza (SRC-02@v1) |
 | price | Withdrawn (CR-002): the product keeps no raw material prices. Was a raw material's price in PLN/kg with the date it was last updated. | cena (SRC-01@v1, removed in SRC-01@v2 §4.6), cena PLN/kg (SRC-03@v1) |
 | product type | Whether the product of a formula version is leave-on or rinse-off; it selects the limits. | – |
 | q.s. | A water line whose share the system sets to make the formula total 100 %. | q.s. (SRC-02@v1) |
@@ -61,6 +61,6 @@ each term to the words the source materials use (`docs/sources/README.md`).
 | user account | The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. | – |
 | variant | A formula version of the next version number of a formula, worked on in parallel with others and labelled with a letter after the number (v3 A, v3 B); it stays a draft or submitted until a reviewer approves it, when it becomes the approved version, or approves another variant, when it becomes not selected; while it is a draft its author may also discard it. | wariant, warianty równoległe (SRC-01@v2) |
 | variant comparison | Two versions or variants of a formula shown side by side by phase with their totals, with raw materials present in only one, different shares, different phases and a different total marked. | porównuje warianty obok siebie (SRC-01@v2) |
-| version event | One recorded step in the life of a formula version – its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard – with who did it and when. | – |
+| version event | One recorded step in the life of a formula version - its creation or copy, submission, withdrawal, return, a deviation request, decision or expiry, approval, being superseded, not being selected, a take-over or a discard - with who did it and when. | – |
 | version in force | The one formula version of a formula in the lifecycle state `approved`: the latest approval, not yet superseded. | – |
 | warning acknowledgement | The approver's record of having checked an ingredient that has a missing limit or a text condition for the product type. | – |

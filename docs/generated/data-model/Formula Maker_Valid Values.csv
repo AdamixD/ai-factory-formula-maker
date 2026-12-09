@@ -1,0 +1,49 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Display Name
+Applied Limit State,Applied_Limit_State,Validation Rule,missing,missing,,,Missing
+Applied Limit State,Applied_Limit_State,Validation Rule,not_restricted,not_restricted,,,Not restricted
+Applied Limit State,Applied_Limit_State,Validation Rule,number,number,,,Number
+Applied Limit State,Applied_Limit_State,Validation Rule,text,text,,,Text conditions only
+Deviation Status,Deviation_Status,Validation Rule,requested,requested,,,Requested
+Deviation Status,Deviation_Status,Validation Rule,accepted,accepted,,,Accepted
+Deviation Status,Deviation_Status,Validation Rule,rejected,rejected,,,Rejected
+Deviation Status,Deviation_Status,Validation Rule,lapsed,lapsed,,,Lapsed
+Deviation Status,Deviation_Status,Validation Rule,expired,expired,,,Expired
+Formula Status,Formula_Status,Validation Rule,in_use,in_use,,,In use
+Formula Status,Formula_Status,Validation Rule,discarded,discarded,,,Discarded
+Limit Change Type,Limit_Change_Type,Validation Rule,saved,saved,,,Saved
+Limit Change Type,Limit_Change_Type,Validation Rule,verified,verified,,,Verified
+Limit Change Type,Limit_Change_Type,Validation Rule,removed,removed,,,Removed
+Limit Form,Limit_Form,Validation Rule,number,number,,,Number
+Limit Form,Limit_Form,Validation Rule,text,text,,,Text condition
+Limit Form,Limit_Form,Validation Rule,not_restricted,not_restricted,,,Not restricted
+Limit Kind,Limit_Kind,Validation Rule,legal,legal,,,Legal
+Limit Kind,Limit_Kind,Validation Rule,internal,internal,,,Internal
+Phase Letter,Phase_Letter,Validation Rule,a,a,,,A
+Phase Letter,Phase_Letter,Validation Rule,b,b,,,B
+Phase Letter,Phase_Letter,Validation Rule,c,c,,,C
+Phase Letter,Phase_Letter,Validation Rule,d,d,,,D
+Phase Letter,Phase_Letter,Validation Rule,e,e,,,E
+Product Type,Product_Type,Validation Rule,leave_on,leave_on,,,Leave-on
+Product Type,Product_Type,Validation Rule,rinse_off,rinse_off,,,Rinse-off
+Raw Material Status,Raw_Material_Status,Validation Rule,active,active,,,Active
+Raw Material Status,Raw_Material_Status,Validation Rule,inactive,inactive,,,Inactive
+Version Event Type,Version_Event_Type,Validation Rule,created,created,,,Created
+Version Event Type,Version_Event_Type,Validation Rule,copied,copied,,,Copied
+Version Event Type,Version_Event_Type,Validation Rule,submitted,submitted,,,Submitted
+Version Event Type,Version_Event_Type,Validation Rule,withdrawn,withdrawn,,,Withdrawn
+Version Event Type,Version_Event_Type,Validation Rule,returned,returned,,,Returned
+Version Event Type,Version_Event_Type,Validation Rule,deviation_requested,deviation_requested,,,Deviation requested
+Version Event Type,Version_Event_Type,Validation Rule,deviation_accepted,deviation_accepted,,,Deviation accepted
+Version Event Type,Version_Event_Type,Validation Rule,deviation_rejected,deviation_rejected,,,Deviation rejected
+Version Event Type,Version_Event_Type,Validation Rule,deviation_expired,deviation_expired,,,Deviation expired
+Version Event Type,Version_Event_Type,Validation Rule,approved,approved,,,Approved
+Version Event Type,Version_Event_Type,Validation Rule,superseded,superseded,,,Superseded
+Version Event Type,Version_Event_Type,Validation Rule,not_selected,not_selected,,,Not selected
+Version Event Type,Version_Event_Type,Validation Rule,taken_over,taken_over,,,Taken over
+Version Event Type,Version_Event_Type,Validation Rule,discarded,discarded,,,Discarded
+Version Status,Version_Status,Validation Rule,draft,draft,,,Draft
+Version Status,Version_Status,Validation Rule,submitted,submitted,,,Submitted
+Version Status,Version_Status,Validation Rule,approved,approved,,,Approved
+Version Status,Version_Status,Validation Rule,superseded,superseded,,,Superseded
+Version Status,Version_Status,Validation Rule,not_selected,not_selected,,,Not selected
+Version Status,Version_Status,Validation Rule,discarded,discarded,,,Discarded
