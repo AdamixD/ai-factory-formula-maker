@@ -3,12 +3,14 @@
 ## Stage
 - Current: P3
 - Stages: P0a, P0b, P1, P2, P3, P4, P5
-- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model); passed 2026-12-05 (T-06, PR #52). The proof of concept stops after P3: P4 starts when the product owner starts E4
+- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model); passed 2026-12-05 (T-06, PR #52), kept in core's data model convention by E8. The proof of concept stops after P3: P4 starts when the product owner starts E4
 - Done when: every Now item is done
 
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
+| E8 | P3 data model in core's data model convention | – | E3 | ready | #66 | core v0.3.x (core ADR-0068, core US-29); the product stays in P3 and E4 stays deferred |
+| T-07 | Migrate the data model to core's convention, contract 0.2.0 and the model package (af-derive-model) | – | T-06 | ready | #60 | removes the legacy marker of #63 (core FR-42); decisions of the product owner 2026-12-09 in #60: product domains with the exact precision (BR-03, BR-17), contract 0.2.0 with the convention's names and a mapping from the 0.1.0 names, `web/` out of scope (T-08), the `Not breaking:` line |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -17,7 +19,8 @@
 ## Later
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E4 | Backend against contract 0.x | – | E3 | deferred | – | outside this proof of concept, which stops after P3; returns when the product owner starts P4 |
+| E4 | Backend against contract 0.x | – | E3 | deferred | – | outside this proof of concept, which stops after P3; returns when the product owner starts P4; its first item is T-08 |
+| T-08 | Align the prototype's domain schemas and mocks (`web/src/domain`) with contract 0.2.0 | – | T-07 | deferred | – | item of E4 (product owner 2026-12-09, #60 Q3): `web/` stays out of T-07; uses the mapping of 0.1.0 to 0.2.0 names in `contracts/openapi.yaml`; returns with E4 |
 | E5 | Fragrance allergen declaration from raw material compositions | FR-26 | E3 | deferred | – | second step (SRC-04@v1 §Ustalenia); returns when regulatory supplies the IFRA allergen data |
 | E6 | Import of legal limits from CosIng | – | E3 | deferred | – | the first release keeps limits as a manual dictionary (product grilling 2026-12-03); returns when regulatory asks for the import |
 | E7 | Start a variant from a not-selected variant | FR-34 | E3 | deferred | – | Could (CR-003); returns when the product owner asks for it after the first release |
