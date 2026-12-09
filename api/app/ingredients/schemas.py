@@ -49,6 +49,7 @@ __all__ = [
     "PositiveSharePercent",
     "ProductType",
     "RawMaterialStatus",
+    "SourceDesc",
     "VerificationDate",
 ]
 

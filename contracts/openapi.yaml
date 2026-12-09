@@ -44,7 +44,10 @@ info:
     `deleteIngredient`, `listLimitChanges`, `saveLimit`, `deleteLimit`, `verifyLimit` and
     `previewLimitImpact` lose their `x-planned` marker. The objects nested in
     `EffectiveLimit.conditions` and `Ingredient.rawMaterials` are named components
-    (`EffectiveLimitCondition`, `IngredientRawMaterial`) with the same shape.
+    (`EffectiveLimitCondition`, `IngredientRawMaterial`) with the same shape. Two invariants of
+    the request are named (422): `inci-name` on IngredientInput.inciName (`inci-name-blank`) and
+    `limit-source` on LimitInput's sourceDesc (`limit-source-blank`); a text of spaces only counts
+    as missing, as for a text condition (T-09).
 
     ## Changes from 0.3.1
 
@@ -1795,7 +1798,12 @@ components:
       type: object
       required: [inciName]
       properties:
-        inciName: { type: string, minLength: 1, maxLength: 120 }
+        inciName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Stored without outer spaces; a name of spaces only is refused (`inci-name-blank`).
+          x-invariants: [inci-name]
     LimitFormType:
       type: string
       enum: [number, text, not_restricted]
@@ -1818,7 +1826,12 @@ components:
         - type: object
           required: [sourceDesc, verificationDate]
           properties:
-            sourceDesc: { type: string, minLength: 1, maxLength: 200 }
+            sourceDesc:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: A source of spaces only is refused (`limit-source-blank`).
+              x-invariants: [limit-source]
             verificationDate:
               type: string
               format: date

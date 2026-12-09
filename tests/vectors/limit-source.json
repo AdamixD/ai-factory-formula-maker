@@ -1,0 +1,11 @@
+{
+  "invariant": "limit-source",
+  "description": "A limit's source is not blank: a source of spaces only counts as missing.",
+  "rules": ["FR-28"],
+  "cases": [
+    {"name": "a source", "input": {"sourceDesc": "Annex V/29"}, "valid": true},
+    {"name": "a source with outer spaces", "input": {"sourceDesc": " Internal standard 4.2 "}, "valid": true},
+    {"name": "one space", "input": {"sourceDesc": " "}, "valid": false, "errorCode": "limit-source-blank"},
+    {"name": "spaces only", "input": {"sourceDesc": "    "}, "valid": false, "errorCode": "limit-source-blank"}
+  ]
+}

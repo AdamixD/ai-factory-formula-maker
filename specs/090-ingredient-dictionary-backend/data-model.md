@@ -49,6 +49,7 @@ Every write first ensures the caller's account (R1); the audit columns come from
 | `share` | `LimitForm.maxSharePct` (`PositiveSharePercent`) | `share-format`, `share-not-positive`, `share-above-hundred` (`/maxSharePct`) |
 | `limit-form` | `LimitForm` | `limit-value-missing`, `limit-value-not-allowed` (`/maxSharePct`); `limit-condition-missing`, `limit-condition-not-allowed` (`/conditionDesc`) |
 | `verification-date` | `LimitInput.verificationDate` | `verification-date-in-future` (`/verificationDate`) |
-| Q9 | `IngredientInput.inciName`, `LimitInput.sourceDesc` | per the product owner's answer |
+| `inci-name` | `IngredientInput.inciName` (`InciName`) | `inci-name-blank` (`/inciName`) |
+| `limit-source` | `LimitInput.sourceDesc` (`SourceDesc`) | `limit-source-blank` (`/sourceDesc`) |
 | name taken, in use | service | 409 `ingredient-name-taken`, `ingredient-in-use` |
 | unknown ingredient, limit | service | 404 `ingredient-not-found`, `limit-not-found` |

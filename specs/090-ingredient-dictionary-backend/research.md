@@ -70,7 +70,11 @@ Facts come from core v0.3.4's managed files in `api/` (`app/core/audit.py`, `oid
 
 ## R6. Blank INCI names and sources (spec Q6, Q9)
 
-- **Decision**: per the product owner's answer to Q9 (see the spec's Clarifications).
+- **Decision**: two invariants with vector files (PO Q9 A): `inci-name` (`inci-name-blank` at
+  `/inciName`) and `limit-source` (`limit-source-blank` at `/sourceDesc`), named with
+  `x-invariants` on IngredientInput.inciName and LimitInput's sourceDesc. The schema types
+  `InciName` and `SourceDesc` trim the text and refuse one of spaces only; the registry wraps
+  `IngredientInput` and `SourceDesc`.
 - **Rationale**: the canon allows one space; stored trimmed it would be empty (the database
   refuses it), and gate 3 accepts a 422 only for an invariant the body names.
 

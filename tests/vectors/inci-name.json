@@ -1,0 +1,13 @@
+{
+  "invariant": "inci-name",
+  "description": "An ingredient's INCI name is not blank: a name of spaces only counts as missing; outer spaces are trimmed.",
+  "rules": ["FR-28"],
+  "cases": [
+    {"name": "a name", "input": {"inciName": "Glycerin"}, "valid": true},
+    {"name": "a name with outer spaces", "input": {"inciName": "  Glycerin "}, "valid": true},
+    {"name": "a name of two words", "input": {"inciName": "Sodium Chloride"}, "valid": true},
+    {"name": "one space", "input": {"inciName": " "}, "valid": false, "errorCode": "inci-name-blank"},
+    {"name": "spaces only", "input": {"inciName": "     "}, "valid": false, "errorCode": "inci-name-blank"},
+    {"name": "a tab and a newline", "input": {"inciName": "\t\n"}, "valid": false, "errorCode": "inci-name-blank"}
+  ]
+}

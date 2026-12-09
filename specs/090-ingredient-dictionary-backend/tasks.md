@@ -41,7 +41,7 @@ stories in priority order, then polish. Done in the first commit: the roadmap (`
 **Goal**: save, verify, remove limits, history, refusals with the vectors' codes. **Independent test**: `api/tests/test_ingredients_api.py` (limits).
 
 - [x] T017 [US2] Write `PositiveSharePercent`, `LimitForm`, `LimitInput`, `LimitChange` with the vectors' codes in `api/app/ingredients/schemas.py` (research R3–R5)
-- [ ] T018 [US2] Add the entries `share`, `limit-form`, `verification-date` (and Q9's) to `api/app/invariants.py`; the vector runner passes
+- [x] T018 [US2] Add the entries `share`, `limit-form`, `verification-date`, `inci-name`, `limit-source` and the vector files `tests/vectors/inci-name.json`, `limit-source.json` (Q9) to `api/app/invariants.py`; the vector runner passes
 - [x] T019 [US2] Write `saveLimit`, `verifyLimit`, `deleteLimit`, `listLimitChanges` in the repository, service and router of `api/app/ingredients/`
 - [x] T020 [US2] Test limits and history end to end, every refusal's code at its pointer, 404 records nothing, in `api/tests/test_ingredients_api.py`
 
@@ -63,7 +63,7 @@ stories in priority order, then polish. Done in the first commit: the roadmap (`
 
 ## Phase 7: Polish
 
-- [ ] T027 Remove `x-planned` from the eleven operations, bump `contracts/openapi.yaml` to 0.3.3 with "Changes from 0.3.2" (and Q9's `x-invariants`; research R12)
+- [x] T027 Remove `x-planned` from the eleven operations, bump `contracts/openapi.yaml` to 0.3.3 with "Changes from 0.3.2" (and Q9's `x-invariants`; research R12)
 - [ ] T028 Pass `uv run python -m scripts.gates all` (gates 1–3)
 - [x] T029 [P] Update `docs/structure.md` (the slices of `api/app/`) and `docs/tech.md` if a command changes
 - [ ] T030 Run every check of quickstart.md and the product CI checks of `AGENTS.md`; stop the containers with `--volumes`

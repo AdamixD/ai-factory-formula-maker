@@ -28,7 +28,13 @@ from typing import Any
 from pydantic import TypeAdapter, ValidationError
 
 from app.core.invariants import Check, CheckResult, Invalid, Valid, pydantic_check
-from app.ingredients.schemas import LimitForm, PositiveSharePercent, VerificationDate
+from app.ingredients.schemas import (
+    IngredientInput,
+    LimitForm,
+    PositiveSharePercent,
+    SourceDesc,
+    VerificationDate,
+)
 
 VERIFICATION_DATE = TypeAdapter(VerificationDate)
 
@@ -43,9 +49,24 @@ def verification_date(value: object) -> CheckResult:
     return Valid()
 
 
+SOURCE = TypeAdapter(SourceDesc)
+
+
+def source(value: object) -> CheckResult:
+    """`limit-source`: the vector's input is the `sourceDesc` field of a LimitInput (US-10, Q9)."""
+    case: dict[str, Any] = value if isinstance(value, dict) else {}
+    try:
+        SOURCE.validate_python(case.get("sourceDesc"))
+    except ValidationError as exc:
+        return Invalid(exc.errors()[0]["type"])
+    return Valid()
+
+
 INVARIANTS: dict[str, Check] = {
     # Each check raises the vector's code as the Pydantic error type (app/ingredients/schemas.py).
     "share": pydantic_check(TypeAdapter(PositiveSharePercent), {}),
     "limit-form": pydantic_check(TypeAdapter(LimitForm), {}),
     "verification-date": verification_date,
+    "inci-name": pydantic_check(TypeAdapter(IngredientInput), {}),
+    "limit-source": source,
 }

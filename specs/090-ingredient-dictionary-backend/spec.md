@@ -12,7 +12,7 @@
 
 ### Session 2026-12-09 (grounded input)
 
-US-10 feature grilling with the product owner through the coordinator session, answers of 2026-12-09 ("Q1–Q8 all yes"). Earlier decisions: the E4 epic grilling #79 P1–P3 (catalogue scope, `x-planned` owners, application roles of ADR-0002), T-11 (`specs/081-fastapi-stack`: the System user, a user's name and last sign-in empty only within the request that creates the account, the baseline migration moved to US-10, research R7), T-09 (`specs/082-invariant-vectors`: the codes and pointers of `share`, `limit-form`, `verification-date`).
+US-10 feature grilling with the product owner through the coordinator session, answers of 2026-12-09 ("Q1–Q8 all yes", Q9 "A"). Earlier decisions: the E4 epic grilling #79 P1–P3 (catalogue scope, `x-planned` owners, application roles of ADR-0002), T-11 (`specs/081-fastapi-stack`: the System user, a user's name and last sign-in empty only within the request that creates the account, the baseline migration moved to US-10, research R7), T-09 (`specs/082-invariant-vectors`: the codes and pointers of `share`, `limit-form`, `verification-date`).
 
 - Q: The sign-in token's name does not reach the product's code (core v0.3.4 gives the caller only as an identifier with roles), so how does a user's account get its name? → A: The account's name is the caller's directory identifier as a stand-in, refreshed from the caller's name as soon as core provides one; a core candidate asks for it. Records show the identifier instead of the name until then; the contract and the data model do not change (PO 2026-12-09, Q1 A: "the subject stand-in is fine for the pilot").
 - Q: When is a user's account created, and what is the last sign-in before the browser sign-in exists (T-12)? → A: Asking for the signed-in user (`getCurrentUser`) is the sign-in: it creates the account when it is missing, fills its name and sets the last sign-in to now. Any other request that writes creates a missing account the same way (name and last sign-in filled, NFR-02) without moving the last sign-in of an existing account; other reads create nothing (PO 2026-12-09, Q2).
@@ -21,6 +21,7 @@ US-10 feature grilling with the product owner through the coordinator session, a
 - Q: Whose "today" counts for a verification date? → A: The calendar date in Poland (Europe/Warsaw): a verification date after it is refused, and a verification records it (PO 2026-12-09, Q5).
 - Q: When are two ingredient names the same, and how are renames and deletions refused? → A: A name is stored without outer spaces; names that differ only in letter case or outer spaces are the same ingredient, with no other matching (as US-02). Refusals: 409 `ingredient-name-taken` when creating or renaming to a name another ingredient has; 409 `ingredient-in-use` when renaming or deleting an ingredient that a raw material consists of (BR-23). Renaming to the same name is allowed (PO 2026-12-09, Q6).
 - Q: What happens to a limit that does not exist? → A: Removing or verifying a limit the ingredient does not have answers 404 and records nothing. Saving a limit equal to the current one is still recorded as a change (BR-27: every save is kept) (PO 2026-12-09, Q7).
+- Q: How is an INCI name or a limit source of spaces only refused (the contract allows one space; stored trimmed it would be empty, and the behaviour gate accepts a 422 for a valid body only for a named invariant)? → A: Two invariants with vector files in this story, named in the contract with `x-invariants`: `inci-name` (code `inci-name-blank` at `/inciName`, on create and rename) and `limit-source` (code `limit-source-blank` at `/sourceDesc`, on saving a limit); a blank text counts as missing, as T-09 decided for text conditions; contract 0.3.3, not breaking (PO 2026-12-09, Q9 A).
 - Q: What do a verification and a removal record? → A: A verification keeps the limit's form and source, sets its verification date to today and records a change `verified` whose previous and new forms are the same; a removal records `removed` with the removed limit's source and verification date and no new form. Every save, verification and removal also sets who changed the ingredient last and when (PO 2026-12-09, Q8).
 
 ### Technical decisions of this spec
@@ -29,7 +30,7 @@ Settled from core v0.3.4 (`af-fastapi`, `docs/tech.md` "Stack fastapi") and the 
 
 - The baseline migration is `scripts.baseline_migration`'s frozen copy of `schema.sql` with the System user's row; a second migration names that row `System` (T-11 data model: "`System` for the System user (US-10)"), because the baseline seed leaves the name empty. Every table of `schema.sql` gets a typed model in this story, also the tables later stories fill (the database checks compare all of them).
 - The eleven operations of `contracts/openapi.yaml` marked `x-planned: US-10` lose their marker. No operation, schema shape or response changes: the contract moves from 0.3.2 to 0.3.3 (0.x patch) with a "Changes from 0.3.2" section, and the pull request says `Not breaking: <reason>`.
-- The invariant registry gets the entries `share`, `limit-form` and `verification-date`, each wrapping the type the endpoint uses; the vectors are not changed.
+- The invariant registry gets the entries `share`, `limit-form`, `verification-date`, `inci-name` and `limit-source`, each wrapping the type the endpoint uses; the vectors of T-09 are not changed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -108,7 +109,7 @@ A signed-in user asks who they are and gets their account's identifier, name and
 
 ### Edge Cases
 
-- A name of spaces only, or longer than 120 characters, is refused with 422.
+- A name of spaces only is refused with 422 `inci-name-blank`, a source of spaces only with `limit-source-blank` (Q9); a name longer than 120 characters with 422.
 - An unknown ingredient identifier answers 404; an identifier that is not a UUID, or an unknown kind or product type in the path, answers 422.
 - A text condition of spaces only counts as missing (`limit-condition-missing`).
 - Deleting an ingredient deletes its limits and their history with it (BR-27); it is refused while a raw material consists of it.
@@ -122,9 +123,9 @@ A signed-in user asks who they are and gets their account's identifier, name and
 
 - **FR-001**: The system MUST answer the signed-in user with their account's identifier, name and the application roles their token carries, creating the account when it is missing and setting its last sign-in to now (Q1, Q2).
 - **FR-002**: The system MUST create a missing account on any request that writes, with its directory identifier, its name and its last sign-in, so that every record names who acted (NFR-02).
-- **FR-003**: The system MUST let `Ingredient.Editor` create, rename and delete ingredients, storing the name without outer spaces and refusing a name another ingredient has in any letter case (409 `ingredient-name-taken`) and a rename or deletion while a raw material consists of the ingredient (409 `ingredient-in-use`; BR-23).
+- **FR-003**: The system MUST let `Ingredient.Editor` create, rename and delete ingredients, storing the name without outer spaces, refusing a blank name (422 `inci-name-blank`, Q9), and refusing a name another ingredient has in any letter case (409 `ingredient-name-taken`) and a rename or deletion while a raw material consists of the ingredient (409 `ingredient-in-use`; BR-23).
 - **FR-004**: The system MUST let `Ingredient.Reader` list the dictionary, each ingredient with its effective limit for leave-on and rinse-off (BR-05), its oldest verification date, whether it waits for verification and its raw material count, and read one ingredient with its limits and the raw materials that consist of it.
-- **FR-005**: The system MUST let `Ingredient.Editor` save the legal or internal limit of an ingredient for a product type as a number (greater than 0, at most 100, three decimals), a text condition or not restricted, with its source and a verification date not after today in Poland, refusing a broken form with the codes of the vectors `share`, `limit-form` and `verification-date` at their pointers (FR-28).
+- **FR-005**: The system MUST let `Ingredient.Editor` save the legal or internal limit of an ingredient for a product type as a number (greater than 0, at most 100, three decimals), a text condition or not restricted, with its source and a verification date not after today in Poland, refusing a broken form with the codes of the vectors `share`, `limit-form`, `verification-date` and `limit-source` at their pointers (FR-28).
 - **FR-006**: The system MUST record every save, verification and removal of a limit as a limit change with the previous and new form, the kind, the product type, the source, the verification date, who made it and when, never changed afterwards, and let `Ingredient.Reader` read an ingredient's changes newest first (FR-39, BR-27).
 - **FR-007**: The system MUST let `Ingredient.Editor` verify a limit (verification date today in Poland) and remove a limit, answering 404 without recording anything when the limit does not exist (Q7, Q8).
 - **FR-008**: The system MUST set who changed an ingredient last and when on every change of the ingredient or its limits.
@@ -146,7 +147,7 @@ A signed-in user asks who they are and gets their account's identifier, name and
 ### Measurable Outcomes
 
 - **SC-001**: All eleven operations of the signed-in user and the ingredient dictionary answer as the contract describes, and none is left planned for this story.
-- **SC-002**: Every case of the three vectors `share`, `limit-form` and `verification-date` gets its expected verdict and code, and a refusal through the API carries the same code at the same field.
+- **SC-002**: Every case of the five vectors `share`, `limit-form`, `verification-date`, `inci-name` and `limit-source` gets its expected verdict and code, and a refusal through the API carries the same code at the same field.
 - **SC-003**: Every save, verification and removal made in the tests appears once in the history, in order, with its author; a refused or 404 request leaves the history unchanged.
 - **SC-004**: The impact preview agrees with BR-16 on every acceptance scenario of User Story 3.
 - **SC-005**: The database built from the migrations equals the logical model's DDL, and all product CI jobs pass on the pull request.
