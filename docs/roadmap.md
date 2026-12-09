@@ -3,14 +3,12 @@
 ## Stage
 - Current: P3
 - Stages: P0a, P0b, P1, P2, P3, P4, P5
-- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model); passed 2026-12-05 (T-06, PR #52), to be moved into core's data model convention by E8. The proof of concept stops after P3: P4 starts when the product owner starts E4
+- Gate: P4 – the logical model docs/data-model.md with docs/generated/schema.sql passing CI Data model and a valid contracts/openapi.yaml 0.x (af-derive-model); passed 2026-12-05 (T-06, PR #52), in core's data model convention since E8 (T-07, PR #68). The proof of concept stops after P3: P4 starts when the product owner starts E4
 - Done when: every Now item is done
 
 ## Now
 | ID | Item | FR | After | State | Issue | Notes |
 |---|---|---|---|---|---|---|
-| E8 | P3 data model in core's data model convention | – | E3 | in-progress | #66 | core v0.3.x (core ADR-0068, core US-29); the product stays in P3 and E4 stays deferred |
-| T-07 | Migrate the data model to core's convention, contract 0.2.0 and the model package (af-derive-model) | – | T-06 | in-progress | #60 | removes the legacy marker of #63 (core FR-42); decisions of the product owner 2026-12-09 in #60: product domains with the exact precision (BR-03, BR-17), contract 0.2.0 with the convention's names and a mapping from the 0.1.0 names, `web/` out of scope (T-08), invariant vectors out of scope (T-09), the security scheme and the problem schemas out of scope (T-10), the `Not breaking:` line; specs/060-data-model-convention |
 
 ## Next
 | ID | Item | FR | After | State | Issue | Notes |
@@ -48,3 +46,5 @@
 | T-03 | Fix the prototype before P3: the unstable editor test, the line dialog overflow, the pending-deviation filter and the different-total marker | FR-36 | – | done | #46 | product owner at the P2 acceptance 2026-12-05: #43, #15 R7-1, #27 R3-3, CR-005 |
 | E3 | P3 data model and contract 0.x | – | E2 | done | #49 | the P4 gate passed with T-06 (PR #52); the proof of concept stops after P3 (product owner, 2026-12-05): E4 waits in Later |
 | T-06 | Derive the logical data model, the DDL and contract 0.x (af-derive-model) | FR-39 | E2 | done | #50 | scope decided in its grilling 2026-12-05 (specs/050-data-model-contract Clarifications): users and roles from the company user directory (ADR-0001, proposed); the formula sheet data with the raw materials (CR-007, FR-38); no "below 1 %" rule for the marketing INCI list; the history of limits (CR-008, FR-39) in the model and the contract, no history screen; #7, #25, #32 R3-2 and #35 R3-1 fixed, #39 R3-5 through CR-006 (FR-37) |
+| E8 | P3 data model in core's data model convention | – | E3 | done | #66 | core v0.3.x (core ADR-0068, core US-29); the product stays in P3 and E4 stays deferred; done with T-07 (PR #68) |
+| T-07 | Migrate the data model to core's convention, contract 0.2.0 and the model package (af-derive-model) | – | T-06 | done | #60 | removes the legacy marker of #63 (core FR-42); decisions of the product owner 2026-12-09 in #60: product domains with the exact precision (BR-03, BR-17), contract 0.2.0 with the convention's names and a mapping from the 0.1.0 names, `web/` out of scope (T-08), invariant vectors out of scope (T-09), the security scheme and the problem schemas out of scope (T-10), the `Not breaking:` line; specs/060-data-model-convention |
