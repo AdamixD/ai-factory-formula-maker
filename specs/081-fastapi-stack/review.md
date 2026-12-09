@@ -31,8 +31,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/081-fastapi-stack/spec.md:31 | ADR-0002; VIII | The spec reads ADR-0002's "`contracts/idp.yaml` records the groups as the members of each role" as met by the groups in each role's description, while the accepted ADR still says the groups are the members; the decision is reinterpreted in a spec instead of in an ADR (a refining ADR through `af-adr` would remove the conflict). | open |
-| R2-2 | P3 | standards | api/tests/test_personas.py:79 | – | The docstring says the stack personas `viewer` and `service` hold no formula-maker role, but the test checks only that they exist. | open |
-| R2-3 | P3 | standards | specs/081-fastapi-stack/tasks.md:47 | – | The phase "Review round 1 fixes" (T016–T018) stands before "Phase 6: Polish" (T014, T015), so the task IDs do not read in order. | open |
+| R2-1 | P2 | spec | specs/081-fastapi-stack/spec.md:31 | ADR-0002; VIII | The spec reads ADR-0002's "`contracts/idp.yaml` records the groups as the members of each role" as met by the groups in each role's description, while the accepted ADR still says the groups are the members; the decision is reinterpreted in a spec instead of in an ADR (a refining ADR through `af-adr` would remove the conflict). | deferred: #87 |
+| R2-2 | P3 | standards | api/tests/test_personas.py:79 | – | The docstring says the stack personas `viewer` and `service` hold no formula-maker role, but the test checks only that they exist. | deferred: #87 |
+| R2-3 | P3 | standards | specs/081-fastapi-stack/tasks.md:47 | – | The phase "Review round 1 fixes" (T016–T018) stands before "Phase 6: Polish" (T014, T015), so the task IDs do not read in order. | deferred: #87 |
 
 Verdict: pass with remarks
