@@ -22,6 +22,8 @@
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step);
 │                        idp.yaml – what the identity provider must hold (stack fastapi)
 ├── specs/               feature history, one directory per feature (never changed after merge)
+├── tests/vectors/       invariant vectors <invariant>.json, the cases of each business rule that every
+│                        stack passes, named by x-invariants in contracts/openapi.yaml (core FR-29; README.md)
 ├── .specify/            Spec Kit at the pin with core's extension, presets and bundles
 │                        (never edited by hand), except memory/constitution.md: the
 │                        product's constitution (amend with /speckit-constitution)
