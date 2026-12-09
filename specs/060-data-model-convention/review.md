@@ -35,8 +35,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | data, contract, spec | contracts/openapi.yaml:1326 | BR-03 | `EffectiveLimit.maxSharePct` (used by `AppliedLimit`) and `IngredientCheck.exceeded.maxSharePct` stay `SharePercent` and accept "0", while `applied_limit.max_share_pct` is `> 0, <= 100`; the mapping text says such values are `PositiveSharePercent`. | open |
-| R2-2 | P2 | data | docs/data-model.md:63 | core ADR-0038 | The parenthetical in `Concept:` of `user_account` reaches `model.json` as the concept name, which then names no concept of the domain model; the note belongs in the definition or the Origin. | open |
-| R2-3 | P3 | contract, data | contracts/openapi.yaml:81 | BR-17 | The description still says batch sizes are `GramQuantity` (lines 12-13 and 81) next to the new sentence that a batch size is `BatchSize`. | open |
+| R2-1 | P2 | data, contract, spec | contracts/openapi.yaml:1326 | BR-03 | `EffectiveLimit.maxSharePct` (used by `AppliedLimit`) and `IngredientCheck.exceeded.maxSharePct` stay `SharePercent` and accept "0", while `applied_limit.max_share_pct` is `> 0, <= 100`; the mapping text says such values are `PositiveSharePercent`. | fixed in `a3ad916` |
+| R2-2 | P2 | data | docs/data-model.md:63 | core ADR-0038 | The parenthetical in `Concept:` of `user_account` reaches `model.json` as the concept name, which then names no concept of the domain model; the note belongs in the definition or the Origin. | fixed in `a3ad916` |
+| R2-3 | P3 | contract, data | contracts/openapi.yaml:81 | BR-17 | The description still says batch sizes are `GramQuantity` (lines 12-13 and 81) next to the new sentence that a batch size is `BatchSize`. | fixed in `a3ad916` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-09 – `a3ad916`
+
+Axes: spec, standards, contract, data
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | contract | contracts/openapi.yaml:83 | AC US3/2 | The mapping says every limit is `PositiveSharePercent` "as in 0.1.0", but in 0.1.0 only the limit input excluded 0; the response limit values are narrowed in 0.2.0 and the text does not name it. | open |
+| R3-2 | P3 | standards | contracts/openapi.yaml:13 | – | The edited paragraphs of `info.description` are no longer wrapped evenly (line 13 stops early, line 85 runs to about 117 characters). | open |
 
 Verdict: pass with remarks
