@@ -14,10 +14,10 @@ from typing import Any, cast
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.ingredients import repository
 from app.ingredients.models import Ingredient
-from app.ingredients.repository import NAME_LOCK_CLASS
 from app.ingredients.service import IngredientService
 from tests.api_support import TECHNOLOGIST, Api, today_in_poland, tomorrow_in_poland
 
@@ -90,14 +90,10 @@ def test_a_name_another_ingredient_has_in_any_case_is_refused(api: Api) -> None:
 
 
 def test_a_concurrent_write_of_the_name_in_another_case_waits_and_is_refused(api: Api) -> None:
-    with api.engine.connect() as other:
-        transaction = other.begin()
-        # Another writer of "Glycerin" holds the name's lock (repository.lock_name).
-        other.execute(
-            text("SELECT pg_advisory_xact_lock(:c, hashtext(lower('Glycerin')))"), {"c": NAME_LOCK_CLASS}
-        )
+    with Session(api.engine) as other:
+        repository.lock_name(other, "Glycerin")  # another writer of "Glycerin" holds the name's lock
         with ThreadPoolExecutor(1) as pool:
-            pending = pool.submit(api.call, "POST", "/v1/ingredients", {"inciName": "glycerin"})
+            pending = pool.submit(api.call, "POST", "/v1/ingredients", {"inciName": "gLYCERIN"})
             time.sleep(0.5)
             assert not pending.done()  # the request waits for the other writer
             other.execute(
@@ -106,7 +102,7 @@ def test_a_concurrent_write_of_the_name_in_another_case_waits_and_is_refused(api
                     "audit_update_by_user_account_key) VALUES ('Glycerin', now(), 1, 1)"
                 )
             )
-            transaction.commit()
+            other.commit()
             response = pending.result(timeout=10)
 
     assert response.status_code == 409

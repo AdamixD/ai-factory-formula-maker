@@ -906,7 +906,7 @@ paths:
     post:
       operationId: createIngredient
       summary: Add an ingredient
-      description: Refused with 409 code `ingredient-name-taken` when another ingredient has the name in any letter case, outer spaces aside.
+      description: Refused with 409 code `ingredient-name-taken` when another ingredient has the name in any letter case, outer whitespace aside.
       tags: [ingredients]
       x-fr: [FR-28]
       security:
@@ -949,7 +949,7 @@ paths:
     put:
       operationId: renameIngredient
       summary: Rename an ingredient that no raw material consists of
-      description: Refused with 409 code `ingredient-in-use` when a raw material consists of the ingredient (BR-23), and `ingredient-name-taken` when another ingredient has the name in any letter case, outer spaces aside; its own name in another case is allowed.
+      description: Refused with 409 code `ingredient-in-use` when a raw material consists of the ingredient (BR-23), and `ingredient-name-taken` when another ingredient has the name in any letter case, outer whitespace aside; its own name in another case is allowed.
       tags: [ingredients]
       x-fr: [FR-28]
       security:

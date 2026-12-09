@@ -40,7 +40,11 @@ VERIFICATION_DATE = TypeAdapter(VerificationDate)
 
 
 def vector_code(exc: ValidationError) -> str:
-    """The vector's code of the first error, as `pydantic_check` reads it: never a bare type."""
+    """The vector's code of the first error, as `pydantic_check` reads it: never a bare type.
+
+    A temporary copy of core's rule (`app/core/invariants.py`) for the one entry that needs a
+    validation context; core candidate: `pydantic_check` taking a context, then this goes.
+    """
     error = exc.errors()[0]
     code = (error.get("ctx") or {}).get("code")
     if not isinstance(code, str):
