@@ -8,8 +8,10 @@
     {"name": "at the upper tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "30.01", "qsFlag": false}]}, "valid": true},
     {"name": "a q.s. line takes the rest", "input": {"lines": [{"lineSharePct": "20", "qsFlag": false}, {"lineSharePct": "5.5", "qsFlag": false}, {"lineSharePct": null, "qsFlag": true}]}, "valid": true},
     {"name": "a q.s. line with the others at exactly 100", "input": {"lines": [{"lineSharePct": "60", "qsFlag": false}, {"lineSharePct": "40", "qsFlag": false}, {"lineSharePct": null, "qsFlag": true}]}, "valid": true},
+    {"name": "99.98 % (the spec's example)", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "29.98", "qsFlag": false}]}, "valid": false, "errorCode": "total-missing"},
     {"name": "below the tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "29.989", "qsFlag": false}]}, "valid": false, "errorCode": "total-missing"},
     {"name": "no line at all", "input": {"lines": []}, "valid": false, "errorCode": "total-missing"},
+    {"name": "100.02 % (the spec's example)", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "30.02", "qsFlag": false}]}, "valid": false, "errorCode": "total-excess"},
     {"name": "above the tolerance", "input": {"lines": [{"lineSharePct": "70", "qsFlag": false}, {"lineSharePct": "30.011", "qsFlag": false}]}, "valid": false, "errorCode": "total-excess"},
     {"name": "a q.s. line with the others above 100", "input": {"lines": [{"lineSharePct": "60", "qsFlag": false}, {"lineSharePct": "40.001", "qsFlag": false}, {"lineSharePct": null, "qsFlag": true}]}, "valid": false, "errorCode": "total-overflow"}
   ]

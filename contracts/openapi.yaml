@@ -1436,7 +1436,7 @@ components:
     DeviationDecisionInput:
       type: object
       x-invariants: [decision-comment]
-      description: A rejection needs a comment (FR-15).
+      description: A rejection needs a comment (FR-15). A refusal of `decision-comment` points to `/decisionCommentDesc`.
       required: [accepted]
       properties:
         accepted: { type: boolean }
@@ -1516,7 +1516,7 @@ components:
     FormulaLineInput:
       type: object
       x-invariants: [line-share]
-      description: A line form; the share is required unless the line is q.s. (BR-02).
+      description: A line form; the share is required unless the line is q.s. (BR-02). A refusal of `line-share` points to `/lineSharePct`.
       required: [phaseLetterCode, rawMaterialId, lineSharePct, qsFlag]
       properties:
         phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
@@ -1801,7 +1801,7 @@ components:
     LimitForm:
       type: object
       x-invariants: [limit-form]
-      description: A number, a text condition or not restricted (FR-28).
+      description: A number, a text condition or not restricted (FR-28). A refusal of `limit-form` points to `/maxSharePct` (`limit-value-missing`, `limit-value-not-allowed`) or `/conditionDesc` (`limit-condition-missing`, `limit-condition-not-allowed`).
       required: [limitFormCode]
       properties:
         limitFormCode: { $ref: "#/components/schemas/LimitFormType" }

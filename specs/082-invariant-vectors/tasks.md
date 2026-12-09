@@ -40,7 +40,7 @@ codes the client maps), then polish. Done in the first commit: the roadmap (spec
 **Goal**: the codes are stable and each invalid case breaks one condition.
 **Independent test**: quickstart.md step 6.
 
-- [x] T017 [US2] Check every invalid case against data-model.md (one condition, its code) and that the 22 codes of spec FR-001 each appear at least once (a short script over `tests/vectors/*.json`, not committed)
+- [x] T017 [US2] Check every invalid case against data-model.md (one condition, its code) and that the 22 codes of spec FR-001 each appear at least once (a short script over `tests/vectors/*.json`, not committed). Outcome 2026-12-09: a reference implementation of each rule of data-model.md agrees with every case of the eleven files, each invalid case breaks one condition, and the 22 codes appear, none other (review R1-1)
 
 ## Phase 4: Polish
 
