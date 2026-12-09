@@ -1,10 +1,10 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-05
 decision-date: 2026-12-05
 deciders: product owner (Marta Zielińska, maintainer decisions delegated to the PO-proxy session by the user on 2026-12-04)
 supersedes:
-superseded-by:
+superseded-by: ADR-0002
 ---
 # ADR-0001 Users sign in with the company account and get their roles from the company user directory
 

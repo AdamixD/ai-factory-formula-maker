@@ -48,13 +48,13 @@ From SRC-01@v2 §2 (G-1 to G-3) and the product owner's answers of 2026-12-09 (G
 - Integration with the ERP and the warehouse, stability and challenge tests, supplier management
   (SRC-01@v2 §5).
 - The fragrance allergen declaration, until regulatory supplies the IFRA data (E5).
-- User and role administration: people and roles come from the company user directory (ADR-0001).
+- User and role administration: people and their roles come from the company user directory (ADR-0002).
 
 ## Constraints
 - Repository visibility: public (pilot, fictitious data only; core ADR-0046).
 - Data: formula compositions are confidential (shares, ingredient totals, suppliers). The names of
   the people who acted are kept as personal data (`docs/data-model.md`).
-- Platform: web client (`web/`, prototype v1 on mocks); company sign-in (ADR-0001); formula sheets
+- Platform: web client (`web/`, prototype v1 on mocks); company sign-in with application roles (ADR-0002); formula sheets
   through the shared report service; a backend against contract 0.x from E4.
 
 ## Links
