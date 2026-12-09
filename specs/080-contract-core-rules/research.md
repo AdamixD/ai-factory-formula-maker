@@ -66,18 +66,22 @@
 
 ## R7 – What `GET /v1/me` returns as roles
 
-- **Decision**: Pending the product owner's answer (sent 2026-12-09). Recommended (A): `roles[]`
-  holds the user's application roles (the schema `Role` becomes the nine role names); the
-  prototype decides what to show from them in T-08. Alternative (B): also the business roles
-  (directory groups) for the account menu's label, which needs a groups claim in the token.
+- **Decision**: Option A (product owner, 2026-12-09): `roles[]` holds the user's application
+  roles (the schema `Role` becomes the nine role names); the prototype decides what to show from
+  them in T-08, and the account menu drops the business role label.
+- **Alternatives considered**: (B) also the business roles (directory groups) for the account
+  menu's label, which needs a groups claim in the token; (C) only the business roles, against
+  ADR-0002.
 - **Rationale**: ADR-0002: the token carries the application roles of every group the user is in;
   the backend knows no business role unless the token also carries the groups.
 
 ## R8 – Descriptions and docs
 
 - **Decision**: Every description that names "marketing viewers" as the condition of an answer
-  names "a caller without `Formula.Reader` (the marketing viewer)"; `approveFormulaVersion` and
-  `Forbidden` name `Formula.Reviewer` and the who-acted rule (BR-09). `docs/tech.md`'s Contract row
+  names "a caller without `Formula.Reader` (a marketing viewer)"; `approveFormulaVersion` names
+  the who-acted rule (BR-09) and `Forbidden` both causes of a 403: a missing application role and
+  the who-acted rule; summaries drop the business role in parentheses, since `security` names the
+  role. `docs/tech.md`'s Contract row
   describes 0.3.0; `docs/GLOSSARY.md` gains "application role". ADR-0001, `docs/data-model.md`,
   `docs/domain-model.md` and `docs/product.md` keep their text: what they say (company sign-in,
   roles in the directory, `user_account`) still holds under ADR-0002.

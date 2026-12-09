@@ -20,7 +20,7 @@ E4 epic grilling (#79, P2 and P3) and T-10 feature grilling with the product own
 - Q: Where do the rules about who acted live? → A: In the backend's logic, not in the roles: only the author edits, withdraws and discards a draft; nobody who edited a version approves it or decides its deviations (BR-09) (Q4).
 - Q: Which token URL does the scheme name? → A: A placeholder until the identity provider is chosen at P5 (technical, no remark from the product owner).
 - Q: Is 0.3.0 breaking for anyone? → A: Not for a consumer: none follows the canon yet; the prototype follows it in T-08. The pull request says `Not breaking: no consumer of the canon yet (the prototype follows it in T-08)` (technical, no remark from the product owner).
-- Q: What does `GET /v1/me` return as the user's roles, now that the token carries application roles and not the five business roles? → A: [pending: sent to the product owner 2026-12-09 with recommendation A] the user's application roles, the same the backend checks; the prototype (T-08) shows and hides actions by them.
+- Q: What does `GET /v1/me` return as the user's roles, now that the token carries application roles and not the five business roles? → A: Option A (product owner, 2026-12-09): `roles[]` holds the caller's application roles from the token, the nine of ADR-0002 that the backend checks; the contract carries no business groups. The account menu shows the user's full name without a business role label: a deliberate departure from the accepted prototype, whose label ("Technolog") was informational, not a requirement (FR-20 is about rights). T-08 derives what to show or hide from the application roles.
 
 ### Technical decisions of this spec
 
@@ -102,7 +102,7 @@ In T-08 the prototype's domain schemas and mocks move to the canon. The team nee
 - **FR-007**: An invalid request MUST be described as 422 (`errors[]` naming each invalid field); every operation that takes a body or a parameter MUST list 422; no operation lists 400.
 - **FR-008**: Every operation MUST list 401 and 403.
 - **FR-009**: The descriptions that name a business role as the condition of an answer MUST name the application role instead (for example "a caller without `Formula.Reader`" for the marketing view, BR-19), and the rules about who acted MUST stay in the descriptions (BR-09).
-- **FR-010**: `GET /v1/me` MUST return the signed-in user's roles as the product owner decides (pending answer; recommended: the application roles of ADR-0002).
+- **FR-010**: `GET /v1/me` MUST return the signed-in user's application roles (the nine of ADR-0002) as `roles[]`, and no business role or directory group.
 - **FR-011**: `info.description` MUST hold the changes from 0.2.0 to 0.3.0 as a table, keep the table of changes from 0.1.0 to 0.2.0, and describe sign-in and roles by ADR-0002.
 - **FR-012**: Every text in `docs/` that describes the contract's sign-in scheme MUST describe 0.3.0; ADR-0001 MUST stay unchanged (ADR-0002 supersedes it).
 - **FR-013**: Nothing else in the canon changes beyond the repaired descriptions of the technical decisions above: no resource, property, constraint or operation is added or removed, and `contracts/idp.yaml`, `x-planned`, `x-invariants` and `web/` stay out of scope (T-11, T-09, T-08).
@@ -138,7 +138,7 @@ In T-08 the prototype's domain schemas and mocks move to the canon. The team nee
 | ADR-0002 | proposed 2026-12-09 | the nine application roles, each operation's role, the groups |
 | ADR-0001 | accepted 2026-12-05 | what ADR-0002 keeps: company sign-in, `user_account`, no role table |
 | FR-20 | `docs/requirements/requirements.md` | the rights of each business role |
-| BR-09, BR-19 | `docs/requirements/requirements.md` | who acted; the marketing view |
+| BR-09, BR-19 | `docs/domain-model.md` | who acted; the marketing view |
 | T-10, T-11, T-09, T-08 | `docs/roadmap.md` (E4) | scope and what is left out |
 | core contract rules | `.claude/skills/af-derive-model/references/contract-rules.md` (core v0.3.4) | Errors, Security, the `Problem` and `ProblemError` schemas |
 | core `fastapi` stack | ai-factory-core v0.3.4 `stacks/fastapi/managed/api/app/core/auth.py`, `stacks/fastapi/template/app/core/problems.py`, `stacks/fastapi/managed/api/scripts/gates.py` | `/v1` prefix, 422 for validation, what gate 1 compares |

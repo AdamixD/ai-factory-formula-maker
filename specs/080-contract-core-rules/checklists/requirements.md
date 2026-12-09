@@ -33,6 +33,5 @@
 
 - The feature is the API contract itself, so the spec names its elements (paths, scheme, scopes, problem
   schemas, statuses); that is its subject, not an implementation choice.
-- FR-010 waits for the product owner's answer on what `GET /v1/me` returns (sent 2026-12-09,
-  recommendation A: the application roles); it is recorded as pending in Clarifications, not as a
-  [NEEDS CLARIFICATION] marker, and `/speckit-clarify` settles it.
+- FR-010 waited for the product owner's answer on what `GET /v1/me` returns; the answer (option A,
+  2026-12-09) is in Clarifications.

@@ -4,14 +4,15 @@
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, quickstart.md
 
 **Tests**: No test tasks: the change is a contract and documentation. The checks are the OpenAPI
-validator, CI `Contract` and the structure script of [quickstart.md](quickstart.md) step 3.
+validator, CI `Contract` and [check_structure.py](check_structure.py), quickstart.md step 3, whose
+results quickstart.md records.
 
 **Organization**: one phase per user story of spec.md; every task edits `contracts/openapi.yaml`
 unless it names another file, so the tasks run in order.
 
 ## Phase 1: Setup
 
-- [x] T001 Write the structure script of quickstart.md step 3 in the scratchpad (not committed) and run it against the 0.2.0 canon `contracts/openapi.yaml` to see it fail on every rule it checks
+- [x] T001 Write the structure script of quickstart.md step 3 (`specs/080-contract-core-rules/check_structure.py`) and run it against the 0.2.0 canon `contracts/openapi.yaml` to see it fail on every rule it checks
 
 ## Phase 2: Foundational (core's error shape)
 
@@ -34,7 +35,7 @@ unless it names another file, so the tasks run in order.
 **Independent test**: the scopes equal ADR-0002's nine roles; each operation's role matches ADR-0002's table and the prototype right in data-model.md.
 
 - [x] T008 [US2] Reword the descriptions that name a business role as a condition (getFormula, getFormulaSheet, approveFormulaVersion, decideDeviation and createRawMaterial/createIngredient summaries, `getCurrentUser`, `CurrentUser`, `FormulaSummary.inProgress`/`author`, `FormulaVersion` letter/editors/deviations/events) to name the application role, keeping BR-09 and BR-19 (research R8) in `contracts/openapi.yaml`
-- [ ] T009 [US2] Apply the product owner's answer on `GET /v1/me` to `components.schemas.Role` and `CurrentUser` (research R7; data-model.md "Changed components": `Role`) in `contracts/openapi.yaml`
+- [x] T009 [US2] Apply the product owner's answer on `GET /v1/me` to `components.schemas.Role` and `CurrentUser` (research R7; data-model.md "Changed components": `Role`) in `contracts/openapi.yaml`
 
 ## Phase 5: User Story 3 – the prototype team finds every change in one place (P2)
 
@@ -47,7 +48,7 @@ unless it names another file, so the tasks run in order.
 
 - [x] T011 [P] Update the Contract row of `docs/tech.md` to 0.3.0 (the `oauth2` scheme with the application roles of ADR-0002, core's `Problem`, `/v1`), removing the OpenID Connect wording
 - [x] T012 [P] Add the term "application role" to `docs/GLOSSARY.md` (a right to one kind of operation, `<Object>.<Role>`, assigned by IT to the directory groups; ADR-0002)
-- [ ] T013 Run quickstart.md steps 1–4 and fix what fails; confirm `grep -rn companySignOn contracts docs` finds only ADR-0001 and ADR-0002
+- [x] T013 Run quickstart.md steps 1–4 and fix what fails; confirm `grep -rn companySignOn contracts docs` finds only ADR-0001 and ADR-0002
 
 ## Dependencies & Execution Order
 

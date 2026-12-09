@@ -80,4 +80,4 @@ nobody who edited a version approves it or decides its deviations.
 | `Problem` | `type` (uri-reference), `title`, `status` (400–599), `detail`, `errors[]` of inline `{field, message}` | core's: `type`, `title`, `status`, nullable `detail`, `code`, `errors[]` of `ProblemError`, `trace_id` |
 | `ProblemError` | – | core's: `pointer`, `code`, `detail` |
 | `responses.ValidationFailed` | used as `"400"` | used as `"422"` |
-| `Role` | the five business roles | per the product owner's answer (recommended: the nine application roles) |
+| `Role` | the five business roles | the nine application roles (product owner, 2026-12-09, option A) |

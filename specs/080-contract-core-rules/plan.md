@@ -14,7 +14,7 @@ and its contract gates can be measured against it:
   `security` go;
 - core's `Problem` and `ProblemError` verbatim on every 4xx and 5xx; invalid requests answer 422
   instead of 400; every operation lists 401 and 403;
-- `GET /v1/me` returns the roles the product owner decides (recommended: the application roles);
+- `GET /v1/me` returns the caller's application roles (product owner, 2026-12-09, option A);
 - the descriptions name application roles where they named business roles, and `info.description`
   gets the table of changes from 0.2.0.
 
@@ -28,7 +28,7 @@ operation is added or removed, and nothing under `web/` changes. The choices are
 **Language/Version**: YAML (OpenAPI 3.1.0), Markdown
 **Primary Dependencies**: `openapi-spec-validator==0.9.0` through `uvx`; core's managed `scripts/ci/check_contract.py`
 **Storage**: N/A
-**Testing**: the OpenAPI validator, CI `Contract`, a throw-away script in the scratchpad that lists every operation's path, scope and error statuses (quickstart); the contract axis of the review against ADR-0002 and FR-20
+**Testing**: the OpenAPI validator, CI `Contract`, `check_structure.py` in this spec directory, which asserts every path, scope and error status (quickstart step 3); the contract axis of the review against ADR-0002 and FR-20
 **Target Platform**: documentation and contract only
 **Project Type**: product repository with the `react` stack (the prototype is not touched)
 **Performance Goals**: N/A
@@ -46,7 +46,7 @@ operation is added or removed, and nothing under `web/` changes. The choices are
 | V. Stages and Gates | Stage P4; T-10 is the ready item of E4. The P5 gate (every operation built, no `x-planned`) is not touched. |
 | VI. One API Canon | `contracts/openapi.yaml` is changed in place, as in T-07; no draft under `specs/080-…/contracts/`, so the canon is the only file CI `Contract` compares. |
 | VII. Core-Managed and Local Layers | No managed file is edited; core's problem schemas and contract rules are copied, not changed. |
-| VIII. Decisions Recorded, English, Attributed | The grilling decisions are in #80 and ADR-0002, the pending `/me` answer goes into Clarifications; everything in English. ADR-0002 stays proposed; its status is the maintainer's. |
+| VIII. Decisions Recorded, English, Attributed | The grilling decisions are in #80 and ADR-0002, the product owner's `/me` answer is in Clarifications; everything in English. ADR-0002 stays proposed; its status is the maintainer's. |
 
 Gate: pass. No violations; Complexity Tracking stays empty.
 
