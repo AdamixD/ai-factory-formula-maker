@@ -20,6 +20,7 @@ dependencies = [
     # OTEL_EXPORTER_OTLP_ENDPOINT turn the exporters on (sections/tech.md).
     "opentelemetry-sdk==1.46.1",
     "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "tzdata==2026.6",
 ]
 
 [dependency-groups]
