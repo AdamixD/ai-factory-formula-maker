@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "core-commit": "bc43bcec99d14e01ceb19a3d832d473279a2cb1b",
+  "core-commit": "4b66d067079727aba109d71be2dcc5af2ed62f46",
   "files": {
     "web/src/components/blocks/app-shell.test.tsx": "f3a86639f469ed93768efc1d88ec4cf266f92e1a20b9dc34e442f75ba97d36fc",
     "web/src/components/blocks/app-shell.tsx": "b664ba7bd00f08fb48fd3803ff191c24dbb2e82dcac3d54e3fd226c2a8a32078",
