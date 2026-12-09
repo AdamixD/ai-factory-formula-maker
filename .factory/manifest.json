@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "core": {
-    "tag": "v0.3.2",
-    "commit": "4b66d067079727aba109d71be2dcc5af2ed62f46"
+    "tag": "v0.3.3",
+    "commit": "d1e8700c90f9e316b014e46249f474b64ef8ff72"
   },
   "files": {
     ".claude/agents/af-reviewer.md": "7cb4c088c8f1accd948f463ab9dc6194acd9d0deb39b8cbc1e78eeaafb1e49c8",
@@ -25,7 +25,7 @@
     ".claude/skills/af-code-review/references/review-record.md": "bc8a4e3381d8ccd0a2b966f33e23422cee3da03bd4a2b00e644a503278275b27",
     ".claude/skills/af-code-review/references/ui-patterns.md": "7d57478c0ac1fd27e101c24887251a5de74853cb9de1ac7ac69fcb1da0fdbb7e",
     ".claude/skills/af-code-review/references/web-interface-guidelines.md": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234",
-    ".claude/skills/af-derive-model/SKILL.md": "44936cf86ffbc1d6dde36f4720c396a6e4758ee09fed77737645866145503069",
+    ".claude/skills/af-derive-model/SKILL.md": "099d2c9dc3cdb156968682739d3fdc40b3e321a46cfb9aa57c7fbe4f1f226f7d",
     ".claude/skills/af-derive-model/references/contract-rules.md": "a90e393c5f2e24dc0805379f9b862c3831505aefd258483f88222c36f250ae34",
     ".claude/skills/af-derive-model/references/data-model-format.md": "0f2080ca226e1137c1fb5f2fd2ae31c19c3177149241d3a722ed07b9da0dd2b3",
     ".claude/skills/af-factory/SKILL.md": "598b043b709cda3ae6afbe61aeac04fa89afaa3857c38252f1e8157f71330637",
@@ -66,7 +66,7 @@
     ".factory/schemas/invariant-vectors.schema.json": "05bed57d8618fd5215178bf6213dc8f9d7f8c8a304d766225af6c938306c20b9",
     ".factory/schemas/upstreams.schema.json": "0efa423a3197ec26a8ba6384d35a3688fdf61f947c9f77fcbf257aff4c59345e",
     ".factory/speckit.lock.json": "e42fb88201b0020291da423721b8f8cf561530963cfbff44a3d1633487fa2dbe",
-    ".factory/ui.lock.json": "afdee427d30823d13400ca148d682cfe3f7b3f6b9b280b42178e68cd69f7e5a2",
+    ".factory/ui.lock.json": "65f7c2af14aa3d785ff397cc5f73ccaa03e954ab27ea4e272976538833f7646d",
     ".gitattributes": "b999844a508ace265209450b9e2b7d23d4c79a783b3f90db3848571b9c72840c",
     ".github/workflows/ci.yml": "fdba1e5501538608384cac46f25895722b3c2a7105b7f0f7dd03d78a2e6befd1",
     ".github/workflows/core-sync.yml": "9bad72fb4633f70e87eead0ba612e2bd241702ce64c5e21ffd34ea8b80e9acd8",
@@ -102,7 +102,7 @@
     "scripts/data_model_package.py": "2cd20f1eb4eeb8c4cc4c34d5ac3704f8156f44d7a5e913eb7a3de30ed3612d64",
     "scripts/factory_status.py": "016a5ac0973d2bc8d9c46c20c911e28fc2e7bd681063f16421ab4a3946ff1c1a",
     "scripts/hooks/pre-push": "fbb8cf29b8c4bfdf3a0a663e7d5557c80e9a4d07ae28b0884a9e6e8151a2dedd",
-    "scripts/merge-pr.sh": "cfb3f68ff34eb99781b0ddd1ae6b6733306ec7c45dce1c18b905daffd8efd81d",
+    "scripts/merge-pr.sh": "b4a3f20b43b7792ae09b01c2156163f175930ea31e5a8a51c13c221c53fb1447",
     "scripts/merge_registers.py": "a67d53bf258d8641c4b126a5849fd689f3f68c11455fe55fbf6a238b800e3897",
     "scripts/next_id.py": "36419735a603f6f1972ddbd33e6bdcc2f99757b7135b58b337b15e9943506c7d",
     "scripts/speckit-python": "8ab8b557146ee9c250dfb13305e778f61b98a2c5f2651dd970638ac0e3c0ab72",
