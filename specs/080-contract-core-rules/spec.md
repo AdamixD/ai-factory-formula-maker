@@ -104,7 +104,7 @@ In T-08 the prototype's domain schemas and mocks move to the canon. The team nee
 - **FR-009**: The descriptions that name a business role as the condition of an answer MUST name the application role instead (for example "a caller without `Formula.Reader`" for the marketing view, BR-19), and the rules about who acted MUST stay in the descriptions (BR-09).
 - **FR-010**: `GET /v1/me` MUST return the signed-in user's application roles (the nine of ADR-0002) as `roles[]`, and no business role or directory group.
 - **FR-011**: `info.description` MUST hold the changes from 0.2.0 to 0.3.0 as a table, keep the table of changes from 0.1.0 to 0.2.0, and describe sign-in and roles by ADR-0002.
-- **FR-012**: Every text in `docs/` that describes the contract's sign-in scheme MUST describe 0.3.0; ADR-0001 MUST stay unchanged (ADR-0002 supersedes it).
+- **FR-012**: Every text in `docs/` that describes the contract's sign-in scheme or cites the decision on sign-in and roles for it MUST describe 0.3.0 and cite ADR-0002; ADR-0001's text MUST stay unchanged: on the maintainer's acceptance of ADR-0002 only its status changes to superseded (`af-adr`). `docs/data-model.md` keeps its citations of ADR-0001 for `user_account`, whose decision ADR-0002 restates unchanged.
 - **FR-013**: Nothing else in the canon changes beyond the repaired descriptions of the technical decisions above: no resource, property, constraint or operation is added or removed, and `contracts/idp.yaml`, `x-planned`, `x-invariants` and `web/` stay out of scope (T-11, T-09, T-08).
 
 ### Key Entities

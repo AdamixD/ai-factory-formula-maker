@@ -49,6 +49,7 @@ unless it names another file, so the tasks run in order.
 - [x] T011 [P] Update the Contract row of `docs/tech.md` to 0.3.0 (the `oauth2` scheme with the application roles of ADR-0002, core's `Problem`, `/v1`), removing the OpenID Connect wording
 - [x] T012 [P] Add the term "application role" to `docs/GLOSSARY.md` (a right to one kind of operation, `<Object>.<Role>`, assigned by IT to the directory groups; ADR-0002)
 - [x] T013 Run quickstart.md steps 1–4 and fix what fails; confirm `grep -rn companySignOn contracts docs` finds only ADR-0001 and ADR-0002
+- [x] T014 Check that the changes table names every change from 0.2.0 (`--since` mode of `specs/080-contract-core-rules/check_structure.py`, review R2-2), and add `Role` to its Where column in `contracts/openapi.yaml`
 
 ## Dependencies & Execution Order
 

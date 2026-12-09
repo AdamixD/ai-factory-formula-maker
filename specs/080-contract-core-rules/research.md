@@ -82,8 +82,9 @@
   the who-acted rule (BR-09) and `Forbidden` both causes of a 403: a missing application role and
   the who-acted rule; summaries drop the business role in parentheses, since `security` names the
   role. `docs/tech.md`'s Contract row
-  describes 0.3.0; `docs/GLOSSARY.md` gains "application role". ADR-0001, `docs/data-model.md`,
-  `docs/domain-model.md` and `docs/product.md` keep their text: what they say (company sign-in,
-  roles in the directory, `user_account`) still holds under ADR-0002.
+  describes 0.3.0; `docs/GLOSSARY.md` gains "application role". `docs/product.md` cites ADR-0002 for
+  sign-in and roles once the maintainer accepts it. ADR-0001 keeps its text (only its status
+  becomes superseded), and `docs/data-model.md` and `docs/domain-model.md` keep theirs: what they
+  say (company sign-in, roles in the directory, `user_account`) still holds, restated by ADR-0002.
 - **Rationale**: FR-009, FR-012; ADR-0001 is never rewritten (ADR-0002 supersedes it once
   accepted).

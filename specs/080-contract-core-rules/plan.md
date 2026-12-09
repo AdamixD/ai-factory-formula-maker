@@ -18,7 +18,8 @@ and its contract gates can be measured against it:
 - the descriptions name application roles where they named business roles, and `info.description`
   gets the table of changes from 0.2.0.
 
-`docs/tech.md` and `docs/GLOSSARY.md` follow; ADR-0001 stays as it is. No resource, property or
+`docs/tech.md`, `docs/GLOSSARY.md` and `docs/product.md` follow; the maintainer accepted ADR-0002
+during review, so ADR-0001's status (only) becomes superseded. No resource, property or
 operation is added or removed, and nothing under `web/` changes. The choices are in
 [research.md](research.md); each operation's role and the schema changes are in
 [data-model.md](data-model.md).
@@ -32,7 +33,7 @@ operation is added or removed, and nothing under `web/` changes. The choices are
 **Target Platform**: documentation and contract only
 **Project Type**: product repository with the `react` stack (the prototype is not touched)
 **Performance Goals**: N/A
-**Constraints**: no meaning change to resources or properties (FR-013); core's `Problem` and `ProblemError` unchanged (FR-006); ADR-0001 unchanged (FR-012); no file under `web/`
+**Constraints**: no meaning change to resources or properties (FR-013); core's `Problem` and `ProblemError` unchanged (FR-006); ADR-0001's text unchanged, only its status (FR-012); no file under `web/`
 **Scale/Scope**: 31 paths, 41 operations, about 1 700 lines
 
 ## Constitution Check
@@ -46,7 +47,7 @@ operation is added or removed, and nothing under `web/` changes. The choices are
 | V. Stages and Gates | Stage P4; T-10 is the ready item of E4. The P5 gate (every operation built, no `x-planned`) is not touched. |
 | VI. One API Canon | `contracts/openapi.yaml` is changed in place, as in T-07; no draft under `specs/080-…/contracts/`, so the canon is the only file CI `Contract` compares. |
 | VII. Core-Managed and Local Layers | No managed file is edited; core's problem schemas and contract rules are copied, not changed. |
-| VIII. Decisions Recorded, English, Attributed | The grilling decisions are in #80 and ADR-0002, the product owner's `/me` answer is in Clarifications; everything in English. ADR-0002 stays proposed; its status is the maintainer's. |
+| VIII. Decisions Recorded, English, Attributed | The grilling decisions are in #80 and ADR-0002, the product owner's `/me` answer is in Clarifications; everything in English. ADR-0002's status is the maintainer's: they accepted it in this session on 2026-12-09 ("Przyjmuję ADR-0002"), recorded with `af-adr`. |
 
 Gate: pass. No violations; Complexity Tracking stays empty.
 
@@ -71,10 +72,14 @@ specs/080-contract-core-rules/
 contracts/openapi.yaml    # 0.3.0
 docs/tech.md              # the Contract row: oauth2 with the roles of ADR-0002, core's Problem
 docs/GLOSSARY.md          # the term "application role"
+docs/product.md           # cites ADR-0002 for sign-in and roles
+docs/adr/                 # ADR-0002 accepted, ADR-0001 superseded (status only), the index
 ```
 
 **Structure Decision**: Contract and documentation only. `web/`, `scripts/`, `.github/`,
-`docs/roadmap.md` (its state changes after the merge, as for T-07) and the ADRs are not touched.
+`docs/roadmap.md` (its state changes after the merge, as for T-07) and the text of the ADRs are not
+touched; only the ADR statuses change, and ADR-0002 notes its acceptance in More Information, on
+the maintainer's acceptance of ADR-0002.
 
 ## Complexity Tracking
 

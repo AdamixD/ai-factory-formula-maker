@@ -34,7 +34,7 @@ info:
     |---|---|---|
     | `servers: [{url: /api}]`, paths `/<resource>` | no `servers`, paths `/v1/<resource>` | every path |
     | scheme `companySignOn` (OpenID Connect), root `security: [{companySignOn: []}]` | scheme `oauth2` (client credentials, placeholder token URL), `security: [{oauth2: [<Role>]}]` on each operation, no root `security` | every operation; the roles in the scheme's scopes |
-    | `Role`: `technologist`, `senior-technologist`, `head-of-rd`, `regulatory`, `marketing` | `Role`: the nine application roles of the `oauth2` scopes | CurrentUser.roles |
+    | `Role`: `technologist`, `senior-technologist`, `head-of-rd`, `regulatory`, `marketing` | `Role`: the nine application roles of the `oauth2` scopes | Role, CurrentUser.roles |
     | `Problem.type` `format: uri-reference`; `Problem.status` 400–599; `Problem.detail` string | `type` string; `status` integer; `detail` string or null; new `code`, `trace_id` (string or null) | Problem |
     | `Problem.errors[]` `{field, message}` | `Problem.errors[]` (array or null) of `ProblemError` `{pointer, code, detail}` | Problem, ProblemError |
     | `"400"` ValidationFailed | `"422"` ValidationFailed, also on every operation with a path or query parameter | every operation with a body or a parameter |
