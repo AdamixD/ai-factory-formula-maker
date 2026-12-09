@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.1
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), derived from docs/data-model.md and prototype v1.
+  version: 0.3.2
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -24,6 +24,28 @@ info:
     `Problem`; an invalid request answers 422 with one `errors[]` entry per invalid field. A body
     over the request body limit (413) and a server error (500) can answer any operation and are
     not listed. The prototype follows this contract in T-08 (E4).
+
+    ## Invariants
+
+    A business rule that maps an input to valid or invalid is an invariant with a vector file
+    `tests/vectors/<invariant>.json` (core FR-29): its cases and the stable error code of each
+    broken condition. `x-invariants` names it where it is enforced. A rule of the request alone
+    sits on the schema or property that enforces it and refuses with 422: the `errors[]` entry of
+    the invalid field has the vector's error code as `code`. A rule over what is already stored
+    sits on the operations that refuse it and refuses with 409: the problem's `code` is the
+    vector's error code and `errors` is null or empty. The client maps codes to its messages; a
+    message never identifies a refusal.
+
+    ## Changes from 0.3.1
+
+    Not breaking (0.x patch bump): no operation, schema shape or response changes. `x-invariants`
+    names the eleven invariants of T-09 (#82): `share` on PositiveSharePercent, `line-share` on
+    FormulaLineInput, `batch-size` on BatchSize, `limit-form` on LimitForm, `verification-date` on
+    LimitInput.verificationDate, `decision-comment` on DeviationDecisionInput (422); `formula-total`
+    on submitFormulaVersion, `qs-line` and `raw-material-once-per-phase` on addFormulaLine and
+    updateFormulaLine, `phase-letters` on addPhase, `formula-number-unique` on createFormula and
+    copyFormulaVersion (409). The descriptions of the API, ValidationFailed and Conflict say which
+    code a refusal carries (section Invariants).
 
     ## Changes from 0.3.0
 
@@ -178,6 +200,7 @@ paths:
       summary: Create a formula with draft version 1 A and phases A, B and C
       tags: [formulas]
       x-fr: [FR-06]
+      x-invariants: [formula-number-unique]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -301,6 +324,7 @@ paths:
       summary: Add the next phase, up to E
       tags: [compositions]
       x-fr: [FR-07]
+      x-invariants: [phase-letters]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -374,6 +398,7 @@ paths:
       summary: Add a line of an active raw material to a phase of a draft
       tags: [compositions]
       x-fr: [FR-08, FR-09]
+      x-invariants: [qs-line, raw-material-once-per-phase]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -401,6 +426,7 @@ paths:
       summary: Change a line's phase, raw material, share or q.s.
       tags: [compositions]
       x-fr: [FR-08, FR-09]
+      x-invariants: [qs-line, raw-material-once-per-phase]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -474,6 +500,7 @@ paths:
       summary: Submit a draft whose total is 100.00 % ±0.01 %
       tags: [approval]
       x-fr: [FR-12]
+      x-invariants: [formula-total]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -647,6 +674,7 @@ paths:
       summary: Copy a version into a new formula with draft version 1 A
       tags: [approval]
       x-fr: [FR-22]
+      x-invariants: [formula-number-unique]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -1148,7 +1176,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/FormulaVersion" }
     ValidationFailed:
-      description: The request is not valid (its body, a query or a path parameter, or a body that is not well-formed JSON); `errors` has one entry per invalid field, with its JSON Pointer and a stable `code`.
+      description: The request is not valid (its body, a query or a path parameter, or a body that is not well-formed JSON); `errors` has one entry per invalid field, with its JSON Pointer and a stable `code`, which is the vector's error code when an invariant of the request (`x-invariants`) refuses the field.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -1168,7 +1196,7 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Conflict:
-      description: A business rule refuses the step in the current state; `detail` says why.
+      description: A business rule refuses the step in the current state; `detail` says why, and when an invariant of the operation (`x-invariants`) refuses it, the problem's `code` is the vector's error code.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -1237,6 +1265,7 @@ components:
       description: A sum or difference of shares in % w/w with up to three decimal places, as a string; it may exceed 100 while a draft overflows (BR-01, BR-03).
     PositiveSharePercent:
       type: string
+      x-invariants: [share]
       pattern: "^(100(\\.0{1,3})?|[1-9][0-9]?(\\.[0-9]{1,3})?|0\\.([1-9][0-9]{0,2}|0[1-9][0-9]?|00[1-9]))$"
       format: decimal
       description: A share or limit in % w/w greater than 0 and at most 100 with up to three decimal places, as a string (domain Share Percent with the model's constraint `> 0, <= 100`; BR-03).
@@ -1247,6 +1276,7 @@ components:
       description: A mass in grams with one decimal place, as a string (domain Gram Quantity, BR-17).
     BatchSize:
       type: string
+      x-invariants: [batch-size]
       pattern: "^(1000000(\\.0)?|[1-9][0-9]{0,5}(\\.[0-9])?)$"
       format: decimal
       description: A batch size in grams with one decimal place, from 1 g to 1 000 kg, as a string (domain Gram Quantity with the model's `range 1..1000000`; BR-17).
@@ -1405,7 +1435,8 @@ components:
         justificationDesc: { type: string, minLength: 1, maxLength: 500 }
     DeviationDecisionInput:
       type: object
-      description: A rejection needs a comment (FR-15).
+      x-invariants: [decision-comment]
+      description: A rejection needs a comment (FR-15). A refusal of `decision-comment` points to `/decisionCommentDesc`.
       required: [accepted]
       properties:
         accepted: { type: boolean }
@@ -1484,7 +1515,8 @@ components:
         direction: { type: string, enum: [up, down] }
     FormulaLineInput:
       type: object
-      description: A line form; the share is required unless the line is q.s. (BR-02).
+      x-invariants: [line-share]
+      description: A line form; the share is required unless the line is q.s. (BR-02). A refusal of `line-share` points to `/lineSharePct`.
       required: [phaseLetterCode, rawMaterialId, lineSharePct, qsFlag]
       properties:
         phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
@@ -1768,7 +1800,8 @@ components:
       enum: [number, text, not_restricted]
     LimitForm:
       type: object
-      description: A number, a text condition or not restricted (FR-28).
+      x-invariants: [limit-form]
+      description: A number, a text condition or not restricted (FR-28). A refusal of `limit-form` points to `/maxSharePct` (`limit-value-missing`, `limit-value-not-allowed`) or `/conditionDesc` (`limit-condition-missing`, `limit-condition-not-allowed`).
       required: [limitFormCode]
       properties:
         limitFormCode: { $ref: "#/components/schemas/LimitFormType" }
@@ -1785,7 +1818,11 @@ components:
           required: [sourceDesc, verificationDate]
           properties:
             sourceDesc: { type: string, minLength: 1, maxLength: 200 }
-            verificationDate: { type: string, format: date, description: Never in the future. }
+            verificationDate:
+              type: string
+              format: date
+              description: Never in the future.
+              x-invariants: [verification-date]
     LimitImpactInput:
       $ref: "#/components/schemas/LimitForm"
     Limit:

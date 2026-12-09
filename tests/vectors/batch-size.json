@@ -1,0 +1,20 @@
+{
+  "invariant": "batch-size",
+  "description": "A batch size is a decimal string of grams with at most one decimal, from 1 g to 1 000 kg.",
+  "rules": ["BR-17"],
+  "cases": [
+    {"name": "the smallest batch", "input": "1", "valid": true},
+    {"name": "one decimal", "input": "1.5", "valid": true},
+    {"name": "the pilot batch of 5 kg", "input": "5000", "valid": true},
+    {"name": "one decimal above 10 kg", "input": "10000.5", "valid": true},
+    {"name": "the largest batch", "input": "1000000", "valid": true},
+    {"name": "the largest batch with a decimal", "input": "1000000.0", "valid": true},
+    {"name": "two decimals", "input": "12.34", "valid": false, "errorCode": "batch-size-format"},
+    {"name": "letters", "input": "5kg", "valid": false, "errorCode": "batch-size-format"},
+    {"name": "a JSON number", "input": 5000, "valid": false, "errorCode": "batch-size-format"},
+    {"name": "below 1 g", "input": "0.9", "valid": false, "errorCode": "batch-size-below-minimum"},
+    {"name": "zero", "input": "0", "valid": false, "errorCode": "batch-size-below-minimum"},
+    {"name": "just above 1 000 kg", "input": "1000000.1", "valid": false, "errorCode": "batch-size-above-maximum"},
+    {"name": "2 000 kg", "input": "2000000", "valid": false, "errorCode": "batch-size-above-maximum"}
+  ]
+}

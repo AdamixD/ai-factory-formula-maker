@@ -1,0 +1,11 @@
+{
+  "invariant": "line-share",
+  "description": "A formula line has a share unless it is the q.s. line, which has none (its share is computed).",
+  "rules": ["BR-02", "FR-09"],
+  "cases": [
+    {"name": "a line with a share", "input": {"phaseLetterCode": "a", "rawMaterialId": "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b", "lineSharePct": "2.5", "qsFlag": false}, "valid": true},
+    {"name": "the q.s. line without a share", "input": {"phaseLetterCode": "a", "rawMaterialId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", "lineSharePct": null, "qsFlag": true}, "valid": true},
+    {"name": "a line without a share", "input": {"phaseLetterCode": "a", "rawMaterialId": "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b", "lineSharePct": null, "qsFlag": false}, "valid": false, "errorCode": "line-share-missing"},
+    {"name": "a q.s. line with a share", "input": {"phaseLetterCode": "a", "rawMaterialId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", "lineSharePct": "60", "qsFlag": true}, "valid": false, "errorCode": "qs-line-share-given"}
+  ]
+}

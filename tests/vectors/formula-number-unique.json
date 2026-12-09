@@ -1,0 +1,11 @@
+{
+  "invariant": "formula-number-unique",
+  "description": "A formula number is unique and never reused: no formula, a discarded one included, holds it already.",
+  "rules": ["BR-12", "FR-06"],
+  "cases": [
+    {"name": "a free number", "input": {"formulaNum": "KN-08", "formulas": [{"formulaNum": "KN-07", "discarded": false}]}, "valid": true},
+    {"name": "the first formula", "input": {"formulaNum": "KN-01", "formulas": []}, "valid": true},
+    {"name": "held by a formula in use", "input": {"formulaNum": "KN-07", "formulas": [{"formulaNum": "KN-07", "discarded": false}]}, "valid": false, "errorCode": "formula-number-taken"},
+    {"name": "held by a discarded formula", "input": {"formulaNum": "TS-1", "formulas": [{"formulaNum": "TS-1", "discarded": true}]}, "valid": false, "errorCode": "formula-number-taken"}
+  ]
+}

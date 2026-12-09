@@ -1,0 +1,10 @@
+{
+  "invariant": "raw-material-once-per-phase",
+  "description": "A raw material appears at most once in a phase of a version; it may appear in several phases.",
+  "rules": ["BR-24", "FR-08"],
+  "cases": [
+    {"name": "different raw materials in one phase", "input": {"lines": [{"phaseLetterCode": "a", "rawMaterialId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"}, {"phaseLetterCode": "a", "rawMaterialId": "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b"}]}, "valid": true},
+    {"name": "one raw material in two phases", "input": {"lines": [{"phaseLetterCode": "a", "rawMaterialId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"}, {"phaseLetterCode": "c", "rawMaterialId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"}]}, "valid": true},
+    {"name": "one raw material twice in a phase", "input": {"lines": [{"phaseLetterCode": "b", "rawMaterialId": "9e8d7c6b-5a4f-4e3d-9c2b-1a0f9e8d7c6b"}, {"phaseLetterCode": "b", "rawMaterialId": "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b"}, {"phaseLetterCode": "b", "rawMaterialId": "9e8d7c6b-5a4f-4e3d-9c2b-1a0f9e8d7c6b"}]}, "valid": false, "errorCode": "raw-material-twice-in-phase"}
+  ]
+}
