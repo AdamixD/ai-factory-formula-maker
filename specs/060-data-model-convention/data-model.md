@@ -153,7 +153,7 @@ its own AK). A foreign key `<x>_id` to table `t` becomes `<x>_key` where `x` is 
 | limit_check | formula_version_id, ingredient_id | formula_version_uid, ingredient_uid | UID |
 | limit_check | ingredient_total | ingredient_total_share_pct | Share Percent |
 | limit_check | exceeded_kind | exceeded_limit_kind_code | Code (rule Limit Kind) |
-| limit_check | warning | limit_warning_code | Code (rule Limit Warning) |
+| limit_check | warning | limit_warning_code | Code (pattern ^(missing\|text)$) |
 | batch | formula_version_id | formula_version_uid | UID |
 | batch | batch_size | batch_size_gram_qty | Gram Quantity |
 | batch | line_masses | line_mass_json | Structure |

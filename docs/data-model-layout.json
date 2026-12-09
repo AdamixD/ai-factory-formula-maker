@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "tables": {
+    "reserved_formula_num": [
+      0,
+      0
+    ],
+    "formula": [
+      1,
+      0
+    ],
+    "user_account": [
+      0,
+      1
+    ],
+    "formula_version": [
+      1,
+      1
+    ],
+    "phase": [
+      2,
+      1
+    ],
+    "formula_line": [
+      3,
+      1
+    ],
+    "raw_material": [
+      4,
+      1
+    ],
+    "composition": [
+      5,
+      1
+    ],
+    "formula_version_editor": [
+      0,
+      2
+    ],
+    "version_event": [
+      1,
+      2
+    ],
+    "deviation": [
+      2,
+      2
+    ],
+    "warning_acknowledgement": [
+      3,
+      2
+    ],
+    "applied_limit": [
+      4,
+      2
+    ],
+    "ingredient": [
+      5,
+      2
+    ],
+    "ingredient_limit": [
+      6,
+      2
+    ],
+    "limit_change": [
+      6,
+      3
+    ]
+  },
+  "logical": {},
+  "physical": {}
+}

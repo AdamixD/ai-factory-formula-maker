@@ -97,7 +97,9 @@ becomes `leave_on` and `not-restricted` becomes `not_restricted`. The display na
 
 Formula Status, Version Status, Product Type, Limit Kind, Limit Form, Limit Change Type, Applied
 Limit State, Phase Letter (`a`–`e`, display names "A"–"E"; BR-13), Raw Material Status, Deviation
-Status, Version Event Type and Limit Warning.
+Status and Version Event Type. The limit check's warning (missing, text) is a field of a computed
+value only, and a rule needs a table column that uses it (GR-DATA-008). It is therefore the constraint
+`pattern ^(missing|text)$` of `limit_warning_code`.
 
 The variant letter stays a `pattern ^[A-Z]$` constraint. It is a running label within a version
 number (BR-10), not a closed list of meanings.
@@ -116,7 +118,12 @@ number (BR-10), not a closed list of meanings.
   react-only product.
 - **Out of scope**: `x-invariants` and vectors (T-09), and `web/` (T-08).
 
-## R8 Diagrams
+## R8 Product abbreviations
+
+`docs/data-model-abbreviations.csv`: `inci` → INCI and `qs` → Quantum Satis (GLOSSARY q.s.), so the
+logical names read "INCI Name" and "Quantum Satis Flag".
+
+## R9 Diagrams
 
 `scripts/data_model_diagram.py` lays the subject areas out as bands. When it puts tables too far
 apart, they get pinned in `docs/data-model-layout.json` (product-owned). Both SVGs are opened and

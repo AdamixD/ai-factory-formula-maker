@@ -1,0 +1,99 @@
+Owner (Logical),Owner (Physical),Owner Type,Name,Physical Name,Definition,Comment,Generate As Constraint,Index Type
+Applied Limit,applied_limit,Table,XPKApplied Limit,,,,true,PK
+Applied Limit,applied_limit,Table,XAK1Applied Limit,,,,true,AK1
+Applied Limit,applied_limit,Table,XIF1Applied Limit,,,,true,IF1
+Applied Limit,applied_limit,Table,XIF2Applied Limit,,,,true,IF2
+Applied Limit,applied_limit,Table,XIF3Applied Limit,,,,true,IF3
+Composition,composition,Table,XPKComposition,,,,true,PK
+Composition,composition,Table,XIF1Composition,,,,true,IF1
+Composition,composition,Table,XIF2Composition,,,,true,IF2
+Composition,composition,Table,XIF3Composition,,,,true,IF3
+Composition,composition,Table,XIF4Composition,,,,true,IF4
+Deviation,deviation,Table,XPKDeviation,,,,true,PK
+Deviation,deviation,Table,XAK1Deviation,,,,true,AK1
+Deviation,deviation,Table,XIF1Deviation,,,,true,IF1
+Deviation,deviation,Table,XIF2Deviation,,,,true,IF2
+Deviation,deviation,Table,XIF3Deviation,,,,true,IF3
+Deviation,deviation,Table,XIF4Deviation,,,,true,IF4
+Deviation,deviation,Table,XIF5Deviation,,,,true,IF5
+Deviation,deviation,Table,XIF6Deviation,,,,true,IF6
+Formula,formula,Table,XPKFormula,,,,true,PK
+Formula,formula,Table,XAK1Formula,,,,true,AK1
+Formula,formula,Table,XAK2Formula,,,,true,AK2
+Formula,formula,Table,XIF1Formula,,,,true,IF1
+Formula,formula,Table,XIF2Formula,,,,true,IF2
+Formula,formula,Table,XIF3Formula,,,,true,IF3
+Formula Line,formula_line,Table,XPKFormula Line,,,,true,PK
+Formula Line,formula_line,Table,XAK1Formula Line,,,,true,AK1
+Formula Line,formula_line,Table,XAK2Formula Line,,,,true,AK2
+Formula Line,formula_line,Table,XIF1Formula Line,,,,true,IF1
+Formula Line,formula_line,Table,XIF2Formula Line,,,,true,IF2
+Formula Line,formula_line,Table,XIF3Formula Line,,,,true,IF3
+Formula Line,formula_line,Table,XIF4Formula Line,,,,true,IF4
+Formula Version,formula_version,Table,XPKFormula Version,,,,true,PK
+Formula Version,formula_version,Table,XAK1Formula Version,,,,true,AK1
+Formula Version,formula_version,Table,XAK2Formula Version,,,,true,AK2
+Formula Version,formula_version,Table,XIF1Formula Version,,,,true,IF1
+Formula Version,formula_version,Table,XIF2Formula Version,,,,true,IF2
+Formula Version,formula_version,Table,XIF3Formula Version,,,,true,IF3
+Formula Version,formula_version,Table,XIF4Formula Version,,,,true,IF4
+Formula Version,formula_version,Table,XIF5Formula Version,,,,true,IF5
+Formula Version,formula_version,Table,XIF6Formula Version,,,,true,IF6
+Formula Version,formula_version,Table,XIF7Formula Version,,,,true,IF7
+Formula Version Editor,formula_version_editor,Table,XPKFormula Version Editor,,,,true,PK
+Formula Version Editor,formula_version_editor,Table,XIF1Formula Version Editor,,,,true,IF1
+Formula Version Editor,formula_version_editor,Table,XIF2Formula Version Editor,,,,true,IF2
+Formula Version Editor,formula_version_editor,Table,XIF3Formula Version Editor,,,,true,IF3
+Formula Version Editor,formula_version_editor,Table,XIF4Formula Version Editor,,,,true,IF4
+Ingredient,ingredient,Table,XPKIngredient,,,,true,PK
+Ingredient,ingredient,Table,XAK1Ingredient,,,,true,AK1
+Ingredient,ingredient,Table,XAK2Ingredient,,,,true,AK2
+Ingredient,ingredient,Table,XIF1Ingredient,,,,true,IF1
+Ingredient,ingredient,Table,XIF2Ingredient,,,,true,IF2
+Ingredient,ingredient,Table,XIF3Ingredient,,,,true,IF3
+Ingredient Limit,ingredient_limit,Table,XPKIngredient Limit,,,,true,PK
+Ingredient Limit,ingredient_limit,Table,XAK1Ingredient Limit,,,,true,AK1
+Ingredient Limit,ingredient_limit,Table,XIF1Ingredient Limit,,,,true,IF1
+Ingredient Limit,ingredient_limit,Table,XIF2Ingredient Limit,,,,true,IF2
+Ingredient Limit,ingredient_limit,Table,XIF3Ingredient Limit,,,,true,IF3
+Ingredient Limit,ingredient_limit,Table,XIF4Ingredient Limit,,,,true,IF4
+Limit Change,limit_change,Table,XPKLimit Change,,,,true,PK
+Limit Change,limit_change,Table,XAK1Limit Change,,,,true,AK1
+Limit Change,limit_change,Table,XIF1Limit Change,,,,true,IF1
+Limit Change,limit_change,Table,XIF2Limit Change,,,,true,IF2
+Limit Change,limit_change,Table,XIF3Limit Change,,,,true,IF3
+Phase,phase,Table,XPKPhase,,,,true,PK
+Phase,phase,Table,XAK1Phase,,,,true,AK1
+Phase,phase,Table,XAK2Phase,,,,true,AK2
+Phase,phase,Table,XIF1Phase,,,,true,IF1
+Phase,phase,Table,XIF2Phase,,,,true,IF2
+Phase,phase,Table,XIF3Phase,,,,true,IF3
+Raw Material,raw_material,Table,XPKRaw Material,,,,true,PK
+Raw Material,raw_material,Table,XAK1Raw Material,,,,true,AK1
+Raw Material,raw_material,Table,XAK2Raw Material,,,,true,AK2
+Raw Material,raw_material,Table,XIF1Raw Material,,,,true,IF1
+Raw Material,raw_material,Table,XIF2Raw Material,,,,true,IF2
+Raw Material,raw_material,Table,XIF3Raw Material,,,,true,IF3
+Reserved Formula Number,reserved_formula_num,Table,XPKReserved Formula Number,,,,true,PK
+Reserved Formula Number,reserved_formula_num,Table,XAK1Reserved Formula Number,,,,true,AK1
+Reserved Formula Number,reserved_formula_num,Table,XIF1Reserved Formula Number,,,,true,IF1
+Reserved Formula Number,reserved_formula_num,Table,XIF2Reserved Formula Number,,,,true,IF2
+Reserved Formula Number,reserved_formula_num,Table,XIF3Reserved Formula Number,,,,true,IF3
+User Account,user_account,Table,XPKUser Account,,,,true,PK
+User Account,user_account,Table,XAK1User Account,,,,true,AK1
+User Account,user_account,Table,XAK2User Account,,,,true,AK2
+User Account,user_account,Table,XIF1User Account,,,,true,IF1
+User Account,user_account,Table,XIF2User Account,,,,true,IF2
+Version Event,version_event,Table,XPKVersion Event,,,,true,PK
+Version Event,version_event,Table,XIF1Version Event,,,,true,IF1
+Version Event,version_event,Table,XIF2Version Event,,,,true,IF2
+Version Event,version_event,Table,XIF3Version Event,,,,true,IF3
+Version Event,version_event,Table,XIF4Version Event,,,,true,IF4
+Version Event,version_event,Table,XIF5Version Event,,,,true,IF5
+Version Event,version_event,Table,XIF6Version Event,,,,true,IF6
+Warning Acknowledgement,warning_acknowledgement,Table,XPKWarning Acknowledgement,,,,true,PK
+Warning Acknowledgement,warning_acknowledgement,Table,XAK1Warning Acknowledgement,,,,true,AK1
+Warning Acknowledgement,warning_acknowledgement,Table,XIF1Warning Acknowledgement,,,,true,IF1
+Warning Acknowledgement,warning_acknowledgement,Table,XIF2Warning Acknowledgement,,,,true,IF2
+Warning Acknowledgement,warning_acknowledgement,Table,XIF3Warning Acknowledgement,,,,true,IF3
+Warning Acknowledgement,warning_acknowledgement,Table,XIF4Warning Acknowledgement,,,,true,IF4
