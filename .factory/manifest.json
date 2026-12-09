@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "core": {
-    "tag": "v0.3.3",
-    "commit": "d1e8700c90f9e316b014e46249f474b64ef8ff72"
+    "tag": "v0.3.4",
+    "commit": "7fe029cfca4a2a94272548ee4639d00051c47a50"
   },
   "files": {
     ".claude/agents/af-reviewer.md": "7cb4c088c8f1accd948f463ab9dc6194acd9d0deb39b8cbc1e78eeaafb1e49c8",
@@ -66,7 +66,7 @@
     ".factory/schemas/invariant-vectors.schema.json": "05bed57d8618fd5215178bf6213dc8f9d7f8c8a304d766225af6c938306c20b9",
     ".factory/schemas/upstreams.schema.json": "0efa423a3197ec26a8ba6384d35a3688fdf61f947c9f77fcbf257aff4c59345e",
     ".factory/speckit.lock.json": "e42fb88201b0020291da423721b8f8cf561530963cfbff44a3d1633487fa2dbe",
-    ".factory/ui.lock.json": "65f7c2af14aa3d785ff397cc5f73ccaa03e954ab27ea4e272976538833f7646d",
+    ".factory/ui.lock.json": "b4f93c52a6c826710f07d428fd39a53c200236365312fe7b59e487c93da67319",
     ".gitattributes": "b999844a508ace265209450b9e2b7d23d4c79a783b3f90db3848571b9c72840c",
     ".github/workflows/ci.yml": "fdba1e5501538608384cac46f25895722b3c2a7105b7f0f7dd03d78a2e6befd1",
     ".github/workflows/core-sync.yml": "9bad72fb4633f70e87eead0ba612e2bd241702ce64c5e21ffd34ea8b80e9acd8",
