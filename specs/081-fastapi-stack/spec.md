@@ -27,6 +27,7 @@ Settled from core v0.3.4's `fastapi` stack (`docs/tech.md`, "Stack fastapi", aft
 
 - The identity provider manifest names the application `formula-maker` with the audience `api://formula-maker`; its redirect URIs stay empty until user sign-in in the browser (T-12, core v0.4.0), and it declares no client of its own until US-14.
 - The application exposes no `/v1` operation yet: each story of US-10 to US-14 builds its operations and removes their `x-planned` markers in the same pull request (core T-29).
+- The baseline migration is not committed here: core's `af-fastapi` ("From the contract to the backend") has the first P4 story that touches the database (US-10) write it together with a model of every table, because the database checks compare the models with the migrations and fail on a migration without models. T-11 makes the data model fit the baseline script and proves it on a scratch database (found while implementing; issue #81 listed the baseline in its scope).
 - The pull request says `Not breaking: <reason>`: the contract is unchanged, and no database holds data yet.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -53,14 +54,15 @@ The backend team builds the 41 operations of the contract in five stories. Each 
 
 The audit trail (NFR-02) names who changed an ingredient, a limit, a raw material or a version. A user's account appears at their first action; changes that no person makes, such as the initial load of the catalogue and limits (FR-03), are signed by "System".
 
-**Why this priority**: without it, the first write of any story fails, and the initial load (US-11) has no author.
+**Why this priority**: without it, US-10 cannot write the baseline migration, the first write of any story fails, and the initial load (US-11) has no author.
 
-**Independent Test**: after the migrations, the user accounts hold exactly one row, "System", with the subject `system`; a write by a caller seen for the first time creates the caller's account with only the subject.
+**Independent Test**: the stack's baseline script accepts the data model and writes the schema with the "System" row; on a scratch database that schema and row give exactly one user account, "System", with the subject `system`. US-10 commits the migration with the models.
 
 **Acceptance Scenarios**:
 
-1. **Given** an empty database, **When** the migrations run, **Then** the user accounts hold one row with the subject `system`, which is its own creator.
-2. **Given** a caller never seen before, **When** the caller makes their first change, **Then** an account is created from the caller's subject, its name and last sign-in empty, and the change names that account.
+1. **Given** the changed data model, **When** the stack's baseline script runs, **Then** it writes the frozen schema and the "System" row instead of refusing the user account.
+2. **Given** an empty database with that schema and row, **When** the user accounts are read, **Then** they hold one row with the subject `system`, which is its own creator, its name and last sign-in empty.
+3. **Given** a caller never seen before (from US-10 on), **When** the caller makes their first change, **Then** the stack creates an account from the caller's subject alone, which the model now allows.
 
 ---
 
@@ -90,7 +92,7 @@ IT keeps granting the five business roles as directory groups. To configure form
 
 - **FR-001**: The product MUST list the `fastapi` stack in its profile and hold the stack's files as core v0.3.4 writes them, with no local change to a file core manages.
 - **FR-002**: The user account of the data model MUST be identified by the subject of the sign-in (`subject_id`, unique), and its full name and last sign-in MUST be allowed to be empty; the generated schema and model package MUST follow, and the contract MUST stay unchanged.
-- **FR-003**: The first migration MUST be the frozen copy of the generated schema followed by the "System" user's row, and the schema comparison of migrations and model MUST pass.
+- **FR-003**: The stack's baseline script MUST accept the changed data model and write the "System" user's row; the database checks MUST pass (no migration and no model table yet, as core's sequence has it), and `api/app/core/db.py` MUST name the user table `user_account`.
 - **FR-004**: `contracts/idp.yaml` MUST declare the application `formula-maker`, its audience, and the nine application roles of ADR-0002, each held by users, each described with what it opens and its directory groups; it MUST declare no client and no redirect URI.
 - **FR-005**: The local identity provider MUST have five test people, one per business role, each with exactly the application roles of that role's directory group in ADR-0002.
 - **FR-006**: Every operation of `contracts/openapi.yaml` MUST carry `x-planned` naming the roadmap item that builds it, per the split in Clarifications; the contract MUST otherwise stay unchanged, its version moving from 0.3.0 to 0.3.1 (a change that is not breaking, contract rules "Version").
@@ -110,13 +112,13 @@ IT keeps granting the five business roles as directory groups. To configure form
 - **SC-001**: All 41 operations of the contract name the story that builds them; 0 operations are unowned.
 - **SC-002**: The required checks of the pull request pass on its head, among them the four API jobs and `Contract`.
 - **SC-003**: The nine application roles appear in the manifest, and each of the five test people receives exactly the roles of their group (5 of 5).
-- **SC-004**: A fresh database after migration holds exactly 1 user account, "System".
+- **SC-004**: A scratch database with the schema and seed the baseline script writes holds exactly 1 user account, "System".
 
 ## Assumptions
 
 - Core v0.3.4 is the release in `.factory/factory.lock`; the stack is added from a core checkout at that tag (core runbook `product-sync.md` §6).
 - The local identity provider of the stack stands in for the company's provider until P5 (ADR-0002).
-- No database holds formula-maker's data yet, so the baseline migration may still follow the changed model.
+- No database holds formula-maker's data yet, so the baseline migration (US-10) follows the changed model.
 
 ## Sources *(mandatory)*
 

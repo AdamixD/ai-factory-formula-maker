@@ -407,9 +407,9 @@
       "physical": "user_account",
       "name": "User Account",
       "kind": "master",
-      "definition": "The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory.",
+      "definition": "The record formula-maker keeps of a user of the company user directory: the directory's identifier and the latest name, so that records name who acted after the person leaves; the roles stay in the directory. The first row is the System user (subject `system`), which signs the changes no person makes, such as the initial load of the catalogue and limits; a user's row is created at their first action from the subject alone.",
       "concept": "user",
-      "system_of_record": "company user directory (ADR-0001; formula-maker keeps the user's account, GLOSSARY user account, with the name)",
+      "system_of_record": "company user directory (ADR-0002; formula-maker keeps the user's account, GLOSSARY user account, with the name)",
       "subject_areas": [
         "Users"
       ],
@@ -459,8 +459,8 @@
           "generated": "uuid"
         },
         {
-          "physical": "directory_id",
-          "name": "Directory Identifier",
+          "physical": "subject_id",
+          "name": "Subject Identifier",
           "position": 3,
           "domain": "Identifier",
           "nullable": false,
@@ -476,8 +476,8 @@
           "rule": null,
           "constraints": [],
           "data_class": "personal",
-          "definition": "Identifier of the user in the company user directory, from the sign-in.",
-          "origin": "GLOSSARY user account; ADR-0001",
+          "definition": "Identifier of the user in the company user directory, the subject of their sign-in token; `system` for the System user.",
+          "origin": "GLOSSARY user account; ADR-0002; feature grilling T-11 2026-12-09",
           "audit": false,
           "generated": null
         },
@@ -486,7 +486,7 @@
           "name": "User Name",
           "position": 4,
           "domain": "Name",
-          "nullable": false,
+          "nullable": true,
           "pk": false,
           "ak": [],
           "fk": [],
@@ -496,8 +496,8 @@
             "length 1..200"
           ],
           "data_class": "personal",
-          "definition": "The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets.",
-          "origin": "FR-38; NFR-02; ADR-0001; `web/src/domain/user.ts`",
+          "definition": "The user's first and last name as the directory gave it at the latest sign-in, shown in records and on formula sheets; empty until the first sign-in fills it, and for the System user.",
+          "origin": "FR-38; NFR-02; ADR-0002; `web/src/domain/user.ts`; feature grilling T-11 2026-12-09",
           "audit": false,
           "generated": null
         },
@@ -506,7 +506,7 @@
           "name": "Last Sign In Timestamp",
           "position": 5,
           "domain": "Timestamp",
-          "nullable": false,
+          "nullable": true,
           "pk": false,
           "ak": [],
           "fk": [],
@@ -516,8 +516,8 @@
             "check: last_sign_in_ts >= audit_create_ts"
           ],
           "data_class": "–",
-          "definition": "When the user last signed in and the name was refreshed.",
-          "origin": "ADR-0001",
+          "definition": "When the user last signed in and the name was refreshed; empty until the first sign-in, and for the System user.",
+          "origin": "ADR-0002; feature grilling T-11 2026-12-09",
           "audit": false,
           "generated": null
         },
@@ -6126,7 +6126,7 @@
       "physical": "ak1_user_account",
       "type": "AK1",
       "columns": [
-        "directory_id"
+        "subject_id"
       ],
       "relationship": null
     },

@@ -517,7 +517,7 @@
 <text x="144" y="450" font-size="13.4">user_account_key</text>
 <path d="M 136 459 L 400 459" stroke="#000"/>
 <text x="144" y="477" font-size="13.4">user_account_uid</text>
-<text x="144" y="494" font-size="13.4">directory_id</text>
+<text x="144" y="494" font-size="13.4">subject_id</text>
 <text x="144" y="511" font-size="13.4">user_name</text>
 <text x="144" y="528" font-size="13.4">last_sign_in_ts</text>
 <text x="144" y="545" font-size="13.4">audit_create_ts</text>

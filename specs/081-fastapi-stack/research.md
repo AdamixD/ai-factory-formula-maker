@@ -91,6 +91,23 @@
 - **Alternatives considered**: no marker and a gate failure until US-10 – rejected, CI `API
   database` must pass on this branch (#81 Acceptance).
 
+## R7. When the baseline migration lands
+
+- **Decision**: not in T-11. US-10 runs `scripts.baseline_migration` and writes a typed model for
+  every table of `schema.sql` in the same pull request.
+- **Rationale**: core's `af-fastapi`, "From the contract to the backend (P3 → P4)": the first P4
+  story that touches the database writes the baseline migration and a model for every table,
+  because `scripts.db_checks` compares the models with the migrated schema (`alembic check`). A
+  baseline alone fails CI `API database` with "the models differ from the migrations" (seen on
+  this branch: every table reported as to be removed). Without a migration and a model table the
+  schema comparison passes with a notice until P5. T-11 keeps what makes the baseline possible:
+  the model change (R2), `USER_TABLE`, and a dry run (the script writes the schema with the seed;
+  on a scratch database the seed gives one row, key 1, subject `system`, name and last sign-in
+  empty).
+- **Alternatives considered**: the baseline and models of all 16 tables in T-11 – rejected: the
+  models belong to the domain slices the stories design (`app/<domain>/models.py`), and the issue
+  is the stack's adoption; a baseline without models – rejected, CI red.
+
 ## R6. Local ports
 
 - **Decision**: the defaults of `.env.example` (database 5432, issuer 8080); a developer with

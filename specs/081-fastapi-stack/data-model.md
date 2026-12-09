@@ -22,7 +22,8 @@ relationship from `user_account`.
 - `docs/generated/schema.sql`, `docs/generated/data-model/**` and the two diagrams regenerate.
 - Contract: none (no property maps to these columns).
 - Vectors: none.
-- Migration: none beyond the baseline (no database holds data); the baseline freezes the new
+- Migration: none in T-11 (no database holds data); US-10 writes the baseline with the models of
+  every table (research R7). The baseline script, dry-run on this branch, freezes the new
   schema and seeds `INSERT INTO user_account (user_account_key, subject_id,
   audit_create_by_user_account_key, audit_update_by_user_account_key) OVERRIDING SYSTEM VALUE
   VALUES (1, 'system', 1, 1)`.

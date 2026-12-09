@@ -24,7 +24,7 @@ different files after the setup.
 - [ ] T004 [US2] Regenerate with `python3 scripts/data_model_ddl.py`, `scripts/data_model_package.py`, `scripts/data_model_diagram.py`; pass the three `--check`; open both diagrams by eye (GR-DATA-020)
 - [ ] T005 [P] [US2] Update the `user account` row of `docs/GLOSSARY.md` (the subject, the System user)
 - [ ] T006 [US2] Set `USER_TABLE = "user_account"` in `api/app/core/db.py`
-- [ ] T007 [US2] Write `api/migrations/versions/0001_baseline.py` with `uv run python -m scripts.baseline_migration`
+- [ ] T007 [US2] Dry-run `uv run python -m scripts.baseline_migration` (it must not refuse), apply its schema and seed to a scratch database to see one "System" row, and delete the written file (research R7)
 - [ ] T008 [US2] Run `uv run pytest` and `uv run python -m scripts.db_checks` with the compose database
 
 ## Phase 3: User Story 3 – IT configures the identity provider from one file (P2)

@@ -28,8 +28,11 @@ docker compose -f compose.yaml down --volumes
 
 Expected:
 
-1. After `alembic upgrade head` (run by `db_checks` and the image smoke), `user_account` holds one
-   row: key 1, subject `system` (spec US-2, SC-004).
+1. `uv run python -m scripts.baseline_migration` writes `migrations/versions/0001_baseline.py`
+   instead of refusing; `docs/generated/schema.sql` plus its seed on a scratch database give one
+   `user_account` row: key 1, subject `system`, name and last sign-in empty (spec US-2, SC-004).
+   Delete the file afterwards: US-10 commits it with the models (research R7). `db_checks` prints
+   the notice "no migration and no model table yet" and passes.
 2. `uv run python -m scripts.dev_token regulatory` gives a token whose `roles` are those of
    research R4 (spec US-3).
 3. `scripts.gates all` reports the 41 operations as planned and passes (spec US-1, SC-001).

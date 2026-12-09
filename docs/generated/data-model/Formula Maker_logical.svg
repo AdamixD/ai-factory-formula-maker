@@ -336,7 +336,7 @@
 <text x="88" y="290" font-size="13.4">User Account Key</text>
 <path d="M 80 299 L 256 299" stroke="#000"/>
 <text x="88" y="317" font-size="13.4">User Account UID (AK2.1)</text>
-<text x="88" y="334" font-size="13.4">Directory Identifier (AK1.1)</text>
+<text x="88" y="334" font-size="13.4">Subject Identifier (AK1.1)</text>
 <text x="88" y="351" font-size="13.4">User Name</text>
 <text x="88" y="368" font-size="13.4">Last Sign In Timestamp</text>
 <text x="354" y="618" font-size="16.08" font-weight="bold">Version Event</text>

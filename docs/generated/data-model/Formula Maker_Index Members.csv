@@ -17,7 +17,7 @@ XAK1Phase,,Index,Formula Version Key,formula_version_key,,,1,ASC
 XAK1Phase,,Index,Phase Letter Code,phase_letter_code,,,2,ASC
 XAK1Raw Material,,Index,Raw Material Code,raw_material_code,,,1,ASC
 XAK1Reserved Formula Number,,Index,Formula Key,formula_key,,,1,ASC
-XAK1User Account,,Index,Directory Identifier,directory_id,,,1,ASC
+XAK1User Account,,Index,Subject Identifier,subject_id,,,1,ASC
 XAK1Warning Acknowledgement,,Index,Formula Version Key,formula_version_key,,,1,ASC
 XAK1Warning Acknowledgement,,Index,Ingredient Key,ingredient_key,,,2,ASC
 XAK2Formula,,Index,Formula UID,formula_uid,,,1,ASC
