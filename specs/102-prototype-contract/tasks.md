@@ -44,4 +44,4 @@ are the rule tests (spec FR-007). The checks are quickstart.md.
 - [x] T019 Mark T-08 done in `docs/roadmap.md` (spec FR-012)
 - [x] T020 Fix review round 1: the deprecated IDs, the 422 tests (`src/lib/refusals.test.ts`, "Nowa receptura", `inci-name-blank`), `groupsOf` of several groups, one thousandths formatter, the sample ids in the domain tests, the pilot batch written once
 - [x] T021 Render the region baselines of `formula-drafts.spec.ts` "reserved number refused" and "copy refused for a number in use" in core's container (quickstart step 4)
-- [ ] T022 After the push: take the page baselines "formula loading", "formula error", "details error" and "existing number" from one CI `react.yml` run (quickstart step 4) and commit them alone
+- [x] T022 After the push: take the page baselines "formula loading", "formula error", "details error" and "existing number" from one CI `react.yml` run (quickstart step 4) and commit them alone
