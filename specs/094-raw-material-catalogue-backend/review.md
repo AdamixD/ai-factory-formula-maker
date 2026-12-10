@@ -30,7 +30,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | data | docs/domain-model.md:84 | NFR-02; FR-39 | The four "user last changed / makes" relations stay 0..1 at the user end and their `changed_by_user_account_key` columns nullable, although every row now has a signer (a person, or System for the initial load); nothing in the database refuses a change without its signer (carried from R1-5; the delta does not change these files). | open |
-| R2-2 | P3 | spec | specs/094-raw-material-catalogue-backend/spec.md:24 | – | The parenthetical explains the question's "eight places" as counting the four relationship notes as one place, which gives seven; eight counts the three "last changed" notes as one place and "makes limit change" as another. | open |
+| R2-1 | P2 | data | docs/domain-model.md:84 | NFR-02; FR-39 | The four "user last changed / makes" relations stay 0..1 at the user end and their `changed_by_user_account_key` columns nullable, although every row now has a signer (a person, or System for the initial load); nothing in the database refuses a change without its signer (carried from R1-5; the delta does not change these files). | deferred: #95 |
+| R2-2 | P3 | spec | specs/094-raw-material-catalogue-backend/spec.md:24 | – | The parenthetical explains the question's "eight places" as counting the four relationship notes as one place, which gives seven; eight counts the three "last changed" notes as one place and "makes limit change" as another. | deferred: #95 |
 
 Verdict: pass with remarks
