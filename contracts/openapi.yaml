@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.4
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the operations built so far (US-10, US-11), derived from docs/data-model.md and prototype v1.
+  version: 0.3.5
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the operations built so far (US-10, US-11, US-12), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -35,6 +35,21 @@ info:
     sits on the operations that refuse it and refuses with 409: the problem's `code` is the
     vector's error code and `errors` is null or empty. The client maps codes to its messages; a
     message never identifies a refusal.
+
+    ## Changes from 0.3.4
+
+    Not breaking (0.x patch bump): no schema shape changes, and the one new refusal is of a request
+    that could never be stored. US-12 (#97) builds the formulas, versions, variants and draft
+    compositions, so the thirteen operations `listFormulas`, `createFormula`, `getFormula`,
+    `startVariant`, `updateFormulaVersion`, `getComposition`, `addPhase`, `updatePhase`,
+    `deletePhase`, `addFormulaLine`, `updateFormulaLine`, `deleteFormulaLine` and `moveFormulaLine`
+    lose their `x-planned` marker. An invariant of the request is named (422): `formula-name` on
+    FormulaInput.formulaName (`formula-name-blank`); the name is stored without outer whitespace.
+    The changing operations say that only the draft's author changes it (403 otherwise) and which
+    409 codes they answer. The objects nested in `FormulaSummary.current`,
+    `FormulaSummary.inProgress`, `Formula.copiedFrom`, `VersionEvent.relatedFormulaVersion` and
+    `IngredientCheck.exceeded` are named components (`FormulaInForce`, `FormulaInProgress`,
+    `FormulaCopySource`, `RelatedFormulaVersion`, `ExceededLimit`) with the same shape.
 
     ## Changes from 0.3.3
 
@@ -208,7 +223,6 @@ paths:
   /v1/formulas:
     get:
       operationId: listFormulas
-      x-planned: US-12
       summary: Every formula the user may see, with its version in force and its open variants
       tags: [formulas]
       x-fr: [FR-05, FR-31, FR-32, FR-37]
@@ -226,8 +240,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createFormula
-      x-planned: US-12
       summary: Create a formula with draft version 1 A and phases A, B and C
+      description: 'A number that any formula holds, a discarded one included, answers 409 `formula-number-taken` (BR-12). The new draft v1 A is authored by the caller, with phases A, B and C.'
       tags: [formulas]
       x-fr: [FR-06]
       x-invariants: [formula-number-unique]
@@ -253,7 +267,6 @@ paths:
       - $ref: "#/components/parameters/FormulaId"
     get:
       operationId: getFormula
-      x-planned: US-12
       summary: A formula with the versions the user may see
       description: A caller without `Formula.Reader` (a marketing viewer) gets only approved and superseded versions, without letters, editors, deviations, acknowledgements or work history (BR-19).
       tags: [formulas]
@@ -275,8 +288,8 @@ paths:
       - $ref: "#/components/parameters/FormulaId"
     post:
       operationId: startVariant
-      x-planned: US-12
       summary: Start a draft variant of the next version number with the next free letter
+      description: 'The source is the formula''s version in force when it has one, otherwise one of its open variants; any other answers 409 `variant-source-invalid`. A variant after Z answers 409 `variant-letters-used`. The variant copies the source''s product type, phases and lines (FR-32, BR-10).'
       tags: [formulas]
       x-fr: [FR-32]
       security:
@@ -302,8 +315,8 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     patch:
       operationId: updateFormulaVersion
-      x-planned: US-12
       summary: Change the product type of a draft
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). A version that is not a draft answers 409 `version-not-draft`; the product type it already has changes nothing.'
       tags: [formulas]
       x-fr: [FR-27]
       security:
@@ -329,8 +342,8 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getComposition
-      x-planned: US-12
       summary: The phases and lines of a version with its total and limit check
+      description: 'A discarded version has no composition and answers 404 (BR-26).'
       tags: [compositions]
       x-fr: [FR-07, FR-08, FR-09, FR-10, FR-29, FR-36]
       security:
@@ -350,8 +363,8 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: addPhase
-      x-planned: US-12
       summary: Add the next phase, up to E
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 codes: `version-not-draft`, `phase-limit-reached`. The phase gets the first free letter (BR-13).'
       tags: [compositions]
       x-fr: [FR-07]
       x-invariants: [phase-letters]
@@ -378,8 +391,8 @@ paths:
       - $ref: "#/components/parameters/PhaseId"
     patch:
       operationId: updatePhase
-      x-planned: US-12
       summary: Change a phase's description
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 code: `version-not-draft`. The description is stored without outer whitespace.'
       tags: [compositions]
       x-fr: [FR-07]
       security:
@@ -402,8 +415,8 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deletePhase
-      x-planned: US-12
       summary: Remove an empty phase
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 codes: `version-not-draft`, `phase-not-empty`, `phase-last`.'
       tags: [compositions]
       x-fr: [FR-07]
       security:
@@ -424,8 +437,8 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: addFormulaLine
-      x-planned: US-12
       summary: Add a line of an active raw material to a phase of a draft
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 codes: `version-not-draft`, `phase-unknown`, `raw-material-unknown`, `raw-material-inactive`, `raw-material-twice-in-phase`, `qs-line-not-water`, `qs-line-second`. The line goes to the end of its phase.'
       tags: [compositions]
       x-fr: [FR-08, FR-09]
       x-invariants: [qs-line, raw-material-once-per-phase]
@@ -452,8 +465,8 @@ paths:
       - $ref: "#/components/parameters/FormulaLineId"
     put:
       operationId: updateFormulaLine
-      x-planned: US-12
       summary: Change a line's phase, raw material, share or q.s.
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 codes: `version-not-draft`, `phase-unknown`, `raw-material-unknown`, `raw-material-inactive` (only for another raw material than the line''s), `raw-material-twice-in-phase`, `qs-line-not-water`, `qs-line-second`. A line moved to another phase goes to its end.'
       tags: [compositions]
       x-fr: [FR-08, FR-09]
       x-invariants: [qs-line, raw-material-once-per-phase]
@@ -477,8 +490,8 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteFormulaLine
-      x-planned: US-12
       summary: Remove a line from a draft
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 code: `version-not-draft`.'
       tags: [compositions]
       x-fr: [FR-08]
       security:
@@ -499,8 +512,8 @@ paths:
       - $ref: "#/components/parameters/FormulaLineId"
     post:
       operationId: moveFormulaLine
-      x-planned: US-12
       summary: Move a line up or down within its phase
+      description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 code: `version-not-draft`. Moving the first line up or the last line down changes nothing.'
       tags: [compositions]
       x-fr: [FR-08]
       security:
@@ -1312,7 +1325,12 @@ components:
       required: [formulaNum, formulaName, productTypeCode]
       properties:
         formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
-        formulaName: { type: string, minLength: 1, maxLength: 120 }
+        formulaName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          x-invariants: [formula-name]
+          description: Stored without outer whitespace; a name of whitespace only is refused (`formula-name-blank`).
         productTypeCode: { $ref: "#/components/schemas/ProductType" }
     FormulaSummary:
       type: object
@@ -1328,31 +1346,44 @@ components:
         current:
           description: The version in force; null without one.
           anyOf:
-            - type: object
-              required: [versionSeqNum, approvalTs, notCompliantFlag]
-              properties:
-                versionSeqNum: { type: integer, minimum: 1 }
-                approvalTs: { type: string, format: date-time }
-                notCompliantFlag: { type: boolean, description: "The compliance flag (FR-37, BR-16)." }
+            - $ref: "#/components/schemas/FormulaInForce"
             - type: "null"
         inProgress:
           description: The open variants; null without one and always for a caller without `Formula.Reader` (a marketing viewer).
           anyOf:
-            - type: object
-              required: [versionSeqNum, variantLetterCode, count, versionStatusCode, workStates]
-              properties:
-                versionSeqNum: { type: integer, minimum: 1 }
-                variantLetterCode: { type: ["string", "null"], pattern: "^[A-Z]$", description: The letter of a single open variant; null when there are several. }
-                count: { type: integer, minimum: 1 }
-                versionStatusCode: { type: string, enum: [draft, submitted] }
-                workStates:
-                  type: array
-                  minItems: 1
-                  items: { type: string, enum: [deviation, submitted, draft] }
+            - $ref: "#/components/schemas/FormulaInProgress"
             - type: "null"
         author: { type: ["string", "null"], description: "Authors of the open variants, otherwise of the version in force; null for a caller without `Formula.Reader` (a marketing viewer)." }
         lastChangeTs: { type: ["string", "null"], format: date-time }
         deviationPending: { type: boolean }
+    FormulaInForce:
+      type: object
+      description: The version in force of a formula as the formula list shows it.
+      required: [versionSeqNum, approvalTs, notCompliantFlag]
+      properties:
+        versionSeqNum: { type: integer, minimum: 1 }
+        approvalTs: { type: string, format: date-time }
+        notCompliantFlag: { type: boolean, description: "The compliance flag (FR-37, BR-16)." }
+    FormulaInProgress:
+      type: object
+      description: The open variants of a formula as the formula list shows them (FR-32).
+      required: [versionSeqNum, variantLetterCode, count, versionStatusCode, workStates]
+      properties:
+        versionSeqNum: { type: integer, minimum: 1 }
+        variantLetterCode: { type: ["string", "null"], pattern: "^[A-Z]$", description: The letter of a single open variant; null when there are several. }
+        count: { type: integer, minimum: 1 }
+        versionStatusCode: { type: string, enum: [draft, submitted] }
+        workStates:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [deviation, submitted, draft] }
+    FormulaCopySource:
+      type: object
+      description: The formula number and version name a copy was made from (FR-22, BR-26).
+      required: [formulaNum, versionName]
+      properties:
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        versionName: { type: string, examples: ["v3 B"] }
     Formula:
       type: object
       description: A formula with its versions (tables formula, reserved_formula_num, formula_version).
@@ -1365,11 +1396,7 @@ components:
         copiedFrom:
           description: The formula number and version name of the copy's source (FR-22, BR-26); null for a formula created new.
           anyOf:
-            - type: object
-              required: [formulaNum, versionName]
-              properties:
-                formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
-                versionName: { type: string, examples: ["v3 B"] }
+            - $ref: "#/components/schemas/FormulaCopySource"
             - type: "null"
         versions:
           type: array
@@ -1492,12 +1519,7 @@ components:
         relatedFormulaVersion:
           description: The version a variant was started or copied from, or the variant approved instead, with its formula number and name.
           anyOf:
-            - type: object
-              required: [id, formulaNum, versionName]
-              properties:
-                id: { type: string, format: uuid }
-                formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
-                versionName: { type: string }
+            - $ref: "#/components/schemas/RelatedFormulaVersion"
             - type: "null"
         previousAuthor:
           anyOf:
@@ -1507,6 +1529,14 @@ components:
           type: array
           description: The INCI names acknowledged with an approval.
           items: { type: string }
+    RelatedFormulaVersion:
+      type: object
+      description: A version a history entry refers to, with its formula number and version name.
+      required: [id, formulaNum, versionName]
+      properties:
+        id: { type: string, format: uuid }
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        versionName: { type: string }
     CommentInput:
       type: object
       required: [commentDesc]
@@ -1622,14 +1652,17 @@ components:
         exceeded:
           description: The limit exceeded; the legal one when the total is above it.
           anyOf:
-            - type: object
-              required: [limitKindCode, maxSharePct, excessSharePct]
-              properties:
-                limitKindCode: { $ref: "#/components/schemas/LimitKind" }
-                maxSharePct: { $ref: "#/components/schemas/PositiveSharePercent" }
-                excessSharePct: { $ref: "#/components/schemas/SharePercent" }
+            - $ref: "#/components/schemas/ExceededLimit"
             - type: "null"
         limitWarningCode: { type: ["string", "null"], enum: [missing, text, null] }
+    ExceededLimit:
+      type: object
+      description: The limit an ingredient total exceeds and by how much (FR-10).
+      required: [limitKindCode, maxSharePct, excessSharePct]
+      properties:
+        limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+        maxSharePct: { $ref: "#/components/schemas/PositiveSharePercent" }
+        excessSharePct: { $ref: "#/components/schemas/SharePercent" }
     AppliedLimit:
       type: object
       description: An applied limit recorded at approval (table applied_limit).
