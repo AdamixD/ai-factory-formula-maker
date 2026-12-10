@@ -235,7 +235,7 @@ COMMENT ON COLUMN raw_material.trade_name IS 'Trade Name: The supplier''s trade 
 COMMENT ON COLUMN raw_material.function_desc IS 'Function Description: What the raw material does in a formula, such as humektant.';
 COMMENT ON COLUMN raw_material.supplier_name IS 'Supplier Name: The company that supplies the raw material. Class: confidential.';
 COMMENT ON COLUMN raw_material.raw_material_status_code IS 'Raw Material Status Code: Whether the raw material can be chosen for new formula lines. Validation rule: Raw Material Status. Rule: deleted only when used in no formula line (BR-14).';
-COMMENT ON COLUMN raw_material.changed_by_user_account_key IS 'Changed By User Account Key: The senior technologist who last changed the raw material; null after the initial load.';
+COMMENT ON COLUMN raw_material.changed_by_user_account_key IS 'Changed By User Account Key: The senior technologist who last changed the raw material; the System user for the initial load.';
 COMMENT ON COLUMN raw_material.last_change_ts IS 'Last Change Timestamp: When the raw material was last changed or loaded.';
 COMMENT ON COLUMN raw_material.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN raw_material.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';
@@ -281,7 +281,7 @@ COMMENT ON TABLE ingredient IS 'Ingredient: A substance identified by its INCI n
 COMMENT ON COLUMN ingredient.ingredient_key IS 'Ingredient Key: Surrogate key of the ingredient.';
 COMMENT ON COLUMN ingredient.ingredient_uid IS 'Ingredient UID: Identifier of the ingredient in the API.';
 COMMENT ON COLUMN ingredient.inci_name IS 'INCI Name: The INCI name, such as Glycerin. Rule: unique ignoring case and surrounding spaces; renamed only while no raw material consists of it (BR-23).';
-COMMENT ON COLUMN ingredient.changed_by_user_account_key IS 'Changed By User Account Key: The regulatory user who last changed the ingredient or its limits; null after the initial load.';
+COMMENT ON COLUMN ingredient.changed_by_user_account_key IS 'Changed By User Account Key: The regulatory user who last changed the ingredient or its limits; the System user for the initial load.';
 COMMENT ON COLUMN ingredient.last_change_ts IS 'Last Change Timestamp: When the ingredient or its limits last changed or were loaded.';
 COMMENT ON COLUMN ingredient.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN ingredient.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';
@@ -323,7 +323,7 @@ COMMENT ON COLUMN ingredient_limit.max_share_pct IS 'Maximum Share Percent: The 
 COMMENT ON COLUMN ingredient_limit.condition_desc IS 'Condition Description: The text condition, such as wg IFRA. Rule: present exactly when the form is text.';
 COMMENT ON COLUMN ingredient_limit.source_desc IS 'Source Description: Where the limit comes from, such as CosIng - zał. V.';
 COMMENT ON COLUMN ingredient_limit.verification_date IS 'Verification Date: The day regulatory last verified the limit; null until then. Rule: never in the future.';
-COMMENT ON COLUMN ingredient_limit.changed_by_user_account_key IS 'Changed By User Account Key: The regulatory user who last changed or verified the limit; null after the initial load.';
+COMMENT ON COLUMN ingredient_limit.changed_by_user_account_key IS 'Changed By User Account Key: The regulatory user who last changed or verified the limit; the System user for the initial load.';
 COMMENT ON COLUMN ingredient_limit.last_change_ts IS 'Last Change Timestamp: When the limit was last changed, verified or loaded.';
 COMMENT ON COLUMN ingredient_limit.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN ingredient_limit.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';
@@ -377,7 +377,7 @@ COMMENT ON COLUMN limit_change.new_max_share_pct IS 'New Maximum Share Percent: 
 COMMENT ON COLUMN limit_change.new_condition_desc IS 'New Condition Description: The text condition after the change. Rule: present exactly when new_limit_form_code is text.';
 COMMENT ON COLUMN limit_change.source_desc IS 'Source Description: The source of the limit after the change, or of the limit removed.';
 COMMENT ON COLUMN limit_change.verification_date IS 'Verification Date: The verification day of the limit after the change; null when nobody has verified it.';
-COMMENT ON COLUMN limit_change.changed_by_user_account_key IS 'Changed By User Account Key: The regulatory user who made the change; null for the initial load.';
+COMMENT ON COLUMN limit_change.changed_by_user_account_key IS 'Changed By User Account Key: The regulatory user who made the change; the System user for the initial load.';
 COMMENT ON COLUMN limit_change.change_ts IS 'Change Timestamp: When the change was made; the limit after it applies from this moment.';
 COMMENT ON COLUMN limit_change.audit_create_ts IS 'Audit Create Timestamp: When this row was created, set by the database.';
 COMMENT ON COLUMN limit_change.audit_create_by_user_account_key IS 'Audit Create By User Account Key: The user who created this row.';

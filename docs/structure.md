@@ -179,7 +179,9 @@ api/
 │                            the image's migrate and app services (managed by ai-factory-core)
 ├── Dockerfile, Dockerfile.dockerignore   the image, built from the repository root (managed)
 ├── system-packages.txt      the product's Debian packages for the image and CI, each with licence and reason
-├── alembic.ini, migrations/ Alembic; versions/0001_baseline.py is the frozen copy of schema.sql
+├── alembic.ini, migrations/ Alembic; versions/0001_baseline.py is the frozen copy of schema.sql,
+│                            0002 names the System user, 0003 the initial load of the catalogue and
+│                            limits signed by System and the sequence of raw material codes (US-11)
 ├── .env.example             placeholders; .env is git-ignored
 ├── app/
 │   ├── main.py              create_app(): problems, body limit, trace middleware, /health, /ready, router v1
@@ -203,8 +205,9 @@ api/
 │   │                        the effective limit and verification state without a database
 │   ├── compliance/          the compliance flag (BR-16) and the limit impact preview: rules,
 │   │                        repository, service; no router (US-10, the formula reads of US-12)
-│   ├── raw_materials/       models of raw_material and composition (the slice of US-11)
-│   ├── formulas/            models of the ten formula tables (the slice of US-12 and US-13)
+│   ├── raw_materials/       the raw material catalogue, its status and usage in formula lines (US-11)
+│   ├── formulas/            models of the ten formula tables; versions.py: a version's name (US-11);
+│                            the slice of US-12 and US-13
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the

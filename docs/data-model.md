@@ -172,7 +172,7 @@ Kind: master · Subject areas: Catalogue · Exposed: yes
 | function_desc | Description | no | – | – | length 1..80 | – | What the raw material does in a formula, such as humektant. | FR-30; SRC-03@v1 §Surowce |
 | supplier_name | Name | no | – | – | length 1..120 | confidential | The company that supplies the raw material. | FR-30; SRC-03@v1 §Surowce |
 | raw_material_status_code | Code | no | – | Raw Material Status | rule: deleted only when used in no formula line (BR-14) | – | Whether the raw material can be chosen for new formula lines. | FR-04; BR-14; domain-model raw material lifecycle |
-| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The senior technologist who last changed the raw material; null after the initial load. | NFR-02; FR-03 |
+| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The senior technologist who last changed the raw material; the System user for the initial load. | NFR-02; FR-03 |
 | last_change_ts | Timestamp | no | – | – | – | – | When the raw material was last changed or loaded. | NFR-02; FR-03 |
 
 ## composition
@@ -196,7 +196,7 @@ Kind: master · Subject areas: Catalogue · Exposed: yes
 | ingredient_key | Surrogate Key | no | PK | – | – | – | Surrogate key of the ingredient. | – |
 | ingredient_uid | Public Identifier | no | AK2 | – | – | – | Identifier of the ingredient in the API. | – |
 | inci_name | Name | no | AK1 | – | length 1..120, rule: unique ignoring case and surrounding spaces; renamed only while no raw material consists of it (BR-23) | – | The INCI name, such as Glycerin. | FR-28; BR-23; GLOSSARY ingredient; `web/src/domain/ingredient.ts` |
-| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The regulatory user who last changed the ingredient or its limits; null after the initial load. | NFR-02; FR-03; BR-18 |
+| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The regulatory user who last changed the ingredient or its limits; the System user for the initial load. | NFR-02; FR-03; BR-18 |
 | last_change_ts | Timestamp | no | – | – | – | – | When the ingredient or its limits last changed or were loaded. | NFR-02; FR-03 |
 
 ## ingredient_limit
@@ -215,7 +215,7 @@ Kind: master · Subject areas: Catalogue
 | condition_desc | Description | yes | – | – | length 1..200, rule: present exactly when the form is text | – | The text condition, such as wg IFRA. | FR-28; SRC-03@v1 §Limity; `web/src/domain/ingredient.ts` |
 | source_desc | Description | no | – | – | length 1..200 | – | Where the limit comes from, such as CosIng - zał. V. | FR-28; `web/src/domain/ingredient.ts` |
 | verification_date | Date | yes | – | – | rule: never in the future | – | The day regulatory last verified the limit; null until then. | FR-28; GLOSSARY limit, to verify |
-| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The regulatory user who last changed or verified the limit; null after the initial load. | NFR-02; FR-03; BR-18 |
+| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The regulatory user who last changed or verified the limit; the System user for the initial load. | NFR-02; FR-03; BR-18 |
 | last_change_ts | Timestamp | no | – | – | – | – | When the limit was last changed, verified or loaded. | NFR-02; FR-03 |
 
 ## limit_change
@@ -239,7 +239,7 @@ Kind: event · Subject areas: Catalogue · Exposed: yes
 | new_condition_desc | Description | yes | – | – | length 1..200, rule: present exactly when new_limit_form_code is text | – | The text condition after the change. | FR-39 |
 | source_desc | Description | no | – | – | length 1..200 | – | The source of the limit after the change, or of the limit removed. | FR-39; FR-28 |
 | verification_date | Date | yes | – | – | – | – | The verification day of the limit after the change; null when nobody has verified it. | FR-39; FR-28 |
-| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The regulatory user who made the change; null for the initial load. | FR-39; FR-03; BR-18 |
+| changed_by_user_account_key | Surrogate Key | yes | FK | – | – | – | The regulatory user who made the change; the System user for the initial load. | FR-39; FR-03; BR-18 |
 | change_ts | Timestamp | no | – | – | – | – | When the change was made; the limit after it applies from this moment. | FR-39; BR-27 |
 
 ## applied_limit

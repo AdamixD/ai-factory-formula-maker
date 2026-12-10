@@ -35,6 +35,7 @@ from app.ingredients.schemas import (
     SourceDesc,
     VerificationDate,
 )
+from app.raw_materials.schemas import RawMaterialText
 
 VERIFICATION_DATE = TypeAdapter(VerificationDate)
 
@@ -85,4 +86,5 @@ INVARIANTS: dict[str, Check] = {
     "verification-date": verification_date,
     "inci-name": pydantic_check(TypeAdapter(IngredientInput), {}),
     "limit-source": source,
+    "raw-material-text": pydantic_check(TypeAdapter(RawMaterialText), {}),
 }
