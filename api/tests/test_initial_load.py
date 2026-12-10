@@ -110,8 +110,9 @@ def migrate(url: URL) -> None:
 
 @pytest.fixture(scope="module")
 def loaded_url() -> Iterator[URL]:
-    """A database migrated afresh to head, shared by this module's tests, which only read it
-    (except the last, which changes one raw material and upgrades again)."""
+    """A database migrated afresh to head, shared by this module's tests. Two of them write: one
+    adds a raw material after the load's S-016, one changes S-001 and upgrades again; the others
+    read only the loaded rows, which neither changes except S-001's status."""
     with throwaway_database() as url:
         migrate(url)
         yield url
@@ -281,6 +282,7 @@ def test_the_first_new_raw_material_gets_s017(api: Api, engine: Engine) -> None:
 
 def test_an_upgrade_again_keeps_a_users_change(api: Api, engine: Engine, loaded_url: URL) -> None:
     listed = api.call("GET", "/v1/raw-materials", roles=SENIOR_TECHNOLOGIST, subject="senior-1").json()
+    before = sorted(row["rawMaterialCode"] for row in listed)
     s001 = next(row for row in listed if row["rawMaterialCode"] == "S-001")
     changed = api.call(
         "PUT",
@@ -294,7 +296,5 @@ def test_an_upgrade_again_keeps_a_users_change(api: Api, engine: Engine, loaded_
     assert rows(
         engine, "SELECT raw_material_status_code FROM raw_material WHERE raw_material_code = 'S-001'"
     ) == [{"raw_material_status_code": "inactive"}]
-    assert (
-        rows(engine, "SELECT count(*) AS n FROM raw_material WHERE raw_material_code LIKE 'S-0%'")[0]["n"]
-        == 17
-    )
+    after = sorted(r["raw_material_code"] for r in rows(engine, "SELECT raw_material_code FROM raw_material"))
+    assert after == before  # the load did not run again

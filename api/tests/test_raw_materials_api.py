@@ -8,12 +8,20 @@ are emptied before each test, so the catalogue starts empty and the next code is
 from __future__ import annotations
 
 import datetime
+import time
 import uuid
-from typing import Any
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.ingredients.models import Ingredient
+from app.raw_materials import repository
+from app.raw_materials.models import RawMaterial
+from app.raw_materials.service import RawMaterialService
 from tests.api_support import REGULATORY, SENIOR_TECHNOLOGIST, TECHNOLOGIST, Api
 
 pytestmark = pytest.mark.db
@@ -111,6 +119,63 @@ def test_a_refused_create_burns_no_code(api: Api, glycerin: str) -> None:
     assert api.call("POST", PATH, body(str(uuid.uuid4())), **EDITOR).status_code == 409
     assert api.call("POST", PATH, body(glycerin, tradeName=" "), **EDITOR).status_code == 422
     assert create(api, glycerin)["rawMaterialCode"] == "S-017"
+
+
+def test_an_ingredient_deleted_after_the_check_is_refused_by_the_key(
+    api: Api, glycerin: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ingredient's deletion committed between the check and the insert (research R5)."""
+    deleted = Ingredient(ingredient_key=987654, ingredient_uid=uuid.UUID(glycerin), inci_name="Glycerin")
+    monkeypatch.setattr(repository, "ingredient_by_uid", lambda *args, **kwargs: deleted)
+    response = api.call("POST", PATH, body(glycerin), **EDITOR)
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "ingredient-unknown"
+    assert api.scalar("SELECT count(*) FROM raw_material") == 0
+
+
+def test_another_integrity_error_of_a_raw_material_is_raised_again() -> None:
+    class Failing:
+        rolled_back = False
+
+        def flush(self) -> None:
+            raise IntegrityError(
+                "INSERT INTO composition", {}, Exception("ck_composition_composition_share_pct")
+            )
+
+        def rollback(self) -> None:
+            self.rolled_back = True
+
+    session = Failing()
+    service = RawMaterialService(cast(Any, session), cast(Any, None))
+    with pytest.raises(IntegrityError):
+        service.finish(RawMaterial(raw_material_code="S-017"))
+    assert session.rolled_back
+
+
+def test_a_deletion_waits_for_a_line_being_added_and_then_is_refused(api: Api, glycerin: str) -> None:
+    created = create(api, glycerin)
+    key = key_of(api, created)
+    api.formula("KN-07", [(1, "A", "draft", [])])
+    phase = api.scalar("SELECT phase_key FROM phase")
+    with Session(api.engine) as other:
+        # Another writer adds a line of the raw material and holds its row until it commits (R5).
+        other.execute(text("SELECT 1 FROM raw_material WHERE raw_material_key = :k FOR UPDATE"), {"k": key})
+        with ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(api.call, "DELETE", f"{PATH}/{created['id']}", None, **EDITOR)
+            time.sleep(0.5)
+            assert not pending.done()  # the deletion waits for the row
+            other.execute(
+                text(
+                    "INSERT INTO formula_line (phase_key, raw_material_key, line_share_pct, qs_flag, "
+                    "position_seq_num, audit_create_by_user_account_key, audit_update_by_user_account_key) "
+                    "VALUES (:p, :k, 1, false, 1, 1, 1)"
+                ),
+                {"p": phase, "k": key},
+            )
+            other.commit()
+            response = pending.result(timeout=10)
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "raw-material-in-use"
 
 
 def test_an_unused_raw_material_changes_its_texts_and_ingredient(
@@ -284,6 +349,9 @@ def test_a_used_raw_material_is_made_inactive_and_active_again(api: Api, glyceri
     inactive = status(api, created, "inactive", subject="senior-2")
     assert inactive["rawMaterialStatusCode"] == "inactive"
     assert inactive["changedBy"]["userName"] == "senior-2"
+    assert datetime.datetime.fromisoformat(inactive["lastChangeTs"]) > datetime.datetime.fromisoformat(
+        created["lastChangeTs"]
+    )
     listed = api.call("GET", PATH, **EDITOR).json()
     assert [row["rawMaterialStatusCode"] for row in listed] == ["inactive"]
     assert status(api, inactive, "active")["rawMaterialStatusCode"] == "active"

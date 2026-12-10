@@ -55,11 +55,11 @@ SHEET: Origin = ("wewnętrzny (arkusz limitów)", "2026-09-02")
 PROCEDURE: Origin = ("PR-RD-04 pkt 5.1", "2026-06-15")
 
 
-def number(value: str) -> Form:
+def number_form(value: str) -> Form:
     return ("number", Decimal(value), None)
 
 
-def text(condition: str) -> Form:
+def text_form(condition: str) -> Form:
     return ("text", None, condition)
 
 
@@ -75,17 +75,35 @@ LIMITS: list[tuple[str, str, Form, Form, Origin]] = [
             "Butyrospermum Parkii Butter",
         )
     ],
-    ("Glycerin", "internal", number("15.000"), number("20.000"), SHEET),
-    ("Niacinamide", "internal", number("5.000"), number("5.000"), PROCEDURE),
-    ("Sodium Hyaluronate", "internal", number("2.000"), number("2.000"), PROCEDURE),
-    ("Tocopherol", "internal", number("1.000"), number("1.000"), SHEET),
-    ("Phenoxyethanol", "legal", number("1.000"), number("1.000"), ("CosIng \u2013 zał. V", "2026-09-02")),
-    ("Phenoxyethanol", "internal", number("0.800"), number("1.000"), PROCEDURE),
-    ("Salicylic Acid", "legal", number("2.000"), number("3.000"), ("CosIng \u2013 zał. III", "2026-09-02")),
-    ("Salicylic Acid", "internal", number("2.000"), number("3.000"), PROCEDURE),
-    ("Parfum", "legal", text("wg IFRA"), text("wg IFRA"), ("certyfikat IFRA dostawcy", "2026-10-15")),
-    ("Xanthan Gum", "internal", number("1.500"), number("1.500"), SHEET),
-    ("Citric Acid", "internal", text("q.s. do pH 5,0\u20135,5"), text("q.s."), SHEET),
+    ("Glycerin", "internal", number_form("15.000"), number_form("20.000"), SHEET),
+    ("Niacinamide", "internal", number_form("5.000"), number_form("5.000"), PROCEDURE),
+    ("Sodium Hyaluronate", "internal", number_form("2.000"), number_form("2.000"), PROCEDURE),
+    ("Tocopherol", "internal", number_form("1.000"), number_form("1.000"), SHEET),
+    (
+        "Phenoxyethanol",
+        "legal",
+        number_form("1.000"),
+        number_form("1.000"),
+        ("CosIng \u2013 zał. V", "2026-09-02"),
+    ),
+    ("Phenoxyethanol", "internal", number_form("0.800"), number_form("1.000"), PROCEDURE),
+    (
+        "Salicylic Acid",
+        "legal",
+        number_form("2.000"),
+        number_form("3.000"),
+        ("CosIng \u2013 zał. III", "2026-09-02"),
+    ),
+    ("Salicylic Acid", "internal", number_form("2.000"), number_form("3.000"), PROCEDURE),
+    (
+        "Parfum",
+        "legal",
+        text_form("wg IFRA"),
+        text_form("wg IFRA"),
+        ("certyfikat IFRA dostawcy", "2026-10-15"),
+    ),
+    ("Xanthan Gum", "internal", number_form("1.500"), number_form("1.500"), SHEET),
+    ("Citric Acid", "internal", text_form("q.s. do pH 5,0\u20135,5"), text_form("q.s."), SHEET),
     # Ethylhexylglycerin: no limit (missing).
 ]
 

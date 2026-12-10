@@ -12,7 +12,7 @@ from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 
 from app.accounts import repository as accounts
 from app.accounts.models import UserAccount
@@ -145,10 +145,14 @@ class RawMaterialService:
         raw_material.last_change_ts = ingredients.now(self.session)
 
     def finish(self, raw_material: models.RawMaterial) -> schemas.RawMaterial:
-        """Commit; an ingredient deleted meanwhile (its key lock lost to the deletion) is a 409 (R5)."""
+        """Commit; an ingredient deleted meanwhile (its key lock lost to the deletion) is a 409 (R5).
+
+        pg8000 raises a foreign key violation (SQLSTATE 23503) as `ProgrammingError`, not as
+        `IntegrityError`, so the constraint is matched on any driver error and others are raised.
+        """
         try:
             self.session.flush()
-        except IntegrityError as exc:
+        except DBAPIError as exc:
             self.session.rollback()
             if "fk_ingredient_composition" in str(exc.orig):
                 raise ingredient_unknown() from exc
