@@ -27,6 +27,13 @@ describe("the application roles of each directory group (ADR-0002)", () => {
     expect(isMarketingViewer({ roles: ["Formula.Viewer"] })).toBe(true);
     expect(isMarketingViewer({ roles: [...ROLES_OF_GROUP.technologist] })).toBe(false);
   });
+
+  it("names every group of a member of several, without the groups a larger one covers", () => {
+    const both = [...new Set([...ROLES_OF_GROUP.technologist, ...ROLES_OF_GROUP.regulatory])];
+    expect(groupsOf(both)).toEqual(["technologist", "regulatory"]);
+    const senior = [...new Set([...ROLES_OF_GROUP.senior_technologist, ...ROLES_OF_GROUP.head_of_rd])];
+    expect(groupsOf(senior)).toEqual(["senior_technologist", "head_of_rd"]);
+  });
 });
 
 describe("initialsOf", () => {

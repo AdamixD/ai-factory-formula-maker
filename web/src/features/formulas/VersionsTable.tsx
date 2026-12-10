@@ -47,7 +47,7 @@ const byAge = (a: FormulaVersion, b: FormulaVersion) => a.versionSeqNum - b.vers
 export interface VersionsProps {
   formula: Formula;
   user: CurrentUser | null;
-  /** The user sees work in progress: tick boxes and "Porównaj" (FR-33, not for marketing). */
+  /** The user sees work in progress: tick boxes and "Porównaj" (FR-36, not for marketing). */
   withWork: boolean;
   /** The id of the version the page shows. */
   chosen: string | null;

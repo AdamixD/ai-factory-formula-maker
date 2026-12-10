@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { sampleId } from "@/mocks/data/ids";
 import { compareCompositions } from "./comparison";
 import type { Composition, FormulaLine, PhaseLetter } from "./composition";
 
 // The comparison of two versions (US-06; FR-36; specs/029-parallel-variants research R8; T-03).
 
 let id = 0;
-const uuid = (n: number) => `00000009-0000-4000-8000-${String(n).padStart(12, "0")}`;
 /** A line as the API answers it; a q.s. line carries its computed share. */
 const line = (code: string, share: string, qs = false): FormulaLine => ({
-  id: uuid(++id),
+  id: sampleId("line", ++id),
   rawMaterial: {
-    id: uuid(1000 + Number(code.slice(2))),
+    id: sampleId("rawMaterial", Number(code.slice(2))),
     rawMaterialCode: code,
     tradeName: `Surowiec ${code}`,
     inciName: code === "S-001" ? "Aqua" : `INCI ${code}`,
@@ -20,7 +20,7 @@ const line = (code: string, share: string, qs = false): FormulaLine => ({
   lineSharePct: share,
   qsFlag: qs,
 });
-const phase = (letter: PhaseLetter, lines: FormulaLine[]) => ({ id: uuid(++id), phaseLetterCode: letter, phaseDesc: "", lines });
+const phase = (letter: PhaseLetter, lines: FormulaLine[]) => ({ id: sampleId("phase", ++id), phaseLetterCode: letter, phaseDesc: "", lines });
 const side = (...phases: ReturnType<typeof phase>[]): Pick<Composition, "phases"> => ({ phases });
 
 describe("compareCompositions", () => {

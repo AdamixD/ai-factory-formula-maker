@@ -12,7 +12,7 @@ import { type FormulaRow, formulaColumns, rowOf } from "./columns";
 import { CURRENT_STATUS, options, PRODUCT_TYPE_TERM, WORK_STATUS } from "./labels";
 import { formulasSearch } from "./search";
 
-// The formula list (US-01; FR-05, FR-21, FR-25): every formula the signed-in person may see,
+// The formula list (US-01; FR-05, FR-31, FR-37): every formula the signed-in person may see,
 // with the version in force and, for R&D and regulatory, the version in progress. Technologists
 // and senior technologists create a formula from here (US-03; FR-06), also from the empty list.
 

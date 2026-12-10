@@ -12,6 +12,7 @@ import { today } from "@/domain/change";
 import { ProductTypeSchema } from "@/domain/formula";
 import { decimalText, PositiveSharePercentSchema, thousandthsOf } from "@/domain/decimal";
 import { type Ingredient, type Limit, type LimitForm as Form, LimitFormSchema, LimitKindSchema, LimitSourceSchema, sameSlot, verificationDateSchema } from "@/domain/ingredient";
+import { decimalOfShare } from "@/lib/approval-terms";
 import { fieldTexts, refusalText } from "@/lib/refusals";
 import { KIND, percentText, PRODUCT_TYPE } from "@/lib/limit-terms";
 import { FORM_TYPE, type FormType } from "./labels";
@@ -55,13 +56,9 @@ type Values = z.infer<ReturnType<typeof schemaFor>>;
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: Ingredient | null };
 
 function defaultsOf(limit: Limit | undefined, todayIso: string): Values {
-  const format = (value: string) => {
-    const thousandths = thousandthsOf(value);
-    return `${Math.floor(thousandths / 1000)},${String(thousandths % 1000).padStart(3, "0")}`;
-  };
   return {
     type: limit ? limit.limitFormCode : "number",
-    value: limit?.limitFormCode === "number" && limit.maxSharePct ? format(limit.maxSharePct) : "",
+    value: limit?.limitFormCode === "number" && limit.maxSharePct ? decimalOfShare(limit.maxSharePct) : "",
     text: limit?.limitFormCode === "text" ? (limit.conditionDesc ?? "") : "",
     source: limit?.sourceDesc ?? "",
     verifiedAt: todayIso,

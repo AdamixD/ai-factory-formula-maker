@@ -57,7 +57,13 @@ export function batchOfParam(value: string): ChosenBatch | null {
 }
 
 /** The pilot batch (SRC-04@v1 §Ustalenia): the size "Partia" opens with, 5 kg written once (#21 R2-3). */
-export const DEFAULT_BATCH: ChosenBatch = batchOfParam("5kg") ?? { text: "5", unit: "kg", size: 50_000 };
+export const DEFAULT_BATCH: ChosenBatch = pilotBatch();
+
+function pilotBatch(): ChosenBatch {
+  const batch = batchOfParam("5kg");
+  if (!batch) throw new Error("The pilot batch 5kg is not a valid batch size.");
+  return batch;
+}
 
 /** The unit a batch of a size shows its masses in (BR-17). */
 export const unitOf = (size: number): BatchUnit => (size <= GRAM_LIMIT ? "g" : "kg");

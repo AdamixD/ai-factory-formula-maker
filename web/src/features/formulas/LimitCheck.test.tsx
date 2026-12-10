@@ -8,7 +8,7 @@ import { renderApp } from "@/test/render";
 import { formulaId, ingredientId, PERSON_IDS, versionId } from "@/mocks/data/ids";
 
 // The limit check, the product type of a version and the compliance flag on the formula page
-// (US-04; FR-10, FR-25, FR-27, FR-29; specs/017-limit-check spec US-1…US-3).
+// (US-04; FR-10, FR-37, FR-27, FR-29; specs/017-limit-check spec US-1…US-3).
 
 const limits = () => screen.findByRole("table", { name: "Limity składników" });
 const rowsOf = (table: HTMLElement) => within(table).getAllByRole("row", { hidden: true }).slice(1);

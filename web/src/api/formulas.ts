@@ -9,7 +9,7 @@ import { isNotFound, request } from "./client";
 
 const json = (method: string, body?: unknown): RequestInit => (body === undefined ? { method } : { method, body: JSON.stringify(body) });
 
-/** The formulas the signed-in user may see (FR-05, FR-21; listFormulas). */
+/** The formulas the signed-in user may see (FR-05, FR-31; listFormulas). */
 export async function listFormulas(): Promise<FormulaSummary[]> {
   return FormulaSummaryListSchema.parse(await request("/v1/formulas"));
 }

@@ -6,7 +6,7 @@ import type { FormulaSummary } from "@/domain/formula";
 import { Current, Work } from "./cells";
 import { CURRENT_STATUS, type CurrentStatus, PRODUCT_TYPE_TERM, WORK_STATUS, type WorkStatus } from "./labels";
 
-// The columns of the formula list (FR-05, FR-21, FR-25; specs/006-walking-skeleton research R5).
+// The columns of the formula list (FR-05, FR-31, FR-37; specs/006-walking-skeleton research R5).
 // A filter of the data table compares one value per row, so the version in force and the version
 // in progress have a status value each (`current`, `work`) and show the version in their cell; the
 // "W toku" filter matches a formula by any of its open variants (US-06, research R6).
@@ -39,7 +39,7 @@ export function rowOf(summary: FormulaSummary): FormulaRow {
   };
 }
 
-/** The columns for a role: marketing sees neither the work in progress nor its author (FR-21). */
+/** The columns for a role: marketing sees neither the work in progress nor its author (FR-31). */
 export function formulaColumns(options: { withWork: boolean }): DataColumn<FormulaRow>[] {
   const columns: DataColumn<FormulaRow>[] = [
     withCell(textColumn<FormulaRow>("number", "Numer", { variant: "mono", hideable: false }), (row) => (

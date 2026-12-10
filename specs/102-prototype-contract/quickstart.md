@@ -24,8 +24,14 @@ From the repository root on `feat/102-prototype-contract`.
    cd web && npm run e2e
    ```
 
-4. The screenshot baselines (CI `react.yml`): only the states of spec FR-010 differ – the formula
-   and raw material headers while loading or failed, the taken-number refusals.
+4. The screenshot baselines: only the six states of spec FR-010 change – the formula and raw
+   material headers while loading or failed (`states.spec.ts` "formula loading", "formula error";
+   `raw-materials.spec.ts` "details error"), the taken-number refusals (`formula-new.spec.ts`
+   "existing number"; `formula-drafts.spec.ts` "reserved number refused", "copy refused for a
+   number in use"). The two region captures of `formula-drafts.spec.ts` are rendered locally in
+   core's container (`npm run e2e:update -- <spec>:<line>`); the four page captures come from one CI
+   `react.yml` run of the pushed branch (`npm run e2e:accept -- <run>`, then restore any other
+   image it brings), committed once before the merge.
 
 5. By hand: open the prototype (`cd web && npm run dev`), sign in as Tomasz Wróbel, open KN-07 from
    the list; the address shows the formula's id and the page shows what prototype v1 showed.

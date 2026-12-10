@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sampleId } from "@/mocks/data/ids";
 import { type FormulaLine, inactiveRawMaterials, type Phase, shareOf, sumOf, totalOf } from "./composition";
 import { decimalText, percentOf, thousandthsOf } from "./decimal";
 
@@ -7,11 +8,10 @@ import { decimalText, percentOf, thousandthsOf } from "./decimal";
 // raw material once per phase) live in tests/vectors/ (src/domain/invariants.test.ts).
 
 let next = 0;
-const uuid = (n: number) => `00000009-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const line = (code: string, share: string | null, options: { qs?: boolean; inci?: string; active?: boolean } = {}): FormulaLine => ({
-  id: uuid(++next),
+  id: sampleId("line", ++next),
   rawMaterial: {
-    id: uuid(1000 + Number(code.slice(2))),
+    id: sampleId("rawMaterial", Number(code.slice(2))),
     rawMaterialCode: code,
     tradeName: code,
     inciName: options.inci ?? code,
@@ -21,7 +21,7 @@ const line = (code: string, share: string | null, options: { qs?: boolean; inci?
   lineSharePct: share,
   qsFlag: options.qs ?? false,
 });
-const phase = (lines: FormulaLine[], letter: Phase["phaseLetterCode"] = "a"): Phase => ({ id: uuid(++next), phaseLetterCode: letter, phaseDesc: "", lines });
+const phase = (lines: FormulaLine[], letter: Phase["phaseLetterCode"] = "a"): Phase => ({ id: sampleId("phase", ++next), phaseLetterCode: letter, phaseDesc: "", lines });
 const of = (...shares: string[]) => ({ phases: [phase(shares.map((s, i) => line(`S-${100 + i}`, s)))] });
 
 describe("decimals (BR-03, BR-17)", () => {
@@ -68,7 +68,7 @@ describe("totalOf (FR-09, BR-01)", () => {
 describe("inactiveRawMaterials (FR-04)", () => {
   it("lists each inactive raw material once", () => {
     const inactive = line("S-012", "0.1", { active: false });
-    const again = { ...line("S-012", "0.2", { active: false }), id: uuid(999) };
+    const again = { ...line("S-012", "0.2", { active: false }), id: sampleId("line", 999) };
     expect(inactiveRawMaterials({ phases: [phase([line("S-001", "1"), inactive]), phase([again], "c")] }).map((r) => r.rawMaterialCode)).toEqual(["S-012"]);
   });
 });

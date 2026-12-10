@@ -24,10 +24,10 @@ import {
   versionById,
   withFlags,
 } from "../store";
-import { authorise, forbidden, invalid, notFound, now, parse, refused } from "./http";
+import { authorise, forbidden, invalid, notFound, now, parse, provisional, refused } from "./http";
 
 // Formulas, versions, variants and draft compositions of the prototype as contracts/openapi.yaml
-// has them (FR-05…FR-10, FR-21, FR-27, FR-32; listFormulas, createFormula, getFormula, startVariant,
+// has them (FR-05…FR-10, FR-31, FR-27, FR-32; listFormulas, createFormula, getFormula, startVariant,
 // updateFormulaVersion, getComposition, the phase and line operations, getInciList). The mock
 // filters by the caller's roles as the API does: a marketing viewer (Formula.Viewer without
 // Formula.Reader) receives only formulas with an approved version, without the work in progress,
@@ -233,7 +233,7 @@ export const formulaHandlers = [
     if (user instanceof Response) return user;
     const found = versionById(String(params.formulaVersionId));
     if (!found) return notFound("formula version");
-    if (!mayHaveSheet(found.version)) return refused("version-not-approved", "The version was never approved.");
+    if (!mayHaveSheet(found.version)) return provisional("version-not-approved", "The version was never approved.");
     const composition = compositionOf(found.version);
     if (!composition) return notFound("formula version");
     const lines = composition.phases.flatMap((p) => p.lines.map((l) => ({ inciName: l.rawMaterial.inciName, lineSharePct: l.lineSharePct, qsFlag: l.qsFlag })));
@@ -255,7 +255,7 @@ export const formulaHandlers = [
     }
     const composition = compositionOf(found.version);
     const sheet = composition ? sheetOf(withFlags(found.formula), found.version, composition, decigramsOf(size.data)) : null;
-    return sheet ? HttpResponse.json(sheet) : refused("version-not-approved", "The version was never approved.");
+    return sheet ? HttpResponse.json(sheet) : provisional("version-not-approved", "The version was never approved.");
   }),
   http.get("/v1/formula-versions/:formulaVersionId/composition", async ({ params }) => {
     const scenario = await scenarioResponse("composition", {});

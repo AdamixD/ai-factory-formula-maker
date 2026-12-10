@@ -124,7 +124,7 @@ const formulaDetails = createRoute({
     </RequireRole>
   ),
 });
-// "Porównanie" of two versions or variants (US-06, FR-33): not for marketing, like the work in progress.
+// "Porównanie" of two versions or variants (US-06, FR-36): not for marketing, like the work in progress.
 const formulaCompare = createRoute({
   getParentRoute: () => formula,
   path: "compare",

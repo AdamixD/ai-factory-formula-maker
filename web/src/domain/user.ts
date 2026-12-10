@@ -27,7 +27,7 @@ export type UserRef = z.infer<typeof UserRefSchema>;
 export const CurrentUserSchema = UserRefSchema.extend({ roles: z.array(RoleSchema).min(1) });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
-/** The five directory groups of the business roles (ADR-0001). */
+/** The five directory groups of the business roles (ADR-0002). */
 export const GROUPS = ["technologist", "senior_technologist", "head_of_rd", "regulatory", "marketing_viewer"] as const;
 export type Group = (typeof GROUPS)[number];
 

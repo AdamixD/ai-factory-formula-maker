@@ -3,7 +3,7 @@ import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
 import { formulaId, PERSON_IDS, versionId } from "./ids";
 
-// US-09 (#34) taking over, discarding and copying a draft (FR-22, FR-23, FR-24): KN-07 has v2 in
+// US-09 (#34) taking over, discarding and copying a draft (FR-22, FR-23, FR-35): KN-07 has v2 in
 // force, v3 A (draft, Tomasz Wróbel) and v3 B (submitted, Kamil Duda); TN-03 has only the draft
 // v1 A (Kamil Duda). Every state captures its section or table ({ region }); a dialog is captured
 // as a fragment – the question and the buttons of a confirmation, the form of the copy – because its translucent

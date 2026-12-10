@@ -38,7 +38,7 @@ export const WORK_STATUS: StatusOptions<WorkStatus> = {
   none: { label: "Brak", tone: "neutral" },
 };
 
-/** The flag of FR-25, next to the version in force. */
+/** The flag of FR-37, next to the version in force. */
 export const NOT_COMPLIANT = CURRENT_STATUS["not-compliant"].label;
 
 export const options = <T extends string>(labels: StatusOptions<T>) =>

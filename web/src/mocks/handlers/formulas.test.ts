@@ -23,7 +23,7 @@ import { formulaId, ingredientId, PERSON_IDS, rawMaterialId, versionId } from "@
 import { refusal, signInAs } from "@/test/api";
 
 // The formula mock answers as contracts/openapi.yaml has it and filters by the caller's roles
-// (FR-05, FR-21, BR-19).
+// (FR-05, FR-31, BR-19).
 
 const KN07 = formulaId("KN-07");
 const V3A = versionId("KN-07", "3A");

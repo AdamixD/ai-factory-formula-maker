@@ -115,6 +115,7 @@ describe("ingredients mock", () => {
   it("adds a unique ingredient and renames or deletes only one no raw material uses (BR-23)", async () => {
     await signInAs("ewa");
     expect(await refusal(createIngredient({ inciName: " glycerin " }))).toMatchObject({ status: 409, code: "ingredient-name-taken" });
+    expect(await refusal(createIngredient({ inciName: "   " }))).toMatchObject({ status: 422, fields: { "/inciName": "inci-name-blank" } });
     const created = await createIngredient({ inciName: "Bisabolol" });
     expect(created).toMatchObject({ inciName: "Bisabolol", limits: [], rawMaterials: [] });
     expect((await renameIngredient(created.id, { inciName: "alpha-Bisabolol" })).inciName).toBe("alpha-Bisabolol");

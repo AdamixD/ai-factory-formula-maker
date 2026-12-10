@@ -6,7 +6,7 @@ import { signIn, signOut } from "@/api/session";
 import { renderApp } from "@/test/render";
 import { formulaId, ingredientId, PERSON_IDS, rawMaterialId, versionId } from "@/mocks/data/ids";
 
-// Parallel variants on the formula page and the comparison (US-06; FR-32, FR-33; spec US-1…US-4).
+// Parallel variants on the formula page and the comparison (US-06; FR-32, FR-36; spec US-1…US-4).
 // KN-07: v2 in force, v3 A (draft, Tomasz Wróbel), v3 B (submitted, Kamil Duda); TN-03: v1 A only.
 
 const versions = () => screen.findByRole("table", { name: /^Wersje receptury/ });

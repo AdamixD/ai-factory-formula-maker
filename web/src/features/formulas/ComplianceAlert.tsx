@@ -7,7 +7,7 @@ import type { ComplianceIssue } from "@/domain/limit-check";
 import { KIND, MISSING, NOT_RESTRICTED, percentText } from "@/lib/limit-terms";
 import { FIX_IS_NEW_VERSION, NOT_COMPLIANT } from "./labels";
 
-// The compliance flag of an approved version, explained (US-04; FR-25, BR-16; spec FR-012): per
+// The compliance flag of an approved version, explained (US-04; FR-37, BR-16; spec FR-012): per
 // flagged ingredient its total, the limit applied at approval and the current limit. Shown only to
 // people who see the composition (spec Clarifications 3a).
 

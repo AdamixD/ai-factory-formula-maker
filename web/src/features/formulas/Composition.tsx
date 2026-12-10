@@ -33,7 +33,7 @@ import { chosenVersion } from "./versions";
 // version with its total. The author of a draft changes it here and every change is saved at once
 // (spec Clarifications); everyone else who sees the work reads it. Under the total, the limit
 // check of the version for its product type, which the author of a draft may change; an approved
-// version that exceeds a limit lowered since its approval says so (US-04; FR-10, FR-25, FR-27).
+// version that exceeds a limit lowered since its approval says so (US-04; FR-10, FR-37, FR-27).
 
 const versionLabel = (v: FormulaVersion) => `${versionName(v)} · ${VERSION_STATE[v.versionStatusCode].label} · ${v.author.userName}`;
 

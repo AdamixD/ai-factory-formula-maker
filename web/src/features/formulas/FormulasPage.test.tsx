@@ -15,7 +15,7 @@ async function loadedTable() {
   return table;
 }
 
-// The formula list (US-01 US1, US3; FR-05, FR-21, FR-25).
+// The formula list (US-01 US1, US3; FR-05, FR-31, FR-37).
 describe("FormulasPage", () => {
   it("shows a technologist all eight formulas with the version in force and in progress", async () => {
     renderApp("/formulas", { as: PERSON_IDS.tomasz });

@@ -59,6 +59,26 @@ describe("create a formula", () => {
     expect(screen.getByLabelText("Numer receptury")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("shows the API's invalid field (422 errors[]) at its field in today's words", async () => {
+    server.use(
+      http.post("/v1/formulas", () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "Unprocessable Content", status: 422, detail: "The request is not valid.", errors: [{ pointer: "/formulaName", code: "formula-name-blank", detail: "blank" }] },
+          { status: 422, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    const u = userEvent.setup();
+    renderApp("/formulas/new", { as: PERSON_IDS.kamil });
+    await u.type(await screen.findByLabelText("Numer receptury"), "KR-16");
+    await u.type(screen.getByLabelText("Nazwa"), "Krem");
+    await u.click(screen.getByRole("radio", { name: /leave-on/ }));
+    await u.click(screen.getByRole("button", { name: "Utwórz recepturę" }));
+    expect(await screen.findAllByText("Podaj nazwę receptury")).not.toHaveLength(0);
+    expect(screen.getByLabelText("Nazwa")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Numer receptury")).not.toHaveAttribute("aria-invalid", "true");
+  });
+
   it("creates the formula and opens its draft v1 with empty phases A, B and C", async () => {
     const u = userEvent.setup();
     renderApp("/formulas/new", { as: PERSON_IDS.kamil });
