@@ -35,6 +35,15 @@ REGULATORY = [
     "Ingredient.Reader",
     "Ingredient.Editor",
 ]
+SENIOR_TECHNOLOGIST = [
+    "Formula.Viewer",
+    "Formula.Reader",
+    "Formula.Author",
+    "Formula.Reviewer",
+    "RawMaterial.Reader",
+    "RawMaterial.Editor",
+    "Ingredient.Reader",
+]
 TECHNOLOGIST = [
     "Formula.Viewer",
     "Formula.Reader",
@@ -62,6 +71,8 @@ class Api:
         with self.engine.begin() as connection:
             connection.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
             connection.execute(text("DELETE FROM user_account WHERE subject_id <> 'system'"))
+            # The next code after the initial load's S-016 (US-11 research R3).
+            connection.execute(text("ALTER SEQUENCE raw_material_code_seq RESTART WITH 17"))
 
     def headers(self, roles: Sequence[str] = REGULATORY, subject: str = "regulatory-1") -> dict[str, str]:
         profile = self.issuer.profile
@@ -80,6 +91,21 @@ class Api:
             return connection.execute(text(sql), params).scalar()
 
     # ------------------------------------------------------------------ seeds (System user, key 1)
+
+    def ingredient(self, inci_name: str) -> int:
+        """An ingredient without limits, signed by the System user."""
+        with self.engine.begin() as connection:
+            key = connection.execute(
+                text(
+                    "INSERT INTO ingredient (inci_name, last_change_ts, audit_create_by_user_account_key, "
+                    "audit_update_by_user_account_key) VALUES (:n, now(), 1, 1) RETURNING ingredient_key"
+                ),
+                {"n": inci_name},
+            ).scalar_one()
+        return int(key)
+
+    def ingredient_uid(self, inci_name: str) -> str:
+        return str(self.scalar("SELECT ingredient_uid FROM ingredient WHERE inci_name = :n", n=inci_name))
 
     def ingredient_key(self, inci_name: str) -> int:
         return int(self.scalar("SELECT ingredient_key FROM ingredient WHERE inci_name = :n", n=inci_name))
@@ -167,6 +193,47 @@ class Api:
                     {"v": version, "state": state, "share": Decimal(share) if share else None, "inci": inci},
                 )
         return int(version)
+
+    def formula(self, formula_num: str, versions: Sequence[tuple[int, str, str, Sequence[int]]]) -> int:
+        """A formula named "Formula <num>" with `versions` (number, letter, status, raw material keys
+        of its lines in one phase); nothing else of the formula is checked (US-11 usage)."""
+        with self.engine.begin() as connection:
+            formula = connection.execute(
+                text(
+                    "INSERT INTO formula (formula_num, formula_name, formula_status_code, "
+                    "audit_create_by_user_account_key, audit_update_by_user_account_key) "
+                    "VALUES (:num, :name, 'in_use', 1, 1) RETURNING formula_key"
+                ),
+                {"num": formula_num, "name": f"Formula {formula_num}"},
+            ).scalar_one()
+            for number, letter, status, raw_materials in versions:
+                version = connection.execute(
+                    text(
+                        "INSERT INTO formula_version (formula_key, version_seq_num, variant_letter_code, "
+                        "version_status_code, product_type_code, author_user_account_key, last_change_ts, "
+                        "audit_create_by_user_account_key, audit_update_by_user_account_key) "
+                        "VALUES (:f, :n, :l, :s, 'leave_on', 1, now(), 1, 1) RETURNING formula_version_key"
+                    ),
+                    {"f": formula, "n": number, "l": letter, "s": status},
+                ).scalar_one()
+                phase = connection.execute(
+                    text(
+                        "INSERT INTO phase (formula_version_key, phase_letter_code, phase_desc, "
+                        "audit_create_by_user_account_key, audit_update_by_user_account_key) "
+                        "VALUES (:v, 'a', 'Phase A', 1, 1) RETURNING phase_key"
+                    ),
+                    {"v": version},
+                ).scalar_one()
+                for position, raw_material in enumerate(raw_materials, start=1):
+                    connection.execute(
+                        text(
+                            "INSERT INTO formula_line (phase_key, raw_material_key, line_share_pct, qs_flag, "
+                            "position_seq_num, audit_create_by_user_account_key, "
+                            "audit_update_by_user_account_key) VALUES (:p, :rm, 1, false, :pos, 1, 1)"
+                        ),
+                        {"p": phase, "rm": raw_material, "pos": position},
+                    )
+        return int(formula)
 
 
 def today_in_poland() -> str:
