@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderApp } from "@/test/render";
+import { ingredientId, PERSON_IDS } from "@/mocks/data/ids";
 
 // The ingredient dictionary (US-02 US3; FR-28, BR-05; research.md R5).
 
@@ -18,7 +19,7 @@ const rowOf = (table: HTMLElement, inci: string) => {
 
 describe("IngredientsPage", () => {
   it("shows the effective limit per product type with its kind", async () => {
-    renderApp("/ingredients", { as: "u-tomasz-wrobel" });
+    renderApp("/ingredients", { as: PERSON_IDS.tomasz });
     const table = await loadedTable();
     const cells = (inci: string) => within(rowOf(table, inci)).getAllByRole("cell").map((cell) => cell.textContent);
     expect(cells("Phenoxyethanol").slice(1, 3)).toEqual(["0,800 %wewn.", "1,000 %prawny"]);
@@ -33,7 +34,7 @@ describe("IngredientsPage", () => {
   });
 
   it("lists what waits for regulatory", async () => {
-    renderApp('/ingredients?verify=%5B%22to-verify%22%5D', { as: "u-ewa-lis" });
+    renderApp('/ingredients?verify=%5B%22to-verify%22%5D', { as: PERSON_IDS.ewa });
     const table = await loadedTable();
     await waitFor(() =>
       expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -51,7 +52,7 @@ describe("IngredientsPage", () => {
   });
 
   it("shows the four limits of an ingredient and its raw materials", async () => {
-    renderApp("/ingredients/salicylic-acid", { as: "u-piotr-nowicki" });
+    renderApp(`/ingredients/${ingredientId("Salicylic Acid")}`, { as: PERSON_IDS.piotr });
     const limits = await screen.findByRole("table", { name: "Limity składnika Salicylic Acid" });
     const rows = within(limits).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(4);

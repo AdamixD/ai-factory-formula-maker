@@ -1,7 +1,6 @@
 import { CircleAlertIcon, PencilIcon, PowerIcon, PowerOffIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { refusalOf } from "@/api/client";
-import { deleteRawMaterial, getRawMaterial, setRawMaterialActive } from "@/api/raw-materials";
+import { deleteRawMaterial, getRawMaterial, setRawMaterialStatus } from "@/api/raw-materials";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
@@ -12,9 +11,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import type { RawMaterialDetails } from "@/domain/raw-material";
-import { can } from "@/domain/user";
+import type { RawMaterial } from "@/domain/raw-material";
+import { hasRole } from "@/domain/user";
 import { changedBy } from "@/lib/changed";
+import { refusalText } from "@/lib/refusals";
 import { DefinitionRow } from "@/lib/definition";
 import { useSession } from "@/lib/session-context";
 import { inFormulas, STATE } from "./labels";
@@ -23,33 +23,33 @@ import { inFormulas, STATE } from "./labels";
 // change and the formulas that use it; a senior technologist edits, inactivates, activates and
 // deletes it. Deleting a used raw material is refused with the reason on the page (BR-14).
 
-type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; rawMaterial: RawMaterialDetails | null };
+type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; rawMaterial: RawMaterial | null };
 type Dialog = "inactivate" | "activate" | "delete" | null;
 
-function Data({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
+function Data({ rawMaterial }: { rawMaterial: RawMaterial }) {
   const format = useFormat();
   return (
     <dl className="grid gap-3">
       <DefinitionRow term="Kod">
-        <span className="font-mono">{rawMaterial.code}</span>
+        <span className="font-mono">{rawMaterial.rawMaterialCode}</span>
       </DefinitionRow>
       <DefinitionRow term="Nazwa handlowa">{rawMaterial.tradeName}</DefinitionRow>
-      <DefinitionRow term="Funkcja">{rawMaterial.function}</DefinitionRow>
-      <DefinitionRow term="Dostawca">{rawMaterial.supplier}</DefinitionRow>
+      <DefinitionRow term="Funkcja">{rawMaterial.functionDesc}</DefinitionRow>
+      <DefinitionRow term="Dostawca">{rawMaterial.supplierName}</DefinitionRow>
       <DefinitionRow term="Stan">
-        <StatusBadge {...STATE[rawMaterial.active ? "active" : "inactive"]} />
+        <StatusBadge {...STATE[rawMaterial.rawMaterialStatusCode]} />
       </DefinitionRow>
       <DefinitionRow term="Ostatnia zmiana">
-        {changedBy(rawMaterial.changed)} · <span className="tabular-nums">{format.dateTime(rawMaterial.changed.at)}</span>
+        {changedBy(rawMaterial.changedBy)} · <span className="tabular-nums">{format.dateTime(rawMaterial.lastChangeTs)}</span>
       </DefinitionRow>
     </dl>
   );
 }
 
-function Composition({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
+function Composition({ rawMaterial }: { rawMaterial: RawMaterial }) {
   const format = useFormat();
   return (
-    <Table aria-label={`Skład surowca ${rawMaterial.code}`}>
+    <Table aria-label={`Skład surowca ${rawMaterial.rawMaterialCode}`}>
       <TableHeader>
         <TableRow>
           <TableHead>INCI</TableHead>
@@ -60,11 +60,11 @@ function Composition({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
         {rawMaterial.composition.map((item) => (
           <TableRow key={item.ingredientId}>
             <TableCell>
-              <Link to="/ingredients/$id" params={{ id: item.ingredientId }} className="font-medium underline-offset-4 hover:underline">
-                {item.inci}
+              <Link to="/ingredients/$ingredientId" params={{ ingredientId: item.ingredientId }} className="font-medium underline-offset-4 hover:underline">
+                {item.inciName}
               </Link>
             </TableCell>
-            <TableCell className="text-end tabular-nums">{format.number(item.share)} %</TableCell>
+            <TableCell className="text-end tabular-nums">{format.number(Number(item.compositionSharePct))} %</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -72,12 +72,12 @@ function Composition({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
   );
 }
 
-function Usage({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
+function Usage({ rawMaterial }: { rawMaterial: RawMaterial }) {
   if (rawMaterial.usedIn.length === 0) {
     return <p className="text-muted-foreground">Surowiec nie jest użyty w żadnej recepturze.</p>;
   }
   return (
-    <Table aria-label={`Receptury z surowcem ${rawMaterial.code}`}>
+    <Table aria-label={`Receptury z surowcem ${rawMaterial.rawMaterialCode}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Numer</TableHead>
@@ -87,14 +87,14 @@ function Usage({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
       </TableHeader>
       <TableBody>
         {rawMaterial.usedIn.map((usage) => (
-          <TableRow key={usage.number}>
+          <TableRow key={usage.formulaId}>
             <TableCell>
-              <Link to="/formulas/$number" params={{ number: usage.number }} className="font-mono font-medium underline-offset-4 hover:underline">
-                {usage.number}
+              <Link to="/formulas/$formulaId" params={{ formulaId: usage.formulaId }} className="font-mono font-medium underline-offset-4 hover:underline">
+                {usage.formulaNum}
               </Link>
             </TableCell>
-            <TableCell>{usage.name}</TableCell>
-            <TableCell className="tabular-nums">{usage.versions.join(", ")}</TableCell>
+            <TableCell>{usage.formulaName}</TableCell>
+            <TableCell className="tabular-nums">{usage.versionNames.join(", ")}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -103,9 +103,9 @@ function Usage({ rawMaterial }: { rawMaterial: RawMaterialDetails }) {
 }
 
 export function RawMaterialPage() {
-  const { code = "" } = useRouteParams();
+  const { rawMaterialId: id = "" } = useRouteParams();
   const { user } = useSession();
-  const canEdit = user ? can(user.role, "rawMaterials.edit") : false;
+  const canEdit = hasRole(user, "RawMaterial.Editor");
   const navigateTo = useNavigateTo();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -114,14 +114,14 @@ export function RawMaterialPage() {
 
   useEffect(() => {
     let live = true;
-    getRawMaterial(code).then(
+    getRawMaterial(id).then(
       (rawMaterial) => live && setLoad({ status: "ready", rawMaterial }),
       () => live && setLoad({ status: "failed" }),
     );
     return () => {
       live = false;
     };
-  }, [code, attempt]);
+  }, [id, attempt]);
 
   const retry = () => {
     setLoad({ status: "loading" });
@@ -130,9 +130,10 @@ export function RawMaterialPage() {
   if (load.status === "ready" && !load.rawMaterial) return <NotFound />;
   const rawMaterial = load.status === "ready" ? load.rawMaterial : null;
   const used = rawMaterial?.usedIn.length ?? 0;
+  const code = rawMaterial?.rawMaterialCode ?? "";
 
   async function setActive(active: boolean) {
-    const updated = await setRawMaterialActive(code, active);
+    const updated = await setRawMaterialStatus(id, active ? "active" : "inactive");
     setRefused(false);
     setLoad({ status: "ready", rawMaterial: updated });
     toast.add({ title: active ? `Surowiec ${code} jest znów aktywny` : `Surowiec ${code} oznaczono jako nieaktywny`, type: "success" });
@@ -140,10 +141,10 @@ export function RawMaterialPage() {
 
   async function remove() {
     try {
-      await deleteRawMaterial(code);
+      await deleteRawMaterial(id);
     } catch (error) {
-      const refusal = refusalOf(error);
-      if (refusal?.message) toast.add({ title: refusal.message, type: "error" });
+      const refused = refusalText(error);
+      if (refused) toast.add({ title: refused, type: "error" });
       throw error;
     }
     toast.add({ title: `Usunięto surowiec ${code}`, type: "success" });
@@ -153,11 +154,11 @@ export function RawMaterialPage() {
   const actions =
     canEdit && rawMaterial ? (
       <div className="flex flex-wrap gap-2">
-        <Link to="/raw-materials/$code/edit" params={{ code }} className={buttonVariants()}>
+        <Link to="/raw-materials/$rawMaterialId/edit" params={{ rawMaterialId: id }} className={buttonVariants()}>
           <PencilIcon data-icon="inline-start" aria-hidden />
           Edytuj
         </Link>
-        {rawMaterial.active ? (
+        {rawMaterial.rawMaterialStatusCode === "active" ? (
           <Button variant="outline" onClick={() => setDialog("inactivate")}>
             <PowerOffIcon data-icon="inline-start" aria-hidden />
             Oznacz jako nieaktywny
@@ -179,8 +180,8 @@ export function RawMaterialPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={rawMaterial ? `${rawMaterial.code} ${rawMaterial.tradeName}` : code}
-        description={rawMaterial ? `Surowiec · ${rawMaterial.composition[0]?.inci ?? ""} · ${rawMaterial.supplier}` : "Surowiec"}
+        title={rawMaterial ? `${rawMaterial.rawMaterialCode} ${rawMaterial.tradeName}` : "Surowiec"}
+        description={rawMaterial ? `Surowiec · ${rawMaterial.composition[0]?.inciName ?? ""} · ${rawMaterial.supplierName}` : "Surowiec"}
         actions={actions}
       />
       {refused && used > 0 ? (

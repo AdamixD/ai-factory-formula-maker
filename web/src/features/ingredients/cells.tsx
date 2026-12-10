@@ -8,7 +8,7 @@ import { TO_VERIFY } from "./labels";
 
 export function Verified({ row }: { row: IngredientRow }) {
   const format = useFormat();
-  const date = row.summary.verifiedAt;
+  const date = row.summary.verificationDate;
   return (
     <span className="flex flex-wrap items-center gap-2">
       <span className="text-muted-foreground tabular-nums">{date ? format.date(date, "medium") : "–"}</span>

@@ -3,12 +3,12 @@ import { Button } from "@/components/ui/button";
 import { type Deviation, deviationOf, deviationRequestRefusal, deviationState } from "@/domain/approval";
 import { useFormat } from "@/components/blocks/i18n";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fromThousandths } from "@/domain/composition";
-import type { VersionState } from "@/domain/formula";
+import { thousandthsOf } from "@/domain/decimal";
+import { isOpen, type VersionStatus } from "@/domain/formula";
 import { type IngredientCheck, isFlagged as flaggedIn } from "@/domain/limit-check";
 import { capitalised, KIND, MISSING, NOT_RESTRICTED, percentText } from "@/lib/limit-terms";
 import { lapseText, NO_DEVIATION_FROM_LEGAL } from "@/lib/approval-terms";
-import { DEVIATION_STATE, LIMIT_HINT, LIMIT_STATE, shareText } from "./labels";
+import { DEVIATION_STATE, LIMIT_HINT, LIMIT_STATE, thousandthsText } from "./labels";
 import type { DeviationActions } from "./useApproval";
 
 // "Limity składników" under the total (US-04; FR-10, FR-29; spec FR-001…FR-005, research R7):
@@ -18,7 +18,7 @@ import type { DeviationActions } from "./useApproval";
 
 export interface LimitTableProps {
   checks: readonly IngredientCheck[];
-  state: VersionState;
+  state: VersionStatus;
   /** The version was approved with an accepted deviation (FR-15). */
   deviationAccepted: boolean;
   /** The ingredients that carry the compliance flag (`flaggedInci`). */
@@ -38,26 +38,26 @@ function Hint({ children }: { children: string }) {
 
 function State({ check, state, deviationAccepted, flagged }: { check: IngredientCheck } & Omit<LimitTableProps, "checks">) {
   const format = useFormat();
-  const open = state === "draft" || state === "submitted";
-  const isFlagged = flaggedIn(flagged, check.inci);
+  const open = isOpen({ versionStatusCode: state });
+  const isFlagged = flaggedIn(flagged, check.inciName);
   const parts = [];
   if (check.exceeded) {
-    const { kind, excess } = check.exceeded;
+    const { limitKindCode: kind, excessSharePct } = check.exceeded;
     parts.push(
       <span key="exceeded" className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusBadge
-          label={`${LIMIT_STATE.exceeded[kind]} o ${percentText(format, fromThousandths(excess))}`}
+          label={`${LIMIT_STATE.exceeded[kind]} o ${percentText(format, excessSharePct)}`}
           tone={kind === "legal" || isFlagged ? "destructive" : "warning"}
         />
         {isFlagged ? <StatusBadge label={capitalised(LIMIT_STATE.notCompliant)} tone="destructive" /> : null}
         {open ? <Hint>{LIMIT_HINT[kind]}</Hint> : kind === "internal" && deviationAccepted && !isFlagged ? <Hint>{LIMIT_HINT.deviation}</Hint> : null}
       </span>,
     );
-  } else if (check.limit.state === "number") {
+  } else if (check.limit.appliedLimitStateCode === "number") {
     parts.push(<StatusBadge key="within" label={LIMIT_STATE.within} tone="success" />);
   }
-  if (check.warning) {
-    const label = check.warning.kind === "missing" ? capitalised(MISSING) : check.warning.texts.map((t) => t.text).join("; ");
+  if (check.limitWarningCode) {
+    const label = check.limitWarningCode === "missing" ? capitalised(MISSING) : (check.limit.conditions ?? []).map((t) => t.conditionDesc).join("; ");
     parts.push(
       <span key="warning" className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusBadge label={label} tone="warning" />
@@ -76,7 +76,13 @@ function State({ check, state, deviationAccepted, flagged }: { check: Ingredient
  */
 function LimitCell({ check }: { check: IngredientCheck }) {
   const format = useFormat();
-  const shown = check.exceeded?.kind === "legal" ? { value: fromThousandths(check.exceeded.value), kind: "legal" as const } : check.limit.state === "number" ? check.limit : null;
+  const { limit } = check;
+  const shown =
+    check.exceeded?.limitKindCode === "legal"
+      ? { value: check.exceeded.maxSharePct, kind: "legal" as const }
+      : limit.appliedLimitStateCode === "number" && limit.maxSharePct && limit.limitKindCode
+        ? { value: limit.maxSharePct, kind: limit.limitKindCode }
+        : null;
   if (shown) {
     return (
       <span className="flex flex-wrap items-center gap-x-2">
@@ -85,12 +91,12 @@ function LimitCell({ check }: { check: IngredientCheck }) {
       </span>
     );
   }
-  if (check.limit.state === "text") {
+  if (limit.appliedLimitStateCode === "text") {
     return (
       <span className="grid gap-1">
-        {check.limit.texts.map((t) => (
-          <span key={t.kind}>
-            {unbroken(t.text)} <span className="text-muted-foreground">{KIND[t.kind].word}</span>
+        {(limit.conditions ?? []).map((t) => (
+          <span key={t.limitKindCode}>
+            {unbroken(t.conditionDesc)} <span className="text-muted-foreground">{KIND[t.limitKindCode].word}</span>
           </span>
         ))}
       </span>
@@ -102,43 +108,43 @@ function LimitCell({ check }: { check: IngredientCheck }) {
 /** The deviation under a row's state: its state with who and when, and the actions (US-05; spec Clarifications 2). */
 function DeviationCell({ check, deviations, actions }: { check: IngredientCheck; deviations: readonly Deviation[]; actions: DeviationActions }) {
   const format = useFormat();
-  const deviation = deviationOf(deviations, check.inci);
-  const state = deviation ? deviationState(deviation, check.total) : null;
+  const deviation = deviationOf(deviations, check.inciName);
+  const state = deviation ? deviationState(deviation, thousandthsOf(check.ingredientTotalSharePct)) : null;
   const mayRequest = actions.request && deviationRequestRefusal(check, deviations) === null;
   const parts = [];
   if (deviation && state) {
     const detail =
       state === "pending" || state === "expired"
-        ? `${deviation.requestedBy.name}, ${format.date(deviation.requestedAt, "medium")}`
+        ? `${deviation.requestedBy.userName}, ${format.date(deviation.requestTs, "medium")}`
         : state === "lapsed"
-          ? lapseText(deviation.total)
-          : `${deviation.decision?.by.name ?? ""}, ${deviation.decision ? format.date(deviation.decision.at, "medium") : ""}`;
+          ? lapseText(deviation.ingredientTotalSharePct)
+          : `${deviation.decidedBy?.userName ?? ""}, ${deviation.decisionTs ? format.date(deviation.decisionTs, "medium") : ""}`;
     parts.push(
       <span key="state" className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusBadge {...DEVIATION_STATE[state]} />
         <Hint>{detail}</Hint>
       </span>,
     );
-    if (state === "rejected" && deviation.decision?.comment) parts.push(<span key="comment" className="whitespace-pre-line">{deviation.decision.comment}</span>);
+    if (state === "rejected" && deviation.decisionCommentDesc) parts.push(<span key="comment" className="whitespace-pre-line">{deviation.decisionCommentDesc}</span>);
     if (state === "pending" && actions.accept && actions.reject) {
       parts.push(
         <span key="decide" className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => actions.accept?.(deviation.inci)} aria-label={`Przyjmij odstępstwo: ${check.inci}`}>
+          <Button size="sm" variant="outline" onClick={() => actions.accept?.(deviation.inciName)} aria-label={`Przyjmij odstępstwo: ${check.inciName}`}>
             Przyjmij
           </Button>
-          <Button size="sm" variant="outline" onClick={() => actions.reject?.(deviation.inci)} aria-label={`Odrzuć odstępstwo: ${check.inci}`}>
+          <Button size="sm" variant="outline" onClick={() => actions.reject?.(deviation.inciName)} aria-label={`Odrzuć odstępstwo: ${check.inciName}`}>
             Odrzuć
           </Button>
         </span>,
       );
     }
-  } else if (check.exceeded?.kind === "legal") {
+  } else if (check.exceeded?.limitKindCode === "legal") {
     parts.push(<Hint key="legal">{NO_DEVIATION_FROM_LEGAL}</Hint>);
   }
   if (mayRequest) {
     parts.push(
       <span key="request">
-        <Button size="sm" variant="outline" onClick={() => actions.request?.(check)} aria-label={`Poproś o odstępstwo: ${check.inci}`}>
+        <Button size="sm" variant="outline" onClick={() => actions.request?.(check)} aria-label={`Poproś o odstępstwo: ${check.inciName}`}>
           Poproś o odstępstwo
         </Button>
       </span>,
@@ -152,7 +158,7 @@ export function LimitTable({ checks, deviations = [], deviationActions, ...props
   const format = useFormat();
   // The deviation of a row sits under its state, so the table keeps its width (no horizontal scroll).
   // A variant not selected keeps its deviations to read: an expired request shows why it was never decided (US-06, BR-25).
-  const open = props.state === "draft" || props.state === "submitted" || props.state === "not_selected";
+  const open = isOpen({ versionStatusCode: props.state }) || props.state === "not_selected";
   if (checks.length === 0) return <p className="text-muted-foreground">Skład nie ma jeszcze składników do sprawdzenia.</p>;
   return (
     <Table aria-label="Limity składników">
@@ -166,9 +172,9 @@ export function LimitTable({ checks, deviations = [], deviationActions, ...props
       </TableHeader>
       <TableBody>
         {checks.map((check) => (
-          <TableRow key={check.inci}>
-            <TableCell className="font-medium whitespace-normal">{check.inci}</TableCell>
-            <TableCell className="text-right tabular-nums">{shareText(format, fromThousandths(check.total))}</TableCell>
+          <TableRow key={check.ingredientId}>
+            <TableCell className="font-medium whitespace-normal">{check.inciName}</TableCell>
+            <TableCell className="text-right tabular-nums">{thousandthsText(format, thousandthsOf(check.ingredientTotalSharePct))}</TableCell>
             <TableCell className="whitespace-normal">
               <LimitCell check={check} />
             </TableCell>

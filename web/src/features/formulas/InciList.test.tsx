@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
+import { formulaId, PERSON_IDS, versionId } from "@/mocks/data/ids";
 
 // "Skład INCI" for marketing (US-08; FR-31, BR-19; specs/037-formula-sheet-marketing-view spec US-3).
 
@@ -13,7 +14,7 @@ const KN07_V2 =
 
 describe("the INCI list of marketing (US-3)", () => {
   it("is the first section and shows the version in force as one line, without shares", async () => {
-    renderApp("/formulas/KN-07", { as: "u-julia-bak" });
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.julia });
     const region = await section();
     expect(await within(region).findByText(KN07_V2)).toBeInTheDocument();
     expect(region).not.toHaveTextContent("%");
@@ -25,7 +26,7 @@ describe("the INCI list of marketing (US-3)", () => {
 
   it("copies the line and confirms it", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07", { as: "u-julia-bak" });
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.julia });
     const region = await section();
     await within(region).findByText(KN07_V2);
     const write = vi.spyOn(navigator.clipboard, "writeText");
@@ -36,7 +37,7 @@ describe("the INCI list of marketing (US-3)", () => {
 
   it("says so when copying fails", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07", { as: "u-julia-bak" });
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.julia });
     const region = await section();
     await within(region).findByText(KN07_V2);
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
@@ -45,15 +46,15 @@ describe("the INCI list of marketing (US-3)", () => {
   });
 
   it("marks a superseded version chosen in Wersje", async () => {
-    renderApp("/formulas/KN-07?version=v1", { as: "u-julia-bak" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "1")}`, { as: PERSON_IDS.julia });
     const region = await section();
     expect(await within(region).findByText("Wersja nieobowiązująca")).toBeInTheDocument();
     expect(within(region).getByText(/^Aqua, /)).toBeInTheDocument();
   });
 
   it("offers a retry when the list cannot be loaded", async () => {
-    server.use(http.get("/api/formulas/:number/versions/:version/inci", () => HttpResponse.json({ message: "down" }, { status: 503 })));
-    renderApp("/formulas/KN-07", { as: "u-julia-bak" });
+    server.use(http.get("/v1/formula-versions/:formulaVersionId/inci-list", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.julia });
     const region = await section();
     expect(await within(region).findByText("Nie udało się wczytać składu INCI.")).toBeInTheDocument();
     server.resetHandlers();
@@ -62,7 +63,7 @@ describe("the INCI list of marketing (US-3)", () => {
   });
 
   it("is not shown to the other roles", async () => {
-    renderApp("/formulas/KN-07", { as: "u-ewa-lis" });
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.ewa });
     await screen.findByRole("region", { name: "Partia" });
     expect(screen.queryByRole("region", { name: "Skład INCI" })).not.toBeInTheDocument();
   });

@@ -78,25 +78,37 @@ web/
     │                        locale by address), ReferenceShell.tsx and CatalogueShowcase.tsx
     │                        (at /catalogue)
     ├── features/<feature>/  one directory per feature: components, hooks, its own api calls
-    ├── domain/              Zod schemas and types shared by api, mocks and tests
-    ├── api/                 shared API client (parses with domain schemas)
+    ├── domain/              Zod schemas and types in the shapes of contracts/openapi.yaml, shared
+    │                        by api, mocks and tests; decimals as strings (decimal.ts);
+    │                        invariants.ts: the registry of the invariant vectors, one entry per
+    │                        tests/vectors/<invariant>.json, run by invariants.test.ts (T-08)
+    ├── api/                 shared API client of the contract's /v1 operations (parses with
+    │                        domain schemas; a refusal is its status, code and invalid fields)
     ├── lib/                 shared code of features and app: the signed-in person (session.tsx,
-    │                        session-context.ts), role names (roles.ts), the "Ostatnia zmiana"
+    │                        session-context.ts), the words of the refusal codes (refusals.ts),
+    │                        business role names (roles.ts), the "Ostatnia zmiana"
     │                        text (changed.ts), a list column with its own cell (table.ts), a
     │                        term of a details page (definition.tsx), and the terms of limits
     │                        and how they read (limit-terms.ts, limit-text.tsx; the ingredient
     │                        dictionary and the limit check of a formula share them)
-    ├── mocks/               MSW: handlers/<feature>.ts, handlers/http.ts (shared answers: 401,
-    │                        403, 400, 409, 404), handlers.ts, browser.ts, node.ts, store.ts (the
+    ├── mocks/               MSW: handlers/<feature>.ts on the contract's operations,
+    │                        handlers/http.ts (problem documents: 401, 403, 404, 409 with a code,
+    │                        422 with errors[]; `provisional` marks a 409 code of an operation
+    │                        planned for US-13/US-14 that the contract does not name yet – a
+    │                        proposal for US-13, never a contract code), handlers.ts, browser.ts,
+    │                        node.ts, store.ts (the
     │                        in-memory data every handler reads and changes: formulas with their
     │                        compositions and applied limits, raw materials, ingredients; the
-    │                        compliance flag computed on read), data/ (sample data),
+    │                        compliance flag computed on read), data/ (sample data; ids.ts the
+    │                        fixed ids of the sample records, which e2e/ids.ts re-exports),
     │                        scenario.ts (e2e: an endpoint hangs, fails or answers empty)
     ├── components/blocks/   catalogue blocks, managed by ai-factory-core: never edited here
     ├── components/ui/       catalogue components, managed by ai-factory-core: never edited here;
     │                        README.md lists every block and component (read it first)
     ├── styles/              globals.css, tokens.css and motion.ts, managed by ai-factory-core
-    └── test/                setup.ts (jest-dom, MSW server), render.tsx (the app at a path)
+    └── test/                setup.ts (jest-dom, MSW server), render.tsx (the app at a path),
+                             vectors.ts and vectors.test.ts (core's runner of the invariant
+                             vectors), api.ts and samples.ts (helpers of the mock tests)
 ```
 
 ### Import boundaries (enforced by lint)
@@ -140,23 +152,25 @@ web/
 `src/app/routes.tsx` composes the product's pages (prototype on mocks, stage P1):
 `/sign-in` (start screen and person picker, no shell), `/formulas` (data table in client mode
 with search and filters in the URL, "Nowa receptura" for technologists), `/formulas/new` (create a
-formula), `/formulas/$number` ("Szczegóły receptury": "Skład" with the composition of the version
-whose key is in `?version=` (such as `v3A`), edited in dialogs by the author of a draft, and
+formula), `/formulas/$formulaId` ("Szczegóły receptury": "Skład" with the composition of the version
+whose id is in `?version=`, edited in dialogs by the author of a draft, and
 "Wersje", which chooses the version, ticks two rows for "Porównaj", starts "Nowy wariant" and copies
 the version shown with "Kopiuj recepturę"; "Zatwierdzanie" also takes over and discards a draft variant;
 "Partia" scales the version to a batch size in `?batch=` and opens "Karta receptury" of an approved
 version; marketing sees instead "Skład INCI", the INCI names of an approved version without shares),
-`/formulas/$number/compare` ("Porównanie" of the two versions in `?left=` and `?right=`, not for
-marketing), `/formulas/$number/sheet` ("Karta receptury": the print preview of the formula sheet of
-the approved version in `?version=` for the batch size in `?batch=`, printed by the browser, the print
+`/formulas/$formulaId/compare` ("Porównanie" of the two versions whose ids are in `?left=` and
+`?right=`, not for marketing), `/formulas/$formulaId/sheet` ("Karta receptury": the print preview of
+the formula sheet the API answers for the approved version in `?version=` and the batch size in `?batch=`, printed by the browser, the print
 holding only a copy of the sheet outside the application; not for marketing),
 `/raw-materials` (raw material catalogue: list with search and filters in the URL,
-`/raw-materials/new`, `/raw-materials/$code` with its usage, `/raw-materials/$code/edit`) and
+`/raw-materials/new`, `/raw-materials/$rawMaterialId` with its usage, `/raw-materials/$rawMaterialId/edit`) and
 `/ingredients` (ingredient dictionary with the effective limits, `/ingredients/new`,
-`/ingredients/$id` with its four limits, `/ingredients/$id/edit` for the name and
-`/ingredients/$id/limits/$kind/$productType` for one limit), each guarded by the role's right
-(`can` in `src/domain/user.ts`). Every address except `/sign-in` and `/catalogue` needs a
-signed-in person (the mocked session of `src/mocks/handlers/session.ts`) and renders in the
+`/ingredients/$ingredientId` with its four limits, `/ingredients/$ingredientId/edit` for the name and
+`/ingredients/$ingredientId/limits/$kind/$productType` for one limit), each guarded by its
+application role (`hasRole` in `src/domain/user.ts`, ADR-0002). Records are addressed by their
+public ids (the sample ones fixed in `src/mocks/data/ids.ts`). Every address except `/sign-in` and `/catalogue` needs a
+signed-in person (the mocked "who am I" `/v1/me` and the stand-in sign-in `/api/users`,
+`/api/session` of `src/mocks/handlers/session.ts`, outside the contract until T-12) and renders in the
 product's shell, the not-found page included. The UI is Polish; `/catalogue` keeps the
 template's English shell (`ReferenceShell`), because core's showcase baselines
 (`e2e/__screenshots__/catalogue.spec.ts/`) capture it (specs/006-walking-skeleton research R4).
@@ -167,8 +181,10 @@ tests rendering the app through `test/render.tsx`, signed in with `{ as: <user i
 `e2e/states.spec.ts`).
 
 ### API contract
-The prototype has no OpenAPI. From the data-model step, `contracts/openapi.yaml`
-at the repository root is the only canon; `src/api/` follows it.
+From the data-model step, `contracts/openapi.yaml` at the repository root is the only canon;
+`src/domain/`, `src/mocks/` and `src/api/` follow it (T-08): the `/v1` operations, the field
+names, public ids, decimals as strings, problem documents whose codes the screens word in
+`src/lib/refusals.ts`. The prototype stays on mocks until T-12.
 
 ## Stack fastapi (`api/`)
 

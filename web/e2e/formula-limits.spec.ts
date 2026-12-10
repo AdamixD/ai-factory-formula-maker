@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, ingredientId, versionId } from "./ids";
 
 // US-04 (#17) the limit check of a composition (US1), the product type of a draft (US2) and the
 // compliance flag of an approved version (US3). The confirmation of a lower limit (US4) is in
@@ -29,7 +30,7 @@ async function changeS011(page: Page, share: string) {
 test("US1: KN-07 v3's limits, the internal excess first, then the legal one", async ({ page }) => {
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(row(page, "Phenoxyethanol")).toContainText("Przekroczony limit wewnętrzny o 0,100 %");
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" }).getByRole("row").filter({ hasText: "S-011" })).toContainText(
     "Przekroczony limit wewnętrzny",
@@ -50,7 +51,7 @@ test("US1: KN-07 v3's limits, the internal excess first, then the legal one", as
 
 test("US2: the author changes KN-07 v3 to rinse-off after a confirmation", async ({ page }) => {
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(row(page, "Phenoxyethanol")).toContainText("Przekroczony limit wewnętrzny");
   await page.getByRole("button", { name: "Zmień typ produktu" }).click();
   const confirmation = page.getByRole("alertdialog", { name: "Zmienić typ produktu v3 A na rinse-off?" });
@@ -72,7 +73,7 @@ test("US2: the author changes KN-07 v3 to rinse-off after a confirmation", async
 
 test("US1: a submitted version keeps the approval hints", async ({ page }) => {
   await signedInAs(page, PEOPLE.head);
-  await page.goto("/formulas/ŻM-04");
+  await page.goto(`/formulas/${formulaId("ŻM-04")}`);
   await expect(page.getByRole("table", { name: "Skład receptury ŻM-04 v2 A" })).toBeVisible();
   await expect(row(page, "Citric Acid")).toContainText("do potwierdzenia przez zatwierdzającego");
   await checkState(page, "ŻM-04 v2 submitted limits", { region: limits(page) });
@@ -81,18 +82,18 @@ test("US1: a submitted version keeps the approval hints", async ({ page }) => {
 test("US3: BL-05's compliance flag explained; KR-15 approved with a deviation", async ({ page }) => {
   test.setTimeout(60_000); // three pages, each with "Skład", its limits and "Partia"
   await signedInAs(page, PEOPLE.regulatory);
-  await page.goto("/formulas/BL-05");
+  await page.goto(`/formulas/${formulaId("BL-05")}`);
   await expect(page.getByRole("alert")).toContainText("Xanthan Gum 1,800 % – zatwierdzono przy limicie 2,000 %, aktualny limit wewnętrzny 1,500 %");
   await expect(row(page, "Xanthan Gum")).toContainText("Niezgodny z aktualnym limitem");
   await checkState(page, "BL-05 not compliant");
   await checkState(page, "BL-05 limits", { region: limits(page) });
 
-  await page.goto("/formulas/KR-15");
+  await page.goto(`/formulas/${formulaId("KR-15")}`);
   await expect(row(page, "Phenoxyethanol")).toContainText("zatwierdzono z odstępstwem");
   await checkState(page, "KR-15 limits", { region: limits(page) });
 
   // a superseded version: the state alone, no flag (AC US3/7)
-  await page.goto("/formulas/KN-07?version=1");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "1")}`);
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v1" })).toBeVisible();
   await expect(row(page, "Phenoxyethanol")).toContainText("Przekroczony limit wewnętrzny o 0,100 %");
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -102,7 +103,7 @@ test("US3: BL-05's compliance flag explained; KR-15 approved with a deviation", 
 test("US3: the flag disappears when regulatory raises the limit back", async ({ page }) => {
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.regulatory);
-  await page.goto("/ingredients/xanthan-gum/limits/internal/leave-on");
+  await page.goto(`/ingredients/${ingredientId("Xanthan Gum")}/limits/internal/leave_on`);
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("2");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
   // The save's own result, not the form's heading "Xanthan Gum: limit …": the test moved on before

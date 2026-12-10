@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, PERSON_IDS, versionId } from "./ids";
 
-// US-09 (#34) taking over, discarding and copying a draft (FR-22, FR-23, FR-24): KN-07 has v2 in
+// US-09 (#34) taking over, discarding and copying a draft (FR-22, FR-23, FR-35): KN-07 has v2 in
 // force, v3 A (draft, Tomasz Wróbel) and v3 B (submitted, Kamil Duda); TN-03 has only the draft
 // v1 A (Kamil Duda). Every state captures its section or table ({ region }); a dialog is captured
 // as a fragment – the question and the buttons of a confirmation, the form of the copy – because its translucent
@@ -10,7 +11,7 @@ import { checkState, expect, test } from "./state";
 // controls and the toasts leave before a capture. The sample data lives until a reload, so a
 // test moves between pages by links after its first navigation.
 
-const KAMIL = "u-kamil-duda";
+const KAMIL = PERSON_IDS.kamil;
 
 const versions = (page: Page) => page.getByRole("region", { name: "Wersje", exact: true });
 const approval = (page: Page) => page.getByRole("region", { name: "Zatwierdzanie", exact: true });
@@ -23,7 +24,7 @@ const noToasts = (page: Page) => expect(page.locator('[data-slot="toast"]')).toH
 test("US1: Kamil Duda takes over Tomasz Wróbel's v3 A", async ({ page }) => {
   test.setTimeout(120_000);
   await signedInAs(page, KAMIL);
-  await page.goto("/formulas/KN-07?version=v3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`);
   await expect(approval(page)).toContainText("v3 A · autor: Tomasz Wróbel", { timeout: 15_000 });
   await expect(approval(page).getByRole("button", { name: "Przejmij wariant" })).toBeVisible();
   await checkState(page, "someone else's draft offered for a take over", { region: approval(page) });
@@ -47,7 +48,7 @@ test("US1: Kamil Duda takes over Tomasz Wróbel's v3 A", async ({ page }) => {
 test("US2: Tomasz Wróbel discards v3 C; its row stays in Wersje", async ({ page }) => {
   test.setTimeout(180_000);
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeVisible({ timeout: 15_000 });
   await versions(page).getByRole("button", { name: "Nowy wariant" }).click();
   await page.getByRole("dialog", { name: "Utworzyć wariant v3 C?" }).getByRole("button", { name: "Utwórz wariant" }).click();
@@ -72,7 +73,7 @@ test("US2: Tomasz Wróbel discards v3 C; its row stays in Wersje", async ({ page
 test("US2: Kamil Duda discards TN-03 with its only version; its number stays reserved", async ({ page }) => {
   test.setTimeout(180_000);
   await signedInAs(page, KAMIL);
-  await page.goto("/formulas/TN-03");
+  await page.goto(`/formulas/${formulaId("TN-03")}`);
   await approval(page).getByRole("button", { name: "Odrzuć wariant" }).click({ timeout: 15_000 });
   const confirm = page.getByRole("alertdialog", { name: "Odrzucić v1 A?" });
   await expect(confirm).toContainText("Receptura TN-03 zniknie z listy");
@@ -88,7 +89,7 @@ test("US2: Kamil Duda discards TN-03 with its only version; its number stays res
   await page.getByLabel("Nazwa").fill("Tonik");
   await page.getByRole("radio", { name: /rinse-off/ }).click();
   await page.getByRole("button", { name: "Utwórz recepturę" }).click();
-  await expect(page.getByText("Numer TN-03 należał do receptury odrzuconej 15 gru 2026 (odrzucenie: Kamil Duda). Podaj inny numer.").first()).toBeVisible();
+  await expect(page.getByText("Numer TN-03 jest już zajęty – numeru odrzuconej receptury też nie można użyć ponownie. Podaj inny numer.").first()).toBeVisible();
   await page.mouse.move(0, 0);
   await checkState(page, "reserved number refused", { region: page.locator("form") });
 });
@@ -96,7 +97,7 @@ test("US2: Kamil Duda discards TN-03 with its only version; its number stays res
 test("US3: Tomasz Wróbel copies KN-07 v3 B into KN-20", async ({ page }) => {
   test.setTimeout(180_000);
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07?version=v3B");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3B")}`);
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 B" })).toBeVisible({ timeout: 15_000 });
 
   await versions(page).getByRole("button", { name: "Kopiuj recepturę" }).click();
@@ -109,7 +110,7 @@ test("US3: Tomasz Wróbel copies KN-07 v3 B into KN-20", async ({ page }) => {
 
   await copy.getByLabel("Numer nowej receptury").fill("SR-11");
   await copy.getByRole("button", { name: "Kopiuj recepturę" }).click();
-  await expect(copy.getByText("Receptura SR-11 już istnieje. Podaj inny numer.").first()).toBeVisible();
+  await expect(copy.getByText("Numer SR-11 jest już zajęty – numeru odrzuconej receptury też nie można użyć ponownie. Podaj inny numer.").first()).toBeVisible();
   await page.mouse.move(0, 0);
   await checkState(page, "copy refused for a number in use", { region: copy.locator("form") });
 

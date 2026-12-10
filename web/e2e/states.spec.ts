@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { checkState, expect, test } from "./state";
 import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
+import { formulaId } from "./ids";
 
 // The states of the UX standard as the product's pages compose them (spec 063 FR-010, SC-002 of
 // ai-factory-core): the formula list loading, failing and empty, the details of a formula
@@ -48,7 +49,7 @@ test("the formula list without any approved formula, for marketing", async ({ pa
 test("the details of a formula while loading", async ({ page }) => {
   await useScenario(page, { formula: "loading" });
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("status", { name: "Wczytywanie receptury" })).toBeAttached();
   await checkState(page, "formula loading");
 });
@@ -56,7 +57,7 @@ test("the details of a formula while loading", async ({ page }) => {
 test("the details of a formula when loading fails", async ({ page }) => {
   await useScenario(page, { formula: "error" });
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać receptury.");
   await checkState(page, "formula error");
 });

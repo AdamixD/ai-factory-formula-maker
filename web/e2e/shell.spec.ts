@@ -1,5 +1,6 @@
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, springSettle, test } from "./state";
+import { formulaId } from "./ids";
 
 // The app shell block (spec 063 US1 AS3, US7 AS3 of ai-factory-core) in the product: navigation,
 // breadcrumbs, the page title and the active item follow the route; the sidebar collapses to
@@ -19,7 +20,7 @@ test("navigation, breadcrumbs and the title follow the route", async ({ page }, 
   await expect(page.locator('[data-sidebar="sidebar"] a[aria-current="page"]')).toHaveText("Receptury");
 
   await page.getByRole("link", { name: "KN-07" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KN-07$/);
+  await expect(page).toHaveURL(`/formulas/${formulaId("KN-07")}`);
   await expect(page).toHaveTitle("Szczegóły receptury · formula-maker");
   const crumbs = page.getByRole("navigation", { name: "Ścieżka nawigacji" });
   await expect(crumbs.getByRole("link", { name: "Receptury", exact: true })).toBeVisible();

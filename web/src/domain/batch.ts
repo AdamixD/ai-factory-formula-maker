@@ -1,19 +1,17 @@
-import { type Phase, type Total, toThousandths, totalOf } from "./composition";
+import { shareOf } from "./composition";
+import { MAX_BATCH, MIN_BATCH } from "./decimal";
 
-// Batch scaling (FR-17; BR-17; specs/018-batch-scaling/data-model.md and research.md R1). Sizes
-// and masses are integer decigrams (0.1 g); every division is rounded half up with exact integer
-// arithmetic. The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
+export { MAX_BATCH, MIN_BATCH } from "./decimal";
+
+// Batch scaling (FR-17; BR-17). Sizes and masses are integer decigrams (0.1 g); every division is
+// rounded half up with exact integer arithmetic. The API carries a batch size and masses as gram
+// strings (contract BatchSize, GramQuantity; ./decimal.ts). The batch cost left with FR-18 (CR-002).
 
 export const BATCH_UNITS = ["g", "kg"] as const;
 export type BatchUnit = (typeof BATCH_UNITS)[number];
 
-/** 1 g and 1 000 kg in decigrams (spec FR-002). */
-export const MIN_BATCH = 10;
-export const MAX_BATCH = 10_000_000;
 /** Up to 10 kg masses are rounded to 0.1 g and shown in g; above, to 1 g and shown in kg (BR-17). */
 export const GRAM_LIMIT = 100_000;
-/** The pilot batch (SRC-04@v1 §Ustalenia): the size "Partia" opens with. */
-export const DEFAULT_BATCH: { text: string; unit: BatchUnit; size: number } = { text: "5", unit: "kg", size: 50_000 };
 
 /** a / b rounded half up, for non-negative integers. */
 function divideHalfUp(a: number, b: number): number {
@@ -24,7 +22,7 @@ function divideHalfUp(a: number, b: number): number {
 
 export type BatchSizeResult = { ok: true; size: number } | { ok: false; message: string };
 
-/** The batch size a person typed (spec FR-002): a number with a comma or a dot, in g or kg. */
+/** The batch size a person typed: a number with a comma or a dot, in g or kg; the size in decigrams. */
 export function parseBatchSize(text: string, unit: BatchUnit): BatchSizeResult {
   const trimmed = text.trim().replace(",", ".");
   if (trimmed === "") return { ok: false, message: "Podaj wielkość partii, np. 5" };
@@ -42,19 +40,33 @@ export function parseBatchSize(text: string, unit: BatchUnit): BatchSizeResult {
   return { ok: true, size };
 }
 
-/** The address form of a batch size: "5kg", "1500g" (research R4). */
+/** The address form of a batch size: "5kg", "1500g". */
 export function batchParam(text: string, unit: BatchUnit): string {
   return `${text.trim().replace(",", ".")}${unit}`;
 }
 
+export type ChosenBatch = { text: string; unit: BatchUnit; size: number };
+
 /** The batch size of an address value, or null when it is not a valid one. */
-export function batchOfParam(value: string): { text: string; unit: BatchUnit; size: number } | null {
+export function batchOfParam(value: string): ChosenBatch | null {
   const match = /^(\d+(?:\.\d+)?)(g|kg)$/.exec(value);
   if (!match) return null;
   const unit = match[2] as BatchUnit;
   const parsed = parseBatchSize(match[1] ?? "", unit);
   return parsed.ok ? { text: (match[1] ?? "").replace(".", ","), unit, size: parsed.size } : null;
 }
+
+/** The pilot batch (SRC-04@v1 §Ustalenia): the size "Partia" opens with, 5 kg written once (#21 R2-3). */
+export const DEFAULT_BATCH: ChosenBatch = pilotBatch();
+
+function pilotBatch(): ChosenBatch {
+  const batch = batchOfParam("5kg");
+  if (!batch) throw new Error("The pilot batch 5kg is not a valid batch size.");
+  return batch;
+}
+
+/** The unit a batch of a size shows its masses in (BR-17). */
+export const unitOf = (size: number): BatchUnit => (size <= GRAM_LIMIT ? "g" : "kg");
 
 export interface BatchLine {
   lineId: string;
@@ -74,25 +86,18 @@ export interface Batch {
   complete: boolean;
 }
 
-/** The masses of a composition scaled to a batch size in decigrams (FR-17; BR-17). */
-export function batchOf(phases: readonly Phase[], size: number, total: Total = totalOf({ phases: [...phases] })): Batch {
-  const unit: BatchUnit = size <= GRAM_LIMIT ? "g" : "kg";
+/** The masses of a composition's lines scaled to a batch size in decigrams (FR-17; BR-17); a q.s. line has its computed share. */
+export function batchOf(phases: ReadonlyArray<{ lines: ReadonlyArray<{ id: string; lineSharePct: string | null }> }>, size: number): Batch {
+  const unit = unitOf(size);
   const step = unit === "g" ? 1 : 10;
   const lines = phases.flatMap((phase) =>
     phase.lines.map((line): BatchLine => {
-      const share = line.qs ? (total.qs?.share ?? null) : line.share === null ? null : toThousandths(line.share);
+      const share = shareOf(line);
       if (share === null) return { lineId: line.id, mass: null };
       // share is in thousandths of a percent: mass = share / 100 000 × size, rounded to the step
       return { lineId: line.id, mass: divideHalfUp(share * size, 100_000 * step) * step };
     }),
   );
   const mass = lines.reduce((sum, l) => sum + (l.mass ?? 0), 0);
-  return {
-    size,
-    unit,
-    lines,
-    total: mass,
-    difference: mass - size,
-    complete: lines.every((l) => l.mass !== null),
-  };
+  return { size, unit, lines, total: mass, difference: mass - size, complete: lines.every((l) => l.mass !== null) };
 }

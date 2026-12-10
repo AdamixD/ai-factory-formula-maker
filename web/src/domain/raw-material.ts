@@ -1,73 +1,75 @@
 import { z } from "zod";
-import { ChangeSchema } from "./change";
-import { IngredientIdSchema } from "./ingredient";
+import { RawMaterialCodeSchema, RawMaterialStatusSchema } from "./composition";
+import { nonBlankText, PositiveSharePercentSchema } from "./decimal";
+import { FormulaNumberSchema } from "./formula";
+import { UserRefSchema } from "./user";
 
-// The raw material catalogue (FR-30, FR-04, BR-14, BR-15, BR-22;
-// specs/011-raw-material-catalogue/data-model.md › Raw material). It keeps no price (CR-002,
-// specs/024-remove-prices).
+export { RawMaterialCodeSchema, type RawMaterialStatus, RawMaterialStatusSchema } from "./composition";
 
-/** S-001, S-002 …: assigned by the system and never given again. */
-export const RawMaterialCodeSchema = z.string().regex(/^S-\d{3,}$/);
+// The raw material catalogue (FR-30, FR-04, BR-14, BR-15, BR-22) in the shapes of
+// contracts/openapi.yaml (RawMaterial, RawMaterialSummary, RawMaterialInput). It keeps no price
+// (CR-002).
 
-export const CompositionItemSchema = z.object({
-  ingredientId: IngredientIdSchema,
-  inci: z.string(),
-  /** % of the raw material; 100 in the first release (BR-15). */
-  share: z.literal(100),
-});
+/** An ingredient of a raw material with its composition share, 100 % in the first release (BR-15). */
+export const RawMaterialCompositionSchema = z.object({ ingredientId: z.uuid(), inciName: z.string(), compositionSharePct: PositiveSharePercentSchema });
+
+/** A formula whose versions use a raw material, with those versions' names newest first ("v3 A", "v2"). */
+export const RawMaterialUsageSchema = z.object({ formulaId: z.uuid(), formulaNum: FormulaNumberSchema, formulaName: z.string(), versionNames: z.array(z.string().min(1)).min(1) });
+export type RawMaterialUsage = z.infer<typeof RawMaterialUsageSchema>;
 
 export const RawMaterialSchema = z.object({
-  code: RawMaterialCodeSchema,
-  tradeName: z.string().trim().min(1).max(120),
-  function: z.string().trim().min(1).max(80),
-  supplier: z.string().trim().min(1).max(120),
-  active: z.boolean(),
-  composition: z.array(CompositionItemSchema).length(1),
-  changed: ChangeSchema,
+  id: z.uuid(),
+  rawMaterialCode: RawMaterialCodeSchema,
+  tradeName: z.string().min(1).max(120),
+  functionDesc: z.string().min(1).max(80),
+  supplierName: z.string().min(1).max(120),
+  rawMaterialStatusCode: RawMaterialStatusSchema,
+  composition: z.array(RawMaterialCompositionSchema).length(1),
+  /** The System user for the initial load (FR-03). */
+  changedBy: UserRefSchema.nullable(),
+  lastChangeTs: z.iso.datetime({ offset: true }),
+  usedIn: z.array(RawMaterialUsageSchema),
 });
 export type RawMaterial = z.infer<typeof RawMaterialSchema>;
 
 export const RawMaterialSummarySchema = z.object({
-  code: RawMaterialCodeSchema,
+  id: z.uuid(),
+  rawMaterialCode: RawMaterialCodeSchema,
   tradeName: z.string(),
-  inci: z.string(),
-  function: z.string(),
-  supplier: z.string(),
-  active: z.boolean(),
+  inciName: z.string(),
+  functionDesc: z.string(),
+  supplierName: z.string(),
+  rawMaterialStatusCode: RawMaterialStatusSchema,
   inUse: z.boolean(),
 });
 export const RawMaterialSummaryListSchema = z.array(RawMaterialSummarySchema);
 export type RawMaterialSummary = z.infer<typeof RawMaterialSummarySchema>;
 
-/** A formula whose versions use a raw material (R1). */
-/** `versions`: the names of the versions with the raw material, such as "v3 A", "v2" (specs/029-parallel-variants research R9). */
-export const UsageSchema = z.object({ number: z.string(), name: z.string(), versions: z.array(z.string().min(1)).min(1) });
-export type Usage = z.infer<typeof UsageSchema>;
-
-export const RawMaterialDetailsSchema = RawMaterialSchema.extend({ usedIn: z.array(UsageSchema) });
-export type RawMaterialDetails = z.infer<typeof RawMaterialDetailsSchema>;
-
-export function summaryOfRawMaterial(rawMaterial: RawMaterial, inUse: boolean): RawMaterialSummary {
+export function summaryOfRawMaterial(rawMaterial: Omit<RawMaterial, "usedIn">, inUse: boolean): RawMaterialSummary {
   return {
-    code: rawMaterial.code,
+    id: rawMaterial.id,
+    rawMaterialCode: rawMaterial.rawMaterialCode,
     tradeName: rawMaterial.tradeName,
-    inci: rawMaterial.composition[0]?.inci ?? "",
-    function: rawMaterial.function,
-    supplier: rawMaterial.supplier,
-    active: rawMaterial.active,
+    inciName: rawMaterial.composition[0]?.inciName ?? "",
+    functionDesc: rawMaterial.functionDesc,
+    supplierName: rawMaterial.supplierName,
+    rawMaterialStatusCode: rawMaterial.rawMaterialStatusCode,
     inUse,
   };
 }
 
+/** A text of a raw material: not blank, stored without outer whitespace (FR-30; vector `raw-material-text`). */
+const text = (missing: string, max: number) => nonBlankText("raw-material-text-blank", missing, max);
+
 export const RawMaterialInputSchema = z.object({
-  tradeName: z.string().trim().min(1, "Podaj nazwę handlową").max(120, "Najwyżej 120 znaków"),
-  function: z.string().trim().min(1, "Podaj funkcję, np. humektant").max(80, "Najwyżej 80 znaków"),
-  supplier: z.string().trim().min(1, "Podaj dostawcę").max(120, "Najwyżej 120 znaków"),
-  ingredientId: IngredientIdSchema,
+  tradeName: text("Podaj nazwę handlową", 120),
+  functionDesc: text("Podaj funkcję, np. humektant", 80),
+  supplierName: text("Podaj dostawcę", 120),
+  ingredientId: z.uuid({ error: "Wybierz składnik INCI" }),
 });
 export type RawMaterialInput = z.infer<typeof RawMaterialInputSchema>;
 
-/** The next code after the highest one ever given (research.md R6). */
+/** The next code after the highest one ever given; a deleted code is never given again. */
 export function nextCode(highest: number): string {
   return `S-${String(highest + 1).padStart(3, "0")}`;
 }

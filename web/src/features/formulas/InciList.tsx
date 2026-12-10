@@ -13,10 +13,10 @@ import { toast } from "@/components/ui/toast";
 
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; inci: string[] };
 
-/** `version`: the key of the chosen approved version ("2"); `superseded`: it is no longer in force. */
-export function InciList({ number, version, superseded }: { number: string; version: string; superseded: boolean }) {
+/** `version`: the id of the chosen approved version; `superseded`: it is no longer in force. */
+export function InciList({ version, superseded }: { version: string; superseded: boolean }) {
   const [attempt, setAttempt] = useState(0);
-  const key = `${number}/${version}/${attempt}`;
+  const key = `${version}/${attempt}`;
   const [result, setResult] = useState<{ key: string; load: Load } | null>(null);
   // A failed copy stays next to the line: the user has to copy it by hand (UX-FEED-02).
   const [copyFailed, setCopyFailed] = useState(false);
@@ -24,14 +24,14 @@ export function InciList({ number, version, superseded }: { number: string; vers
 
   useEffect(() => {
     let live = true;
-    getInciList(number, version).then(
+    getInciList(version).then(
       (inci) => live && setResult({ key, load: { status: "ready", inci } }),
       () => live && setResult({ key, load: { status: "failed" } }),
     );
     return () => {
       live = false;
     };
-  }, [number, version, key]);
+  }, [version, key]);
 
   if (load.status === "failed") return <ErrorState description="Nie udało się wczytać składu INCI." onRetry={() => setAttempt((n) => n + 1)} />;
   if (load.status === "loading") return <LoadingState rows={2} label="Wczytywanie składu INCI" />;

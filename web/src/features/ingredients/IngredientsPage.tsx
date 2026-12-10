@@ -5,7 +5,7 @@ import { DataTable, type DataTableFilter } from "@/components/blocks/data-table"
 import { ButtonLink } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
-import { can } from "@/domain/user";
+import { hasRole } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
 import { type IngredientRow, ingredientColumns, rowOf } from "./columns";
 import { TO_VERIFY } from "./labels";
@@ -23,7 +23,7 @@ const filters: Record<"verify", DataTableFilter> = {
 
 export function IngredientsPage() {
   const { user } = useSession();
-  const canEdit = user ? can(user.role, "ingredients.edit") : false;
+  const canEdit = hasRole(user, "Ingredient.Editor");
   const [rows, setRows] = useState<IngredientRow[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);

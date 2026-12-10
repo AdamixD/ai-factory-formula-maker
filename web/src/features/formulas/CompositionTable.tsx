@@ -5,10 +5,10 @@ import { useFormat } from "@/components/blocks/i18n";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { type Composition, type Line, type MoveDirection, type Phase, shareOf, type Total } from "@/domain/composition";
+import { type Composition, type FormulaLine as Line, type MoveDirection, type Phase, phaseLabel, shareOf } from "@/domain/composition";
 import { exceededKindOf, isFlagged } from "@/domain/limit-check";
 import type { LimitKind } from "@/domain/ingredient";
-import { LIMIT_STATE, phaseName, shareText } from "./labels";
+import { LIMIT_STATE, phaseName, thousandthsText } from "./labels";
 
 // The composition of one version (US-03; FR-07, FR-08, FR-09, FR-04): one table, one body per
 // phase with its header row, the lines in the author's order. A composition is a small grouped
@@ -60,17 +60,16 @@ interface LineRowProps {
   line: Line;
   phase: Phase;
   index: number;
-  total: Total;
   exceeded?: LimitKind;
   /** The ingredient carries the compliance flag: the mark is red like the alert. */
   flagged?: boolean;
   actions?: CompositionActions;
 }
 
-function LineRow({ line, phase, index, total, exceeded, flagged, actions }: LineRowProps) {
+function LineRow({ line, phase, index, exceeded, flagged, actions }: LineRowProps) {
   const format = useFormat();
-  const share = shareOf(line, total);
-  const name = `${line.rawMaterial.code} ${line.rawMaterial.tradeName}`;
+  const share = shareOf(line);
+  const name = `${line.rawMaterial.rawMaterialCode} ${line.rawMaterial.tradeName}`;
   const items: Array<MenuItem | "separator"> = actions
     ? [
         { label: "Zmień", icon: <PencilIcon />, onSelect: () => actions.editLine(line, phase) },
@@ -86,24 +85,24 @@ function LineRow({ line, phase, index, total, exceeded, flagged, actions }: Line
         <span className="grid">
           <span className="flex flex-wrap items-center gap-2">
             <span>
-              <span className="font-mono font-medium">{line.rawMaterial.code}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
+              <span className="font-mono font-medium">{line.rawMaterial.rawMaterialCode}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
             </span>
-            {line.rawMaterial.active ? null : <StatusBadge label="Nieaktywny" tone="warning" />}
+            {line.rawMaterial.rawMaterialStatusCode === "active" ? null : <StatusBadge label="Nieaktywny" tone="warning" />}
             {exceeded ? <StatusBadge label={LIMIT_STATE.exceeded[exceeded]} tone={exceeded === "legal" || flagged ? "destructive" : "warning"} /> : null}
           </span>
-          <span className="text-muted-foreground">{line.rawMaterial.function}</span>
+          <span className="text-muted-foreground">{line.rawMaterial.functionDesc}</span>
         </span>
       </TableCell>
-      <TableCell>{line.rawMaterial.inci}</TableCell>
+      <TableCell>{line.rawMaterial.inciName}</TableCell>
       <TableCell className="text-right">
         <span className="inline-flex items-center justify-end gap-2 tabular-nums">
-          {line.qs ? <StatusBadge label="q.s." tone="info" /> : null}
-          {share === null ? <span aria-label="brak – pozostałe składniki przekraczają 100 %">–</span> : shareText(format, share)}
+          {line.qsFlag ? <StatusBadge label="q.s." tone="info" /> : null}
+          {share === null ? <span aria-label="brak – pozostałe składniki przekraczają 100 %">–</span> : thousandthsText(format, share)}
         </span>
       </TableCell>
       {actions ? (
         <TableCell className="w-12 text-right">
-          <Menu label={`Akcje: ${name} w fazie ${phase.letter}`} items={items} />
+          <Menu label={`Akcje: ${name} w fazie ${phaseLabel(phase.phaseLetterCode)}`} items={items} />
         </TableCell>
       ) : null}
     </TableRow>
@@ -112,20 +111,19 @@ function LineRow({ line, phase, index, total, exceeded, flagged, actions }: Line
 
 export interface CompositionTableProps {
   composition: Composition;
-  total: Total;
   /** The ingredients over a limit (lowercase INCI) with the kind exceeded. */
   marks: ReadonlyMap<string, LimitKind>;
   /** The ingredients that carry the compliance flag (`flaggedInci`). */
   flagged: ReadonlySet<string>;
   actions?: CompositionActions;
-  /** The version's name, such as "v3 A" (US-06). */
+  /** The formula number and the version's name, such as "KN-07 v3 A" (US-06). */
   name: string;
 }
 
-export function CompositionTable({ composition, name, total, marks, flagged, actions }: CompositionTableProps) {
+export function CompositionTable({ composition, name, marks, flagged, actions }: CompositionTableProps) {
   const columns = actions ? 4 : 3;
   return (
-    <Table aria-label={`Skład receptury ${composition.number} ${name}`}>
+    <Table aria-label={`Skład receptury ${name}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Surowiec</TableHead>
@@ -139,7 +137,7 @@ export function CompositionTable({ composition, name, total, marks, flagged, act
         </TableRow>
       </TableHeader>
       {composition.phases.map((phase) => (
-        <TableBody key={phase.letter}>
+        <TableBody key={phase.id}>
           <TableRow className="bg-muted/50 hover:bg-muted/50">
             <TableHead scope="rowgroup" colSpan={actions ? 2 : columns} className="font-medium text-foreground">
               {phaseName(phase)}
@@ -147,12 +145,12 @@ export function CompositionTable({ composition, name, total, marks, flagged, act
             {actions ? (
               <TableCell colSpan={2} className="text-right">
                 <span className="inline-flex items-center gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => actions.addLine(phase)} aria-label={`Dodaj surowiec do fazy ${phase.letter}`}>
+                  <Button variant="ghost" size="sm" onClick={() => actions.addLine(phase)} aria-label={`Dodaj surowiec do fazy ${phaseLabel(phase.phaseLetterCode)}`}>
                     <PlusIcon data-icon="inline-start" aria-hidden />
                     Dodaj surowiec
                   </Button>
                   <Menu
-                    label={`Akcje: faza ${phase.letter}`}
+                    label={`Akcje: faza ${phaseLabel(phase.phaseLetterCode)}`}
                     items={[
                       { label: "Zmień opis", icon: <PencilIcon />, onSelect: () => actions.describePhase(phase) },
                       ...(composition.phases.length > 1
@@ -165,8 +163,8 @@ export function CompositionTable({ composition, name, total, marks, flagged, act
             ) : null}
           </TableRow>
           {phase.lines.map((line, index) => (
-            <LineRow key={line.id} line={line} phase={phase} index={index} total={total} exceeded={exceededKindOf(marks, line.rawMaterial.inci)}
-              flagged={isFlagged(flagged, line.rawMaterial.inci)}
+            <LineRow key={line.id} line={line} phase={phase} index={index} exceeded={exceededKindOf(marks, line.rawMaterial.inciName)}
+              flagged={isFlagged(flagged, line.rawMaterial.inciName)}
               actions={actions}
             />
           ))}

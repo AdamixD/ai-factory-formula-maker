@@ -5,7 +5,7 @@ import { DataTable, type DataTableFilter } from "@/components/blocks/data-table"
 import { ButtonLink, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
-import { can } from "@/domain/user";
+import { hasRole } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
 import { type RawMaterialRow, rawMaterialColumns, rowOf } from "./columns";
 import { STATE } from "./labels";
@@ -15,14 +15,14 @@ import { rawMaterialsSearch } from "./search";
 // filter the list shows the active raw materials only (US-02 grilling); choosing "Nieaktywny" or
 // both shows the others.
 
-const getRowId = (row: RawMaterialRow) => row.code;
+const getRowId = (row: RawMaterialRow) => row.id;
 const rowLabel = (row: RawMaterialRow) => `${row.code} ${row.tradeName}`;
 const searchText = (row: RawMaterialRow) => `${row.code} ${row.tradeName} ${row.inci}`;
 const stateFilter: DataTableFilter = { title: "Stan", options: [{ value: "active", label: STATE.active.label }, { value: "inactive", label: STATE.inactive.label }] };
 
 export function RawMaterialsPage() {
   const { user } = useSession();
-  const canEdit = user ? can(user.role, "rawMaterials.edit") : false;
+  const canEdit = hasRole(user, "RawMaterial.Editor");
   const [search] = useUrlState(rawMaterialsSearch);
   const [rows, setRows] = useState<RawMaterialRow[]>();
   const [failed, setFailed] = useState(false);

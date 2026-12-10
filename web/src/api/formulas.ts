@@ -1,119 +1,112 @@
 import { z } from "zod";
-import { type Composition, CompositionSchema, type LineInput, type MoveDirection, type PhaseLetter } from "@/domain/composition";
-import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema, type ProductType, type VersionState } from "@/domain/formula";
-import { ApiError, request } from "./client";
+import { type Composition, CompositionSchema, type FormulaLineInput, type MoveDirection } from "@/domain/composition";
+import { type Formula, type FormulaInput, FormulaSchema, type FormulaSummary, FormulaSummaryListSchema, type FormulaVersion, FormulaVersionSchema, type ProductType } from "@/domain/formula";
+import { type FormulaSheet, FormulaSheetSchema } from "@/domain/sheet";
+import { isNotFound, request } from "./client";
 
-/** The formulas the signed-in person may see (FR-05, FR-21). */
+// Formulas, versions, compositions and their approval (contracts/openapi.yaml: tags formulas,
+// compositions, approval, outputs). Every path names a record by its id.
+
+const json = (method: string, body?: unknown): RequestInit => (body === undefined ? { method } : { method, body: JSON.stringify(body) });
+
+/** The formulas the signed-in user may see (FR-05, FR-31; listFormulas). */
 export async function listFormulas(): Promise<FormulaSummary[]> {
-  return FormulaSummaryListSchema.parse(await request("/api/formulas"));
+  return FormulaSummaryListSchema.parse(await request("/v1/formulas"));
 }
 
-/** One formula with the versions the signed-in person may see; null when there is none to see. */
-export async function getFormula(number: string): Promise<Formula | null> {
+/** One formula with the versions the signed-in user may see; null when there is none to see (getFormula). */
+export async function getFormula(formulaId: string): Promise<Formula | null> {
   try {
-    return FormulaSchema.parse(await request(`/api/formulas/${encodeURIComponent(number)}`));
+    return FormulaSchema.parse(await request(`/v1/formulas/${encodeURIComponent(formulaId)}`));
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    if (isNotFound(error)) return null;
     throw error;
   }
 }
 
-/** Creates a formula with draft version 1 and phases A, B and C (FR-06). */
+/** Creates a formula with draft version 1 A and phases A, B and C (FR-06; createFormula). */
 export async function createFormula(input: FormulaInput): Promise<Formula> {
-  return FormulaSchema.parse(await request("/api/formulas", { method: "POST", body: JSON.stringify(input) }));
+  return FormulaSchema.parse(await request("/v1/formulas", json("POST", input)));
 }
 
-/** Changes the product type of a draft version (FR-27); answers the formula. */
-export async function changeProductType(number: string, version: string, productType: ProductType): Promise<Formula> {
-  const path = `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
-  return FormulaSchema.parse(await request(path, { method: "PATCH", body: JSON.stringify({ productType }) }));
+const versionPath = (formulaVersionId: string) => `/v1/formula-versions/${encodeURIComponent(formulaVersionId)}`;
+
+/** Changes the product type of a draft (FR-27; updateFormulaVersion); answers the version. */
+export async function changeProductType(formulaVersionId: string, productTypeCode: ProductType): Promise<FormulaVersion> {
+  return FormulaVersionSchema.parse(await request(versionPath(formulaVersionId), json("PATCH", { productTypeCode })));
 }
 
-/**
- * Starts a variant of the formula's next version copied from the version with the key `from`
- * (FR-32; specs/029-parallel-variants research R4); answers the formula.
- */
-export async function startVariant(number: string, from: string): Promise<Formula> {
-  return FormulaSchema.parse(await request(`/api/formulas/${encodeURIComponent(number)}/variants`, { method: "POST", body: JSON.stringify({ from }) }));
+/** Starts a variant of the formula's next version copied from a version (FR-32; startVariant); answers the variant. */
+export async function startVariant(formulaId: string, sourceFormulaVersionId: string): Promise<FormulaVersion> {
+  return FormulaVersionSchema.parse(await request(`/v1/formulas/${encodeURIComponent(formulaId)}/variants`, json("POST", { sourceFormulaVersionId })));
 }
 
-// Every path names a version by its key, such as "3A" (specs/029-parallel-variants research R1).
-// The composition of one version and its changes (FR-07, FR-08, FR-09; specs/014-formula-editor
-// research.md R3): every change answers the whole composition.
+// The composition of one version and its changes (FR-07, FR-08, FR-09): every change answers the
+// whole composition with its total and limit check.
 
-const compositionPath = (number: string, version: string) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}/composition`;
+const composition = async (path: string, init?: RequestInit): Promise<Composition> => CompositionSchema.parse(await request(path, init));
 
-async function change(number: string, version: string, path: string, method: string, body?: unknown): Promise<Composition> {
-  const init: RequestInit = body === undefined ? { method } : { method, body: JSON.stringify(body) };
-  return CompositionSchema.parse(await request(`${compositionPath(number, version)}${path}`, init));
+export const getComposition = (formulaVersionId: string) => composition(`${versionPath(formulaVersionId)}/composition`);
+
+export const addPhase = (formulaVersionId: string) => composition(`${versionPath(formulaVersionId)}/phases`, json("POST", { phaseDesc: "" }));
+
+export const describePhase = (phaseId: string, phaseDesc: string) => composition(`/v1/phases/${encodeURIComponent(phaseId)}`, json("PATCH", { phaseDesc }));
+
+export const removePhase = (phaseId: string) => composition(`/v1/phases/${encodeURIComponent(phaseId)}`, json("DELETE"));
+
+export const addLine = (formulaVersionId: string, input: FormulaLineInput) => composition(`${versionPath(formulaVersionId)}/formula-lines`, json("POST", input));
+
+const linePath = (formulaLineId: string) => `/v1/formula-lines/${encodeURIComponent(formulaLineId)}`;
+
+export const changeLine = (formulaLineId: string, input: FormulaLineInput) => composition(linePath(formulaLineId), json("PUT", input));
+
+export const removeLine = (formulaLineId: string) => composition(linePath(formulaLineId), json("DELETE"));
+
+export const moveLine = (formulaLineId: string, direction: MoveDirection) => composition(`${linePath(formulaLineId)}/move`, json("POST", { direction }));
+
+const InciListSchema = z.object({ formulaVersionId: z.uuid(), inciNames: z.array(z.string().min(1)) });
+
+/** The INCI names of an approved version by total, without shares (FR-31, BR-19; getInciList). */
+export async function getInciList(formulaVersionId: string): Promise<string[]> {
+  return InciListSchema.parse(await request(`${versionPath(formulaVersionId)}/inci-list`)).inciNames;
 }
 
-export async function getComposition(number: string, version: string): Promise<Composition> {
-  return CompositionSchema.parse(await request(compositionPath(number, version)));
+/** The formula sheet of an approved version for a batch size in grams (FR-17, FR-38; getFormulaSheet). */
+export async function getFormulaSheet(formulaVersionId: string, batchSizeGramQty: string): Promise<FormulaSheet> {
+  const query = new URLSearchParams({ batchSizeGramQty });
+  return FormulaSheetSchema.parse(await request(`${versionPath(formulaVersionId)}/formula-sheet?${query.toString()}`));
 }
 
-const InciListSchema = z.object({ inci: z.array(z.string().min(1)) });
+// The approval of a version (FR-12…FR-15): each step answers the version after it.
 
-/** The INCI names of an approved version by total share, without shares (FR-31, BR-19; US-08 research R4). */
-export async function getInciList(number: string, version: string): Promise<string[]> {
-  return InciListSchema.parse(await request(`/api/formulas/${encodeURIComponent(number)}/versions/${version}/inci`)).inci;
-}
+const step = async (path: string, body?: unknown): Promise<FormulaVersion> => FormulaVersionSchema.parse(await request(path, json("POST", body)));
 
-export const addPhase = (number: string, version: string) => change(number, version, "/phases", "POST");
+export const submitVersion = (formulaVersionId: string) => step(`${versionPath(formulaVersionId)}/submit`);
 
-export const describePhase = (number: string, version: string, letter: PhaseLetter, description: string) =>
-  change(number, version, `/phases/${letter}`, "PATCH", { description });
+export const withdrawVersion = (formulaVersionId: string) => step(`${versionPath(formulaVersionId)}/withdraw`);
 
-export const removePhase = (number: string, version: string, letter: PhaseLetter) => change(number, version, `/phases/${letter}`, "DELETE");
+export const approveVersion = (formulaVersionId: string, acknowledgedIngredientIds: readonly string[]) =>
+  step(`${versionPath(formulaVersionId)}/approve`, { acknowledgedIngredientIds });
 
-export const addLine = (number: string, version: string, input: LineInput) => change(number, version, "/lines", "POST", input);
+export const returnVersion = (formulaVersionId: string, commentDesc: string) => step(`${versionPath(formulaVersionId)}/return`, { commentDesc });
 
-export const changeLine = (number: string, version: string, id: string, input: LineInput) => change(number, version, `/lines/${id}`, "PUT", input);
+export const requestDeviation = (formulaVersionId: string, ingredientId: string, justificationDesc: string) =>
+  step(`${versionPath(formulaVersionId)}/deviations`, { ingredientId, justificationDesc });
 
-export const removeLine = (number: string, version: string, id: string) => change(number, version, `/lines/${id}`, "DELETE");
+export const decideDeviation = (deviationId: string, accepted: boolean, decisionCommentDesc?: string) =>
+  step(`/v1/deviations/${encodeURIComponent(deviationId)}/decision`, { accepted, decisionCommentDesc: decisionCommentDesc || null });
 
-export const moveLine = (number: string, version: string, id: string, direction: MoveDirection) =>
-  change(number, version, `/lines/${id}/move`, "POST", { direction });
+// Taking over, discarding and copying a draft (FR-22, FR-23, FR-35).
 
-// The approval of a version (US-05; FR-12…FR-15; specs/020-version-approval research.md R6): each
-// action sends the state the page showed and answers the formula.
+/** Takes over another author's draft variant (FR-23); answers the version. */
+export const takeOverVersion = (formulaVersionId: string) => step(`${versionPath(formulaVersionId)}/take-over`);
 
-const versionPath = (number: string, version: string) => `/api/formulas/${encodeURIComponent(number)}/versions/${version}`;
-
-async function act(number: string, version: string, path: string, body: Record<string, unknown>): Promise<Formula> {
-  return FormulaSchema.parse(await request(`${versionPath(number, version)}${path}`, { method: "POST", body: JSON.stringify(body) }));
-}
-
-export const submitVersion = (number: string, version: string, state: VersionState) => act(number, version, "/submit", { state });
-
-export const withdrawVersion = (number: string, version: string, state: VersionState) => act(number, version, "/withdraw", { state });
-
-export const approveVersion = (number: string, version: string, state: VersionState, acknowledged: readonly string[]) =>
-  act(number, version, "/approve", { state, acknowledged });
-
-export const returnVersion = (number: string, version: string, state: VersionState, comment: string) => act(number, version, "/return", { state, comment });
-
-export const requestDeviation = (number: string, version: string, state: VersionState, inci: string, justification: string) =>
-  act(number, version, "/deviations", { state, inci, justification });
-
-export const decideDeviation = (number: string, version: string, state: VersionState, inci: string, accept: boolean, comment?: string) =>
-  act(number, version, `/deviations/${encodeURIComponent(inci)}/decision`, { state, accept, ...(comment ? { comment } : {}) });
-
-// Taking over, discarding and copying a draft (US-09; FR-22, FR-23, FR-35;
-// specs/034-copy-take-over-discard research R5).
-
-/** Takes over a draft variant whose author the page showed (FR-23); answers the formula. */
-export const takeOverVersion = (number: string, version: string, state: VersionState, author: string) => act(number, version, "/take-over", { state, author });
-
-const DiscardAnswerSchema = z.object({ formula: FormulaSchema.nullable() });
-
-/** Discards one's own draft variant whose author the page showed (FR-35, CR-004); answers the formula, or null when the formula was discarded with it. */
-export async function discardVersion(number: string, version: string, state: VersionState, author: string): Promise<Formula | null> {
-  const answer = DiscardAnswerSchema.parse(await request(`${versionPath(number, version)}/discard`, { method: "POST", body: JSON.stringify({ state, author }) }));
-  return answer.formula;
+/** Discards one's own draft variant (FR-35); answers the formula, discarded with it when the variant was its only version. */
+export async function discardVersion(formulaVersionId: string): Promise<Formula> {
+  return FormulaSchema.parse(await request(`${versionPath(formulaVersionId)}/discard`, json("POST")));
 }
 
 /** Copies a version into a new formula with draft v1 A (FR-22); answers the new formula. */
-export async function copyVersion(number: string, version: string, input: Pick<FormulaInput, "number" | "name">): Promise<Formula> {
-  return FormulaSchema.parse(await request(`${versionPath(number, version)}/copy`, { method: "POST", body: JSON.stringify(input) }));
+export async function copyVersion(formulaVersionId: string, input: FormulaInput): Promise<Formula> {
+  return FormulaSchema.parse(await request(`${versionPath(formulaVersionId)}/copy`, json("POST", input)));
 }

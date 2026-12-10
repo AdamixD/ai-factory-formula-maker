@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
+import { formulaId } from "@/mocks/data/ids";
 
 // The start screen (US-01 US1): "Zaloguj się", then a sample person; the person and the role
 // are shown in the shell afterwards.
@@ -27,7 +28,7 @@ describe("SignInPage", () => {
 
   it("opens the requested page after sign-in", async () => {
     const user = userEvent.setup();
-    renderApp("/formulas/KN-07");
+    renderApp(`/formulas/${formulaId("KN-07")}`);
     await user.click(await screen.findByRole("button", { name: "Zaloguj się" }));
     await user.click(await screen.findByRole("button", { name: /Ewa Lis/ }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeInTheDocument());
@@ -46,7 +47,7 @@ describe("SignInPage", () => {
   it("offers a retry when the session cannot be checked", async () => {
     let calls = 0;
     server.use(
-      http.get("/api/me", () => {
+      http.get("/v1/me", () => {
         calls += 1;
         return calls === 1 ? HttpResponse.json({ message: "down" }, { status: 503 }) : HttpResponse.json({ message: "Sign in first" }, { status: 401 });
       }),

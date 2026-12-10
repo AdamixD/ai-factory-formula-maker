@@ -2,19 +2,21 @@ import { Fragment } from "react";
 import { type DataColumn, dateColumn, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
 import { withCell, withValuesFilter } from "@/lib/table";
-import type { FormulaSummary, ProductType } from "@/domain/formula";
+import type { FormulaSummary } from "@/domain/formula";
 import { Current, Work } from "./cells";
-import { CURRENT_STATUS, type CurrentStatus, WORK_STATUS, type WorkStatus } from "./labels";
+import { CURRENT_STATUS, type CurrentStatus, PRODUCT_TYPE_TERM, WORK_STATUS, type WorkStatus } from "./labels";
 
-// The columns of the formula list (FR-05, FR-21, FR-25; specs/006-walking-skeleton research R5).
+// The columns of the formula list (FR-05, FR-31, FR-37; specs/006-walking-skeleton research R5).
 // A filter of the data table compares one value per row, so the version in force and the version
 // in progress have a status value each (`current`, `work`) and show the version in their cell; the
 // "W toku" filter matches a formula by any of its open variants (US-06, research R6).
 
 export interface FormulaRow {
+  id: string;
   number: string;
   name: string;
-  productType: ProductType;
+  /** The term the list shows and filters by: "leave-on", "rinse-off". */
+  productType: string;
   current: CurrentStatus;
   work: WorkStatus;
   author: string;
@@ -24,23 +26,24 @@ export interface FormulaRow {
 
 export function rowOf(summary: FormulaSummary): FormulaRow {
   return {
-    number: summary.number,
-    name: summary.name,
-    productType: summary.productType,
-    current: summary.current ? (summary.current.notCompliant ? "not-compliant" : "compliant") : "none",
+    id: summary.id,
+    number: summary.formulaNum,
+    name: summary.formulaName,
+    productType: PRODUCT_TYPE_TERM[summary.productTypeCode],
+    current: summary.current ? (summary.current.notCompliantFlag ? "not-compliant" : "compliant") : "none",
     // The furthest work value of the variants (deviation > submitted > draft; research R6).
-    work: summary.inProgress?.states[0] ?? "none",
+    work: summary.inProgress?.workStates[0] ?? "none",
     author: summary.author ?? "–",
-    changedAt: summary.changedAt,
+    changedAt: summary.lastChangeTs,
     summary,
   };
 }
 
-/** The columns for a role: marketing sees neither the work in progress nor its author (FR-21). */
+/** The columns for a role: marketing sees neither the work in progress nor its author (FR-31). */
 export function formulaColumns(options: { withWork: boolean }): DataColumn<FormulaRow>[] {
   const columns: DataColumn<FormulaRow>[] = [
     withCell(textColumn<FormulaRow>("number", "Numer", { variant: "mono", hideable: false }), (row) => (
-      <Link to="/formulas/$number" params={{ number: row.number }} className="font-mono font-medium text-foreground underline-offset-4 hover:underline">
+      <Link to="/formulas/$formulaId" params={{ formulaId: row.id }} className="font-mono font-medium text-foreground underline-offset-4 hover:underline">
         {row.number}
       </Link>
     )),
@@ -53,7 +56,7 @@ export function formulaColumns(options: { withWork: boolean }): DataColumn<Formu
       // A formula matches when any of its variants does (Clarification 6).
       withValuesFilter(
         withCell(statusColumn<FormulaRow, WorkStatus>("work", "W toku", { options: WORK_STATUS }), (row) => <Work row={row} />),
-        (row) => row.summary.inProgress?.states ?? ["none"],
+        (row) => row.summary.inProgress?.workStates ?? ["none"],
       ),
       // The authors of several variants wrap within the column, so the list keeps to the page width (US-06).
       withCell(textColumn<FormulaRow>("author", "Autor", { variant: "muted" }), (row) => (

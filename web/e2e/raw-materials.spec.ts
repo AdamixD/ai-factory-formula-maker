@@ -1,6 +1,7 @@
 import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { rawMaterialId } from "./ids";
 
 // US-02 US1 (FR-02, FR-04, FR-20): browse the raw material catalogue.
 const codes = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Surowce" }).locator("tbody tr td:first-child");
@@ -40,7 +41,7 @@ test("no raw material matches", async ({ page }) => {
 test("the details of a raw material with the formulas that use it", async ({ page }) => {
   await page.goto("/raw-materials");
   await page.getByRole("link", { name: "S-003" }).click();
-  await expect(page).toHaveURL(/\/raw-materials\/S-003$/);
+  await expect(page).toHaveURL(`/raw-materials/${rawMaterialId("S-003")}`);
   await expect(page.getByRole("heading", { level: 1, name: "S-003 Glycerine Pharma" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Skład surowca S-003" })).toContainText("Glycerin");
   await expect(page.getByRole("table", { name: "Receptury z surowcem S-003" })).toContainText("BL-05");
@@ -64,7 +65,7 @@ test("the list when loading fails", async ({ page }) => {
 
 test("the details when loading fails", async ({ page }) => {
   await useScenario(page, { rawMaterial: "error" });
-  await page.goto("/raw-materials/S-011");
+  await page.goto(`/raw-materials/${rawMaterialId("S-011")}`);
   await expect(page.getByText("Nie udało się wczytać surowca.")).toBeVisible();
   await checkState(page, "details error");
 });

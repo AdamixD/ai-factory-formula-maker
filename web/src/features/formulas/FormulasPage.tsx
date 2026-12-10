@@ -6,21 +6,21 @@ import { ButtonLink } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { PRODUCT_TYPES } from "@/domain/formula";
-import { can } from "@/domain/user";
+import { hasRole, isMarketingViewer } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
 import { type FormulaRow, formulaColumns, rowOf } from "./columns";
-import { CURRENT_STATUS, options, WORK_STATUS } from "./labels";
+import { CURRENT_STATUS, options, PRODUCT_TYPE_TERM, WORK_STATUS } from "./labels";
 import { formulasSearch } from "./search";
 
-// The formula list (US-01; FR-05, FR-21, FR-25): every formula the signed-in person may see,
+// The formula list (US-01; FR-05, FR-31, FR-37): every formula the signed-in person may see,
 // with the version in force and, for R&D and regulatory, the version in progress. Technologists
 // and senior technologists create a formula from here (US-03; FR-06), also from the empty list.
 
-const getRowId = (row: FormulaRow) => row.number;
+const getRowId = (row: FormulaRow) => row.id;
 const rowLabel = (row: FormulaRow) => row.number;
 const searchText = (row: FormulaRow) => `${row.number} ${row.name}`;
 
-const productType: DataTableFilter = { title: "Typ produktu", options: PRODUCT_TYPES.map((type) => ({ value: type, label: type })) };
+const productType: DataTableFilter = { title: "Typ produktu", options: PRODUCT_TYPES.map((type) => ({ value: PRODUCT_TYPE_TERM[type], label: PRODUCT_TYPE_TERM[type] })) };
 const current: DataTableFilter = { title: "Wersja obowiązująca", options: options(CURRENT_STATUS) };
 const work: DataTableFilter = { title: "W toku", options: options(WORK_STATUS) };
 
@@ -45,8 +45,8 @@ function NewFormula({ variant = "default" }: { variant?: "default" | "outline" }
 
 export function FormulasPage() {
   const { user } = useSession();
-  const withWork = user ? can(user.role, "formulas.viewWork") : false;
-  const mayCreate = user ? can(user.role, "formulas.edit") : false;
+  const withWork = user ? !isMarketingViewer(user) : false;
+  const mayCreate = hasRole(user, "Formula.Author");
   const [rows, setRows] = useState<FormulaRow[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);

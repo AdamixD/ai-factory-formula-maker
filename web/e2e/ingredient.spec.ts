@@ -1,5 +1,6 @@
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { ingredientId } from "./ids";
 
 // US-02 US4 (FR-28, BR-21, BR-23): regulatory keeps the ingredients and their limits.
 test.beforeEach(async ({ page }) => {
@@ -9,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 const limits = (page: import("@playwright/test").Page, inci: string) => page.getByRole("table", { name: `Limity składnika ${inci}` }).locator("tbody tr");
 
 test("set a missing limit: errors, then saved", async ({ page }) => {
-  await page.goto("/ingredients/ethylhexylglycerin");
+  await page.goto(`/ingredients/${ingredientId("Ethylhexylglycerin")}`);
   await expect(limits(page, "Ethylhexylglycerin")).toHaveCount(4);
   await checkState(page, "ingredient for regulatory");
   await page.getByRole("button", { name: "Akcje: limit wewnętrzny Leave-on" }).click();
@@ -29,7 +30,7 @@ test("set a missing limit: errors, then saved", async ({ page }) => {
 });
 
 test("lower a limit after a confirmation", async ({ page }) => {
-  await page.goto("/ingredients/phenoxyethanol/limits/internal/leave-on");
+  await page.goto(`/ingredients/${ingredientId("Phenoxyethanol")}/limits/internal/leave_on`);
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("0,7");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("z 0,800 % na 0,700 %");
@@ -41,7 +42,7 @@ test("lower a limit after a confirmation", async ({ page }) => {
 });
 
 test("lowering a limit names an already flagged formula, or none (US-04)", async ({ page }) => {
-  await page.goto("/ingredients/xanthan-gum/limits/internal/leave-on");
+  await page.goto(`/ingredients/${ingredientId("Xanthan Gum")}/limits/internal/leave_on`);
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("1,4");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Niezgodne z aktualnym limitem będą: BL-05 v1.");
@@ -49,7 +50,7 @@ test("lowering a limit names an already flagged formula, or none (US-04)", async
   await page.getByRole("alertdialog").getByRole("button", { name: "Anuluj" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 
-  await page.goto("/ingredients/glycerin/limits/internal/leave-on");
+  await page.goto(`/ingredients/${ingredientId("Glycerin")}/limits/internal/leave_on`);
   await page.getByLabel("Maksymalne stężenie (% w/w)").fill("10");
   await page.getByRole("button", { name: "Zapisz limit" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Żadna zatwierdzona receptura nie stanie się niezgodna z aktualnym limitem.");
@@ -57,11 +58,11 @@ test("lowering a limit names an already flagged formula, or none (US-04)", async
 });
 
 test("a text condition and confirming a limit as current", async ({ page }) => {
-  await page.goto("/ingredients/aqua/limits/legal/rinse-off");
+  await page.goto(`/ingredients/${ingredientId("Aqua")}/limits/legal/rinse_off`);
   await page.getByRole("radio", { name: /Warunek opisowy/ }).check();
   await expect(page.getByLabel("Warunek", { exact: true })).toBeVisible();
   await checkState(page, "text condition form");
-  await page.goto("/ingredients/aqua");
+  await page.goto(`/ingredients/${ingredientId("Aqua")}`);
   for (const name of ["prawny Leave-on", "prawny Rinse-off"]) {
     await page.getByRole("button", { name: `Akcje: limit ${name}` }).click();
     await page.getByRole("menuitem", { name: "Potwierdź aktualność" }).click();
@@ -102,7 +103,7 @@ test("add, rename and delete an ingredient; a used one is locked", async ({ page
   await expect(page.getByRole("table", { name: "Słownik INCI" }).locator("tbody tr")).toHaveCount(17);
   await checkState(page, "list after deletion");
 
-  await page.goto("/ingredients/glycerin");
+  await page.goto(`/ingredients/${ingredientId("Glycerin")}`);
   await page.getByRole("button", { name: "Usuń" }).click();
   await expect(page.getByRole("alert")).toContainText("Składnik jest w składzie 2 surowców.");
   await checkState(page, "used ingredient");

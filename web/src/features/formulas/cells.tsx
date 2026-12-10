@@ -13,9 +13,9 @@ export function Current({ row }: { row: FormulaRow }) {
   if (!current) return none;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="tabular-nums">v{current.version}</span>
+      <span className="tabular-nums">v{current.versionSeqNum}</span>
       <StatusBadge {...VERSION_STATE.approved} />
-      {current.notCompliant ? <StatusBadge label={NOT_COMPLIANT} tone="destructive" /> : null}
+      {current.notCompliantFlag ? <StatusBadge label={NOT_COMPLIANT} tone="destructive" /> : null}
     </span>
   );
 }
@@ -28,9 +28,9 @@ export function Work({ row }: { row: FormulaRow }) {
     // The list keeps to the page width: with several variants the state goes below the count,
     // as the authors of those variants go below each other (US-06, review R1-18).
     <span className="flex flex-wrap items-center gap-2">
-      <span className="tabular-nums">{work.count > 1 ? `v${work.version}: ${variantsText(work.count)}` : `v${work.version}${work.letter ? ` ${work.letter}` : ""}`}</span>
-      <StatusBadge {...VERSION_STATE[work.state]} />
-      {work.states.includes("deviation") ? <StatusBadge {...WORK_STATUS.deviation} /> : null}
+      <span className="tabular-nums">{work.count > 1 ? `v${work.versionSeqNum}: ${variantsText(work.count)}` : `v${work.versionSeqNum}${work.variantLetterCode ? ` ${work.variantLetterCode}` : ""}`}</span>
+      <StatusBadge {...VERSION_STATE[work.versionStatusCode]} />
+      {work.workStates.includes("deviation") ? <StatusBadge {...WORK_STATUS.deviation} /> : null}
     </span>
   );
 }

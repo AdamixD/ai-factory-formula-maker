@@ -1,5 +1,6 @@
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { rawMaterialId } from "./ids";
 
 // US-02 US2 (FR-30, FR-04, BR-14, BR-22; no price since CR-002): a senior technologist maintains the raw materials.
 test.beforeEach(async ({ page }) => {
@@ -20,7 +21,7 @@ test("add a raw material: errors, then the next code", async ({ page }) => {
   await page.getByRole("combobox", { name: "Składnik INCI" }).click();
   await page.getByRole("option", { name: "Allantoin" }).click();
   await page.getByRole("button", { name: "Dodaj surowiec" }).click();
-  await expect(page).toHaveURL(/\/raw-materials\/S-018$/);
+  await expect(page).toHaveURL(/\/raw-materials\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "S-018 Alantoina Pharma" })).toBeVisible();
   await checkState(page, "created");
 
@@ -35,7 +36,7 @@ test("add a raw material: errors, then the next code", async ({ page }) => {
 });
 
 test("a used raw material: deletion refused, ingredient shown as text, inactivated and activated again", async ({ page }) => {
-  await page.goto("/raw-materials/S-011");
+  await page.goto(`/raw-materials/${rawMaterialId("S-011")}`);
   await page.getByRole("button", { name: "Usuń" }).click();
   await expect(page.getByRole("alert")).toContainText("Surowiec jest użyty w 8 recepturach. Zamiast usuwać, oznacz go jako nieaktywny.");
   await checkState(page, "delete refused");

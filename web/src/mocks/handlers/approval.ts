@@ -1,197 +1,222 @@
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
 import {
-  type ApprovalEvent,
   approvalBlocks,
-  approvedWithDeviation,
   CommentSchema,
-  deviationOf,
+  type Deviation,
+  DeviationDecisionInputSchema,
   deviationRequestRefusal,
   mayAuthor,
   mayDecideDeviation,
   mayReview,
   pendingDeviations,
   submissionRefusal,
+  type VersionEvent,
   warningsToAcknowledge,
 } from "@/domain/approval";
-import { today } from "@/domain/change";
-import { totalOf } from "@/domain/composition";
-import { findVersion, type Formula, type FormulaVersion, VersionStateSchema, versionKey } from "@/domain/formula";
+import { type Formula, type FormulaVersion, isOpen, versionName } from "@/domain/formula";
+import type { UserRef } from "@/domain/user";
 import { closedByApproval } from "@/domain/variant";
-import { inciKey } from "@/domain/inci";
-import type { User } from "@/domain/user";
-import { blockText, submissionRefusalText } from "@/lib/approval-terms";
-import { appliedLimitsNow, changeVersions, checkOf, compositionOf, keyOf, store } from "../store";
-import { authorise, forbidden, invalid, notFound, parse, refused } from "./http";
+import { appliedLimitsNow, changeVersions, checkOf, compositionOf, newId, store, versionById } from "../store";
+import { authorise, forbidden, notFound, now, parse, provisional, refused } from "./http";
 
-// The approval of a formula version (US-05; FR-12…FR-15, FR-29, FR-32; specs/020-version-approval
-// data-model.md › Rules the mock enforces, research.md R6). Every body carries the state the screen
-// showed; another current state answers 409 so nobody acts on a stale page (spec FR-014). Every
-// action answers the whole formula with its flags. The path names a version by its key ("3A");
-// approving one variant closes the others of its version (US-06, BR-25).
+// The approval of a formula version as contracts/openapi.yaml has it (FR-12…FR-15, FR-29, FR-32;
+// submitFormulaVersion, withdrawFormulaVersion, approveFormulaVersion, returnFormulaVersion,
+// requestDeviation, decideDeviation). Each answers the version after the step with its flags; a
+// step the version's current state does not allow answers 409, so nobody acts on a stale page.
+// Approving one variant supersedes the version in force and closes the other variants of its
+// version as not selected (BR-25). The 409 codes of these planned operations (x-planned: US-13)
+// other than the vector's are provisional (`provisional`, ./http.ts): the prototype's proposal for
+// US-13's grilling, never contract codes (specs/102-prototype-contract research R6).
 
-const base = "/api/formulas/:number/versions/:version";
-const STALE = "Wersja zmieniła się – odśwież stronę.";
+const ApprovalInputSchema = z.object({ acknowledgedIngredientIds: z.array(z.uuid()) });
+const CommentInputSchema = z.object({ commentDesc: CommentSchema });
+const DeviationInputSchema = z.object({ ingredientId: z.uuid(), justificationDesc: CommentSchema });
 
-const StateSchema = z.object({ state: VersionStateSchema });
-const ApproveSchema = StateSchema.extend({ acknowledged: z.array(z.string()) });
-const ReturnSchema = StateSchema.extend({ comment: CommentSchema });
-const RequestSchema = StateSchema.extend({ inci: z.string().min(1), justification: CommentSchema });
-const DecisionSchema = StateSchema.extend({ accept: z.boolean(), comment: z.string().trim().max(500, "Najwyżej 500 znaków").optional() });
+const TOTAL_CODES = { missing: "total-missing", excess: "total-excess", overflow: "total-overflow" } as const;
 
-interface Target {
-  formula: Formula;
-  version: FormulaVersion;
+const ref = (user: UserRef): UserRef => ({ id: user.id, userName: user.userName });
+
+/** Changes one version (and, through `others`, the rest of its formula) and answers it with its flags. */
+function answer(formula: Formula, version: FormulaVersion, change: (v: FormulaVersion) => FormulaVersion, others: (v: FormulaVersion) => FormulaVersion = (v) => v, status = 200): Response {
+  const changed = changeVersions(formula.id, (versions) => versions.map((v) => (v.id === version.id ? change(v) : others(v))));
+  return HttpResponse.json(changed?.versions.find((v) => v.id === version.id), { status });
 }
 
-/** The version of the path, provided the screen saw its current state. */
-function target(params: Record<string, unknown>, shownState: string): Target | Response {
-  const formula = store.formulas.find((f) => f.number === params.number);
-  const version = formula ? findVersion(formula, String(params.version)) : undefined;
-  if (!formula || !version) return notFound("formula version");
-  if (version.state !== shownState) return refused(STALE);
-  return { formula, version };
-}
+const withEvent = (v: FormulaVersion, event: VersionEvent): FormulaVersion => ({ ...v, history: [...v.history, event] });
 
-const person = (user: User) => ({ id: user.id, name: user.name });
+const found = (params: Record<string, unknown>) => versionById(String(params.formulaVersionId));
 
-/** Changes one version (and, through `others`, the rest) and answers the formula. */
-function answer({ formula, version }: Target, change: (v: FormulaVersion) => FormulaVersion, others: (v: FormulaVersion) => FormulaVersion = (v) => v): Response {
-  const changed = changeVersions(formula.number, (versions) => versions.map((v) => (versionKey(v) === versionKey(version) ? change(v) : others(v))));
-  return HttpResponse.json(changed);
-}
-
-const withEvent = (v: FormulaVersion, event: ApprovalEvent): FormulaVersion => ({ ...v, history: [...v.history, event] });
+const notSubmitted = () => provisional("version-not-submitted", "The version is not submitted.");
 
 export const approvalHandlers = [
   // submit and withdraw (FR-12, BR-01)
-  http.post(`${base}/submit`, async ({ params, request }) => {
-    const user = authorise("formulas.edit");
+  http.post("/v1/formula-versions/:formulaVersionId/submit", ({ params }) => {
+    const user = authorise("Formula.Author");
     if (user instanceof Response) return user;
-    const input = await parse(request, StateSchema);
-    if (input instanceof Response) return input;
-    const found = target(params, input.state);
-    if (found instanceof Response) return found;
-    if (!mayAuthor(user, found.version)) return forbidden("Only the author submits a version");
-    if (found.version.state !== "draft") return refused("Przesłać do zatwierdzenia można tylko szkic.");
-    const composition = compositionOf(found.formula.number, versionKey(found.version));
+    const target = found(params);
+    if (!target) return notFound("formula version");
+    if (!mayAuthor(user, target.version)) return forbidden("Only the author submits a version.");
+    if (target.version.versionStatusCode !== "draft") return provisional("version-not-draft", "The version is not a draft.");
+    const composition = compositionOf(target.version);
     if (!composition) return notFound("formula version");
-    const refusal = submissionRefusal(totalOf(composition));
-    if (refusal) return refused(submissionRefusalText(refusal.total));
-    return answer(found, (v) => withEvent({ ...v, state: "submitted" }, { type: "submitted", by: person(user), at: today() }));
+    const refusal = submissionRefusal(composition.total);
+    if (refusal && composition.total.status !== "within") return refused(TOTAL_CODES[composition.total.status], `The total is ${refusal.totalSharePct} %.`);
+    return answer(target.formula, target.version, (v) => withEvent({ ...v, versionStatusCode: "submitted" }, { versionEventTypeCode: "submitted", performedBy: ref(user), eventTs: now() }));
   }),
-  http.post(`${base}/withdraw`, async ({ params, request }) => {
-    const user = authorise("formulas.edit");
+  http.post("/v1/formula-versions/:formulaVersionId/withdraw", ({ params }) => {
+    const user = authorise("Formula.Author");
     if (user instanceof Response) return user;
-    const input = await parse(request, StateSchema);
-    if (input instanceof Response) return input;
-    const found = target(params, input.state);
-    if (found instanceof Response) return found;
-    if (!mayAuthor(user, found.version)) return forbidden("Only the author withdraws a version");
-    if (found.version.state !== "submitted") return refused("Wycofać można tylko przesłaną wersję.");
-    return answer(found, (v) => withEvent({ ...v, state: "draft" }, { type: "withdrawn", by: person(user), at: today() }));
+    const target = found(params);
+    if (!target) return notFound("formula version");
+    if (!mayAuthor(user, target.version)) return forbidden("Only the author withdraws a version.");
+    if (target.version.versionStatusCode !== "submitted") return notSubmitted();
+    return answer(target.formula, target.version, (v) => withEvent({ ...v, versionStatusCode: "draft" }, { versionEventTypeCode: "withdrawn", performedBy: ref(user), eventTs: now() }));
   }),
 
-  // approve or return (FR-13, FR-14, FR-29, FR-32; BR-06…BR-09, BR-16)
-  http.post(`${base}/approve`, async ({ params, request }) => {
-    const user = authorise("formulas.review");
+  // approve or return (FR-13, FR-14, FR-29, FR-32; BR-06…BR-09, BR-16, BR-25)
+  http.post("/v1/formula-versions/:formulaVersionId/approve", async ({ params, request }) => {
+    const user = authorise("Formula.Reviewer");
     if (user instanceof Response) return user;
-    const input = await parse(request, ApproveSchema);
+    const target = found(params);
+    if (!target) return notFound("formula version");
+    const input = await parse(request, ApprovalInputSchema);
     if (input instanceof Response) return input;
-    const found = target(params, input.state);
-    if (found instanceof Response) return found;
-    if (!mayReview(user, found.version)) return forbidden("Only a reviewer who did not edit the version approves it");
-    const checks = checkOf(found.formula.number, found.version);
-    const block = approvalBlocks(checks, found.version.deviations)[0];
-    if (block) return refused(blockText(block));
+    if (target.version.versionStatusCode !== "submitted") return notSubmitted();
+    if (!mayReview(user, target.version)) return forbidden("A reviewer who edited the version does not approve it.");
+    const checks = checkOf(target.version);
+    if (approvalBlocks(checks, target.version.deviations).length > 0) return provisional("limit-exceeded", "A limit is exceeded without an accepted deviation.");
     const warnings = warningsToAcknowledge(checks);
-    const missing = warnings.find((inci) => !input.acknowledged.some((a) => inciKey(a) === inciKey(inci)));
-    if (missing) return refused(`Potwierdź ostrzeżenie składnika ${missing}.`);
-    const at = today();
-    const by = person(user);
-    store.appliedLimits.set(keyOf(found.formula.number, versionKey(found.version)), appliedLimitsNow(found.formula.number, found.version));
-    // The other variants of the version close as not selected; their pending deviation requests
-    // lapse (BR-25; specs/029-parallel-variants research R5).
-    const closed = new Set(closedByApproval(found.formula, found.version).map(versionKey));
-    const selected = versionKey(found.version);
+    if (warnings.some((w) => !input.acknowledgedIngredientIds.includes(w.ingredientId))) {
+      return provisional("warning-not-acknowledged", "Every warning of the version is acknowledged.");
+    }
+    const at = now();
+    const by = ref(user);
+    store.appliedLimits.set(target.version.id, appliedLimitsNow(target.version));
+    // The other variants of the version close as not selected; their pending requests expire (BR-25).
+    const closed = new Set(closedByApproval(target.formula, target.version).map((v) => v.id));
+    const selected = { id: target.version.id, formulaNum: target.formula.formulaNum, versionName: versionName({ ...target.version, versionStatusCode: "approved" }) };
     const close = (v: FormulaVersion): FormulaVersion => {
-      const expired: ApprovalEvent[] = pendingDeviations(v).map((d) => ({ type: "deviation-expired", by, at, inci: d.inci }));
-      const deviations = v.deviations.map((d) => (d.decision ? d : { ...d, expired: true as const }));
-      return { ...v, state: "not_selected", deviations, history: [...v.history, ...expired, { type: "not-selected", by, at, selected }] };
+      const expired: VersionEvent[] = pendingDeviations(v).map((d) => ({ versionEventTypeCode: "deviation_expired", performedBy: by, eventTs: at, ingredientId: d.ingredientId, inciName: d.inciName }));
+      const deviations = v.deviations.map((d): Deviation => (d.deviationStatusCode === "requested" ? { ...d, deviationStatusCode: "expired" } : d));
+      return {
+        ...v,
+        versionStatusCode: "not_selected",
+        deviations,
+        history: [...v.history, ...expired, { versionEventTypeCode: "not_selected", performedBy: by, eventTs: at, relatedFormulaVersion: selected }],
+      };
     };
     return answer(
-      found,
+      target.formula,
+      target.version,
       (v) =>
         withEvent(
           {
             ...v,
-            state: "approved",
-            approver: by,
-            approvedAt: at,
-            deviationAccepted: approvedWithDeviation(checks, v.deviations),
-            acknowledgements: warnings.map((inci) => ({ inci, by, at })),
+            versionStatusCode: "approved",
+            approvedBy: by,
+            approvalTs: at,
+            acknowledgements: warnings.map((w) => ({ ingredientId: w.ingredientId, inciName: w.inciName, givenBy: by, acknowledgementTs: at })),
           },
-          { type: "approved", by, at, acknowledged: warnings },
+          { versionEventTypeCode: "approved", performedBy: by, eventTs: at, acknowledged: warnings.map((w) => w.inciName) },
         ),
-      (v) => (v.state === "approved" ? { ...v, state: "superseded" } : closed.has(versionKey(v)) ? close(v) : v),
+      (v) => (v.versionStatusCode === "approved" ? { ...v, versionStatusCode: "superseded" } : closed.has(v.id) ? close(v) : v),
     );
   }),
-  http.post(`${base}/return`, async ({ params, request }) => {
-    const user = authorise("formulas.review");
+  http.post("/v1/formula-versions/:formulaVersionId/return", async ({ params, request }) => {
+    const user = authorise("Formula.Reviewer");
     if (user instanceof Response) return user;
-    const input = await parse(request, ReturnSchema);
+    const target = found(params);
+    if (!target) return notFound("formula version");
+    const input = await parse(request, CommentInputSchema);
     if (input instanceof Response) return input;
-    const found = target(params, input.state);
-    if (found instanceof Response) return found;
-    if (!mayReview(user, found.version)) return forbidden("Only a reviewer who did not edit the version returns it");
-    return answer(found, (v) => withEvent({ ...v, state: "draft" }, { type: "returned", by: person(user), at: today(), comment: input.comment }));
+    if (target.version.versionStatusCode !== "submitted") return notSubmitted();
+    if (!mayReview(user, target.version)) return forbidden("A reviewer who edited the version does not return it.");
+    return answer(target.formula, target.version, (v) =>
+      withEvent({ ...v, versionStatusCode: "draft" }, { versionEventTypeCode: "returned", performedBy: ref(user), eventTs: now(), commentDesc: input.commentDesc }),
+    );
   }),
 
   // deviations from internal limits (FR-15; BR-06, BR-07)
-  http.post(`${base}/deviations`, async ({ params, request }) => {
-    const user = authorise("formulas.edit");
+  http.post("/v1/formula-versions/:formulaVersionId/deviations", async ({ params, request }) => {
+    const user = authorise("Formula.Author");
     if (user instanceof Response) return user;
-    const input = await parse(request, RequestSchema);
+    const target = found(params);
+    if (!target) return notFound("formula version");
+    const input = await parse(request, DeviationInputSchema);
     if (input instanceof Response) return input;
-    const found = target(params, input.state);
-    if (found instanceof Response) return found;
-    if (!mayAuthor(user, found.version)) return forbidden("Only the author requests a deviation");
-    if (found.version.state !== "draft" && found.version.state !== "submitted") return refused("O odstępstwo można prosić tylko dla szkicu lub przesłanej wersji.");
-    const check = checkOf(found.formula.number, found.version).find((c) => inciKey(c.inci) === inciKey(input.inci));
-    if (!check) return notFound("ingredient");
-    const refusal = deviationRequestRefusal(check, found.version.deviations);
-    if (refusal === "legal") return refused(`Od limitu prawnego nie ma odstępstwa (${check.inci}).`);
-    if (refusal === "not-over") return refused(`${check.inci} nie wymaga odstępstwa od limitu wewnętrznego.`);
-    if (refusal === "pending") return refused(`Prośba o odstępstwo dla ${check.inci} już czeka na decyzję.`);
-    const at = today();
-    const deviation = { inci: check.inci, total: check.total, justification: input.justification, requestedBy: person(user), requestedAt: at, decision: null, lapsed: false };
-    return answer(found, (v) =>
-      withEvent(
-        { ...v, deviations: [...v.deviations.filter((d) => inciKey(d.inci) !== inciKey(check.inci)), deviation] },
-        { type: "deviation-requested", by: person(user), at, inci: check.inci, total: check.total, justification: input.justification },
-      ),
+    if (!mayAuthor(user, target.version)) return forbidden("Only the author requests a deviation.");
+    if (!isOpen(target.version)) return provisional("version-not-open", "The version is neither a draft nor submitted.");
+    const check = checkOf(target.version).find((c) => c.ingredientId === input.ingredientId);
+    if (!check) return provisional("ingredient-not-in-version", "The version holds no such ingredient.");
+    const refusal = deviationRequestRefusal(check, target.version.deviations);
+    if (refusal === "legal") return provisional("deviation-legal-limit", "A legal limit has no deviation.");
+    if (refusal === "not-over") return provisional("deviation-not-needed", "The ingredient is within its internal limit.");
+    if (refusal === "pending") return provisional("deviation-pending", "A request for the ingredient waits for a decision.");
+    const at = now();
+    const deviation: Deviation = {
+      id: newId(),
+      ingredientId: check.ingredientId,
+      inciName: check.inciName,
+      deviationStatusCode: "requested",
+      ingredientTotalSharePct: check.ingredientTotalSharePct,
+      justificationDesc: input.justificationDesc,
+      requestedBy: ref(user),
+      requestTs: at,
+      decidedBy: null,
+      decisionTs: null,
+      decisionCommentDesc: null,
+    };
+    return answer(
+      target.formula,
+      target.version,
+      (v) =>
+        withEvent(
+          { ...v, deviations: [deviation, ...v.deviations.filter((d) => d.ingredientId !== check.ingredientId)] },
+          {
+            versionEventTypeCode: "deviation_requested",
+            performedBy: ref(user),
+            eventTs: at,
+            ingredientId: check.ingredientId,
+            inciName: check.inciName,
+            ingredientTotalSharePct: check.ingredientTotalSharePct,
+            commentDesc: input.justificationDesc,
+          },
+        ),
+      undefined,
+      201,
     );
   }),
-  http.post(`${base}/deviations/:inci/decision`, async ({ params, request }) => {
-    const user = authorise("deviations.decide");
+  http.post("/v1/deviations/:deviationId/decision", async ({ params, request }) => {
+    const user = authorise("Deviation.Decider");
     if (user instanceof Response) return user;
-    const input = await parse(request, DecisionSchema);
+    const target = store.formulas
+      .flatMap((formula) => formula.versions.map((version) => ({ formula, version, deviation: version.deviations.find((d) => d.id === params.deviationId) })))
+      .find((t) => t.deviation);
+    if (!target?.deviation || target.formula.formulaStatusCode !== "in_use") return notFound("deviation");
+    const input = await parse(request, DeviationDecisionInputSchema);
     if (input instanceof Response) return input;
-    const found = target(params, input.state);
-    if (found instanceof Response) return found;
-    if (!mayDecideDeviation(user, found.version)) return forbidden("Only a head of R&D who did not edit the version decides a deviation");
-    const deviation = deviationOf(found.version.deviations, String(params.inci));
-    if (!deviation || deviation.decision) return refused("Brak prośby o odstępstwo do decyzji.");
-    const comment = input.comment?.trim() || null;
-    if (!input.accept && !comment) return invalid("comment", "Wpisz komentarz");
-    const at = today();
-    const by = person(user);
-    // An accepted deviation covers the ingredient's total at the time of acceptance (spec Clarifications 2).
-    const total = checkOf(found.formula.number, found.version).find((c) => inciKey(c.inci) === inciKey(deviation.inci))?.total ?? deviation.total;
-    const event: ApprovalEvent = input.accept
-      ? { type: "deviation-accepted", by, at, inci: deviation.inci, total }
-      : { type: "deviation-rejected", by, at, inci: deviation.inci, comment: comment ?? "" };
-    const decided = { ...deviation, total: input.accept ? total : deviation.total, decision: { accepted: input.accept, by, at, comment } };
-    return answer(found, (v) => withEvent({ ...v, deviations: v.deviations.map((d) => (inciKey(d.inci) === inciKey(deviation.inci) ? decided : d)) }, event));
+    if (!isOpen(target.version)) return provisional("version-not-open", "The version is neither a draft nor submitted.");
+    if (!mayDecideDeviation(user, target.version)) return forbidden("A head of R&D who edited the version does not decide its deviations.");
+    if (target.deviation.deviationStatusCode !== "requested") return provisional("deviation-not-requested", "The deviation waits for no decision.");
+    const comment = input.decisionCommentDesc?.trim() || null;
+    const at = now();
+    const by = ref(user);
+    const { deviation } = target;
+    // An accepted deviation covers the ingredient's total at the time of acceptance.
+    const check = checkOf(target.version).find((c) => c.ingredientId === deviation.ingredientId);
+    const total = input.accepted && check ? check.ingredientTotalSharePct : deviation.ingredientTotalSharePct;
+    const event: VersionEvent = input.accepted
+      ? { versionEventTypeCode: "deviation_accepted", performedBy: by, eventTs: at, ingredientId: deviation.ingredientId, inciName: deviation.inciName, ingredientTotalSharePct: total }
+      : { versionEventTypeCode: "deviation_rejected", performedBy: by, eventTs: at, ingredientId: deviation.ingredientId, inciName: deviation.inciName, commentDesc: comment };
+    const decided: Deviation = {
+      ...deviation,
+      deviationStatusCode: input.accepted ? "accepted" : "rejected",
+      ingredientTotalSharePct: total,
+      decidedBy: by,
+      decisionTs: at,
+      decisionCommentDesc: comment,
+    };
+    return answer(target.formula, target.version, (v) => withEvent({ ...v, deviations: v.deviations.map((d) => (d.id === deviation.id ? decided : d)) }, event));
   }),
 ];

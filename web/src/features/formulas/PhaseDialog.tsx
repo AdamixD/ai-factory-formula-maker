@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { type Phase, PhaseInputSchema } from "@/domain/composition";
+import { type Phase, PhaseInputSchema, phaseLabel } from "@/domain/composition";
 import { focusSummary, useDiscardGuard } from "./dialog-form";
 import { ErrorSummary, FieldMessage } from "./FieldMessage";
 
@@ -24,24 +24,24 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
   const [shown, setShown] = useState(phase);
   if (phase !== shown) {
     setShown(phase);
-    setDescription(phase?.description ?? "");
+    setDescription(phase?.phaseDesc ?? "");
     setError(undefined);
     setPending(false);
   }
 
-  const dirty = phase !== null && description !== phase.description;
+  const dirty = phase !== null && description !== phase.phaseDesc;
   const guard = useDiscardGuard(dirty, onClose);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const result = PhaseInputSchema.safeParse({ description });
+    const result = PhaseInputSchema.safeParse({ phaseDesc: description });
     if (!result.success) {
       setError(result.error.issues[0]?.message);
       focusSummary(`${id}-summary`);
       return;
     }
     setPending(true);
-    const saved = await onSave(result.data.description);
+    const saved = await onSave(result.data.phaseDesc);
     setPending(false);
     if (saved) onClose();
   }
@@ -53,7 +53,7 @@ export function PhaseDialog({ phase, onSave, onClose }: { phase: Phase | null; o
         <DialogContent className="sm:max-w-md" showCloseButton={false} initialFocus={inputRef}>
           <form onSubmit={submit} noValidate className="grid gap-6">
             <DialogHeader>
-              <DialogTitle>Opis fazy {phase?.letter}</DialogTitle>
+              <DialogTitle>Opis fazy {phase ? phaseLabel(phase.phaseLetterCode) : ""}</DialogTitle>
               <DialogDescription>Opis mówi, jak faza jest przygotowywana. Litera fazy się nie zmienia.</DialogDescription>
             </DialogHeader>
             <ErrorSummary id={`${id}-summary`} items={error ? [{ target: `${id}-description`, message: error }] : []} />

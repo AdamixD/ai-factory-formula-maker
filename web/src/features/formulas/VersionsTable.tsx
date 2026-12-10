@@ -1,7 +1,7 @@
 import { CopyIcon, GitCompareArrowsIcon, PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { refusalOf } from "@/api/client";
-import { copyVersion, startVariant } from "@/api/formulas";
+import { copyVersion, getFormula, startVariant } from "@/api/formulas";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
 import { Link, useNavigateTo } from "@/components/blocks/navigation";
@@ -9,14 +9,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { type Formula, type FormulaVersion, findShownVersion, findVersion, variantNote, versionKey, versionName } from "@/domain/formula";
+import { approvedWithDeviation, type Formula, type FormulaVersion, findShownVersion, findVersion, variantNote, versionName } from "@/domain/formula";
 import { pendingDeviations } from "@/domain/approval";
 import { mayCopy } from "@/domain/draft";
-import type { User } from "@/domain/user";
+import type { CurrentUser } from "@/domain/user";
+import { numberTaken, refusalText } from "@/lib/refusals";
 import { mayStartVariant, nextVariant, variantSources } from "@/domain/variant";
 import { cn } from "cn";
-import { DEVIATION_STATE, NOT_COMPLIANT, VERSION_STATE } from "./labels";
-import { versionParam } from "./search";
+import { DEVIATION_STATE, NOT_COMPLIANT, PRODUCT_TYPE_TERM, VERSION_STATE } from "./labels";
 import { CopyDialog, type CopyRequest } from "./CopyDialog";
 import { VariantDialog, type VariantRequest } from "./VariantDialog";
 
@@ -32,19 +32,28 @@ const COPY_FAILED = "Nie udało się skopiować receptury. Spróbuj ponownie.";
 
 const FIRST = "Zaznacz dwie wersje, aby je porównać.";
 
+/** The formula with a new variant, read again; when that read fails, the variant as answered on top (newest first). */
+async function withVariant(formula: Formula, variant: FormulaVersion): Promise<Formula> {
+  const current = await getFormula(formula.id).catch(() => null);
+  return current ?? { ...formula, versions: [variant, ...formula.versions] };
+}
+
+/** The copy dialog's field a refusal of the copy belongs to: a taken number is the number's, anything else the form's. */
+const refusalOfField = (error: unknown): string | undefined => (refusalOf(error)?.code === "formula-number-taken" ? "number" : undefined);
+
 /** Older first, so a comparison reads from the earlier version to the later one. */
-const byAge = (a: FormulaVersion, b: FormulaVersion) => a.version - b.version || (a.letter ?? "").localeCompare(b.letter ?? "");
+const byAge = (a: FormulaVersion, b: FormulaVersion) => a.versionSeqNum - b.versionSeqNum || (a.variantLetterCode ?? "").localeCompare(b.variantLetterCode ?? "");
 
 export interface VersionsProps {
   formula: Formula;
-  user: User | null;
-  /** The user sees work in progress: tick boxes and "Porównaj" (FR-33, not for marketing). */
+  user: CurrentUser | null;
+  /** The user sees work in progress: tick boxes and "Porównaj" (FR-36, not for marketing). */
   withWork: boolean;
-  /** The key of the version the page shows. */
+  /** The id of the version the page shows. */
   chosen: string | null;
-  onChoose: (key: string) => void;
+  onChoose: (id: string) => void;
   /** A new variant was created: the page shows the formula and the variant. */
-  onCreated: (formula: Formula, key: string) => void;
+  onCreated: (formula: Formula, id: string) => void;
 }
 
 export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCreated }: VersionsProps) {
@@ -62,7 +71,7 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
   const pair = shownTicks
     .map((key) => findVersion(formula, key)!)
     .sort(byAge)
-    .map(versionKey);
+    .map((v) => v.id);
   const next = nextVariant(formula);
   const sources = variantSources(formula);
   const mayStart = withWork && mayStartVariant(user) && sources.length > 0;
@@ -71,24 +80,23 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
 
   function openVariant() {
     if ("refusal" in next) return;
-    const current = sources[0]?.state === "approved";
-    const created = { version: next.version, letter: next.letter, state: "draft" as const };
-    const name = versionName(created);
+    const current = sources[0]?.versionStatusCode === "approved";
+    const name = versionName({ ...next, versionStatusCode: "draft" });
     setVariant({
       name,
       choose: !current,
       sources: sources.map((v) => ({
-        key: versionKey(v),
-        label: current ? `${versionName(v)} · wersja obowiązująca` : `${versionName(v)} · ${VERSION_STATE[v.state].label} · ${v.author.name}`,
+        key: v.id,
+        label: current ? `${versionName(v)} · wersja obowiązująca` : `${versionName(v)} · ${VERSION_STATE[v.versionStatusCode].label} · ${v.author.userName}`,
       })),
       onCreate: async (from) => {
         try {
-          const changed = await startVariant(formula.number, from);
+          const variant = await startVariant(formula.id, from);
           toast.add({ title: `Utworzono wariant ${name}`, type: "success" });
-          onCreated(changed, versionKey(created));
+          onCreated(await withVariant(formula, variant), variant.id);
           return null;
         } catch (error) {
-          return refusalOf(error)?.message ?? FAILED;
+          return refusalText(error) ?? FAILED;
         }
       },
     });
@@ -96,19 +104,20 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
 
   function openCopy() {
     if (!shown) return;
-    const key = versionKey(shown);
     setCopy({
-      source: `${formula.number} ${versionName(shown)}`,
-      name: `Kopia – ${formula.name}`,
+      source: `${formula.formulaNum} ${versionName(shown)}`,
+      name: `Kopia – ${formula.formulaName}`,
       onCopy: async (input) => {
         try {
-          const created = await copyVersion(formula.number, key, input);
-          toast.add({ title: `Utworzono recepturę ${created.number}`, description: `Kopia ${formula.number} ${versionName(shown)} jako szkic v1 A.`, type: "success" });
+          // The copy keeps the source's product type (FR-22).
+          const created = await copyVersion(shown.id, { formulaNum: input.number, formulaName: input.name, productTypeCode: shown.productTypeCode });
+          toast.add({ title: `Utworzono recepturę ${created.formulaNum}`, description: `Kopia ${formula.formulaNum} ${versionName(shown)} jako szkic v1 A.`, type: "success" });
           // The dialog opens the copy once it has closed: while it holds typed values it guards against leaving the page.
-          return { opened: () => navigateTo(`/formulas/${encodeURIComponent(created.number)}`) };
+          return { opened: () => navigateTo(`/formulas/${encodeURIComponent(created.id)}`) };
         } catch (error) {
-          const refusal = refusalOf(error);
-          return refusal?.message ? { field: refusal.field, message: refusal.message } : { message: COPY_FAILED };
+          const message = refusalText(error, { "formula-number-taken": numberTaken(input.number) });
+          if (!message) return { message: COPY_FAILED };
+          return { field: refusalOfField(error), message };
         }
       },
     });
@@ -120,9 +129,9 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
         <div className="flex flex-wrap items-center gap-3">
           {pair.length === 2 ? (
             <Link
-              to="/formulas/$number/compare"
-              params={{ number: formula.number }}
-              search={{ left: versionParam(pair[0]!), right: versionParam(pair[1]!) }}
+              to="/formulas/$formulaId/compare"
+              params={{ formulaId: formula.id }}
+              search={{ left: pair[0]!, right: pair[1]! }}
               className={cn(buttonVariants({ variant: "outline" }))}
             >
               <GitCompareArrowsIcon data-icon="inline-start" aria-hidden />
@@ -158,7 +167,7 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
           ) : null}
         </div>
       ) : null}
-      <Table aria-label={`Wersje receptury ${formula.number}`}>
+      <Table aria-label={`Wersje receptury ${formula.formulaNum}`}>
         <TableHeader>
           <TableRow>
             {withWork ? (
@@ -175,14 +184,14 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
         </TableHeader>
         <TableBody>
           {formula.versions.map((version) => {
-            const key = versionKey(version);
+            const key = version.id;
             const name = versionName(version);
             const note = variantNote(version);
             const isTicked = shownTicks.includes(key);
             const current = key === chosen;
-            const discarded = version.state === "discarded";
+            const discarded = version.versionStatusCode === "discarded";
             // Who discarded the variant and when (research R4: the name after a colon, never declined).
-            const discard = discarded ? [...version.history].reverse().find((e) => e.type === "discarded") : undefined;
+            const discard = discarded && version.discardedBy && version.discardTs ? { by: version.discardedBy, at: version.discardTs } : undefined;
             return (
               // The ticked rows carry the table's selected tint; the shown version says so in its name cell.
               <TableRow key={key} data-state={isTicked ? "selected" : undefined}>
@@ -213,30 +222,30 @@ export function VersionsTable({ formula, user, withWork, chosen, onChoose, onCre
                       </Button>
                     )}
                     {note ? <span className="text-muted-foreground">{note}</span> : null}
-                    <span className="text-muted-foreground">typ {version.productType}</span>
+                    <span className="text-muted-foreground">typ {PRODUCT_TYPE_TERM[version.productTypeCode]}</span>
                   </span>
                 </TableCell>
                 <TableCell className="whitespace-normal">
                   <span className="flex flex-wrap gap-2">
-                    <StatusBadge {...VERSION_STATE[version.state]} />
+                    <StatusBadge {...VERSION_STATE[version.versionStatusCode]} />
                     {discard ? (
                       <span className="text-muted-foreground">
-                        odrzucenie: {discard.by.name}, <span className="tabular-nums">{format.date(discard.at, "medium")}</span>
+                        odrzucenie: {discard.by.userName}, <span className="tabular-nums">{format.date(discard.at, "medium")}</span>
                       </span>
                     ) : null}
                     {/* A variant waiting for a deviation decision, so the head of R&D finds it among the variants. */}
                     {withWork && pendingDeviations(version).length > 0 ? <StatusBadge {...DEVIATION_STATE.pending} /> : null}
-                    {version.deviationAccepted ? <StatusBadge label="Z odstępstwem" tone="warning" /> : null}
-                    {version.notCompliant && version.state === "approved" ? <StatusBadge label={NOT_COMPLIANT} tone="destructive" /> : null}
+                    {approvedWithDeviation(version) ? <StatusBadge label="Z odstępstwem" tone="warning" /> : null}
+                    {version.notCompliantFlag && version.versionStatusCode === "approved" ? <StatusBadge label={NOT_COMPLIANT} tone="destructive" /> : null}
                   </span>
                 </TableCell>
-                <TableCell>{version.author.name}</TableCell>
-                <TableCell className="text-muted-foreground tabular-nums">{format.date(version.createdAt, "medium")}</TableCell>
+                <TableCell>{version.author.userName}</TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">{format.date(version.auditCreateTs, "medium")}</TableCell>
                 <TableCell>
-                  {version.approver && version.approvedAt ? (
+                  {version.approvedBy && version.approvalTs ? (
                     <span className="grid">
-                      <span>{version.approver.name}</span>
-                      <span className="text-muted-foreground tabular-nums">{format.date(version.approvedAt, "medium")}</span>
+                      <span>{version.approvedBy.userName}</span>
+                      <span className="text-muted-foreground tabular-nums">{format.date(version.approvalTs, "medium")}</span>
                     </span>
                   ) : (
                     <span className="text-muted-foreground">–</span>

@@ -1,85 +1,89 @@
-import { type Phase, toThousandths } from "./composition";
-import type { ProductType } from "./formula";
-import { inciKey, inciTotals } from "./inci";
-import { type AppliedLimit, type CheckedIngredient, type EffectiveLimit, effectiveLimit, type Limit, type LimitKind } from "./ingredient";
+import { percentOf, thousandthsOf } from "./decimal";
+import { inciTotals } from "./inci";
+import {
+  type AppliedLimit,
+  type EffectiveLimit,
+  effectiveLimit,
+  type ExceededLimit,
+  type IngredientCheck,
+  inciKey,
+  type Limit,
+  type LimitKind,
+  numericLimit,
+} from "./ingredient";
+import type { ProductType } from "./product-type";
 
-// The limit check of a formula version and its compliance flag (FR-10, FR-25, FR-29; BR-04…BR-08,
-// BR-16; specs/017-limit-check/data-model.md and research.md R1, R4). Totals and limits are
-// compared in integer thousandths of a percent, like the total (BR-03).
+export type { IngredientCheck } from "./ingredient";
 
-export interface Exceeded {
-  /** The legal limit when the total is above it (spec Clarifications 1a), otherwise the one that applies. */
-  kind: LimitKind;
-  /** The limit exceeded, in thousandths of %. */
-  value: number;
-  /** Total minus the limit, in thousandths of %. */
-  excess: number;
-}
-
-export type Warning = { kind: "missing" } | { kind: "text"; texts: Array<{ kind: LimitKind; text: string }> };
-
-export interface IngredientCheck {
-  inci: string;
-  /** Thousandths of %: every line of the ingredient, a q.s. line with its computed share. */
-  total: number;
-  /** The limit that applies for the product type (BR-05). */
-  limit: EffectiveLimit;
-  exceeded: Exceeded | null;
-  /** A missing limit or a text condition the approver must acknowledge (BR-08). */
-  warning: Warning | null;
-}
+// The limit check of a formula version and its compliance flag (FR-10, FR-29, FR-37; BR-04…BR-08,
+// BR-16). Totals and limits compare in integer thousandths of a percent (BR-03). The API answers
+// the check with the composition; the mock computes it here.
 
 /** 3 for a legal excess, 2 for an internal one, 1 for a warning, 0 otherwise (the order of the table). */
-export function severityOf(check: Pick<IngredientCheck, "exceeded" | "warning">): number {
-  if (check.exceeded) return check.exceeded.kind === "legal" ? 3 : 2;
-  return check.warning ? 1 : 0;
+export function severityOf(check: Pick<IngredientCheck, "exceeded" | "limitWarningCode">): number {
+  if (check.exceeded) return check.exceeded.limitKindCode === "legal" ? 3 : 2;
+  return check.limitWarningCode ? 1 : 0;
 }
+
+type Slot = Pick<Limit, "limitKindCode" | "productTypeCode" | "limitFormCode" | "maxSharePct" | "conditionDesc">;
 
 /** What the limits of one product type say about a total (FR-10, FR-29). */
-function judge(limits: readonly Pick<Limit, "kind" | "productType" | "form">[], productType: ProductType, total: number) {
+function judge(limits: readonly Slot[], productType: ProductType, total: number): Pick<IngredientCheck, "limit" | "exceeded" | "limitWarningCode"> {
   const limit = effectiveLimit(limits, productType);
-  const ofType = limits.filter((l) => l.productType === productType);
-  const legal = ofType.find((l) => l.kind === "legal" && l.form.type === "number");
-  let exceeded: Exceeded | null = null;
-  if (legal?.form.type === "number" && total > toThousandths(legal.form.value)) {
-    const value = toThousandths(legal.form.value);
-    exceeded = { kind: "legal", value, excess: total - value };
-  } else if (limit.state === "number" && total > toThousandths(limit.value)) {
-    const value = toThousandths(limit.value);
-    exceeded = { kind: limit.kind, value, excess: total - value };
-  }
-  const texts = ofType.flatMap((l) => (l.form.type === "text" ? [{ kind: l.kind, text: l.form.text }] : []));
-  const warning: Warning | null = limit.state === "missing" ? { kind: "missing" } : texts.length > 0 ? { kind: "text", texts } : null;
-  return { limit, exceeded, warning };
+  const legal = limits.find((l) => l.productTypeCode === productType && l.limitKindCode === "legal" && l.limitFormCode === "number" && l.maxSharePct);
+  const over = (value: number, kind: LimitKind, maxSharePct: string): ExceededLimit => ({ limitKindCode: kind, maxSharePct, excessSharePct: percentOf(total - value) });
+  let exceeded: ExceededLimit | null = null;
+  const applying = numericLimit(limit);
+  if (legal?.maxSharePct && total > thousandthsOf(legal.maxSharePct)) exceeded = over(thousandthsOf(legal.maxSharePct), "legal", legal.maxSharePct);
+  else if (applying && limit.maxSharePct && total > applying.value) exceeded = over(applying.value, applying.kind, limit.maxSharePct);
+  const limitWarningCode = limit.appliedLimitStateCode === "missing" ? "missing" : (limit.conditions ?? []).length > 0 ? "text" : null;
+  return { limit, exceeded, limitWarningCode };
 }
+
+/** An ingredient of a composition with the dictionary's limits. */
+export type CheckedIngredient = { id: string; inciName: string; limits: readonly Slot[] };
 
 /**
- * The limit check of a composition for a product type (FR-10; BR-04): one row per INCI ingredient
- * of its lines, ordered legal excess, internal excess, warning, the rest, then by decreasing
- * total and INCI name.
+ * The limit check of a composition's lines for a product type (FR-10; BR-04): one row per INCI
+ * ingredient, ordered legal excess, internal excess, warning, the rest, then by decreasing total
+ * and INCI name.
  */
-export function checkLimits(phases: readonly Phase[], ingredients: readonly CheckedIngredient[], productType: ProductType): IngredientCheck[] {
-  const rows = [...inciTotals(phases).entries()].map(([key, sum]) => {
-    const ingredient = ingredients.find((i) => inciKey(i.inci) === key);
-    return { inci: ingredient?.inci ?? sum.inci, total: sum.total, ...judge(ingredient?.limits ?? [], productType, sum.total) };
+export function checkLimits(
+  lines: ReadonlyArray<{ inciName: string; lineSharePct: string | null; qsFlag: boolean }>,
+  ingredients: readonly CheckedIngredient[],
+  productType: ProductType,
+): IngredientCheck[] {
+  const rows = [...inciTotals(lines).entries()].flatMap(([key, sum]) => {
+    const ingredient = ingredients.find((i) => inciKey(i.inciName) === key);
+    if (!ingredient) return [];
+    return [
+      {
+        ingredientId: ingredient.id,
+        inciName: ingredient.inciName,
+        ingredientTotalSharePct: percentOf(sum.total),
+        ...judge(ingredient.limits, productType, sum.total),
+      },
+    ];
   });
-  return rows.sort((a, b) => severityOf(b) - severityOf(a) || b.total - a.total || a.inci.localeCompare(b.inci, "pl"));
+  const total = (check: IngredientCheck) => thousandthsOf(check.ingredientTotalSharePct);
+  return rows.sort((a, b) => severityOf(b) - severityOf(a) || total(b) - total(a) || a.inciName.localeCompare(b.inciName, "pl"));
 }
 
-/** The ingredients over a limit, by INCI (lowercase), with the kind exceeded: the marks of the lines. */
+/** The ingredients over a limit, by INCI key, with the kind exceeded: the marks of the lines. */
 export function exceededByInci(checks: readonly IngredientCheck[]): Map<string, LimitKind> {
-  return new Map(checks.flatMap((c) => (c.exceeded ? [[inciKey(c.inci), c.exceeded.kind] as const] : [])));
+  return new Map(checks.flatMap((c) => (c.exceeded ? [[inciKey(c.inciName), c.exceeded.limitKindCode] as const] : [])));
 }
 
-export const exceededKindOf = (marks: ReadonlyMap<string, LimitKind>, inci: string): LimitKind | undefined => marks.get(inciKey(inci));
+export const exceededKindOf = (marks: ReadonlyMap<string, LimitKind>, inciName: string): LimitKind | undefined => marks.get(inciKey(inciName));
 
 /** The ingredients that carry the compliance flag, by INCI key. */
-export const flaggedInci = (issues: readonly ComplianceIssue[]): ReadonlySet<string> => new Set(issues.map((i) => inciKey(i.inci)));
+export const flaggedInci = (issues: readonly ComplianceIssue[]): ReadonlySet<string> => new Set(issues.map((i) => inciKey(i.inciName)));
 
-export const isFlagged = (flagged: ReadonlySet<string>, inci: string): boolean => flagged.has(inciKey(inci));
+export const isFlagged = (flagged: ReadonlySet<string>, inciName: string): boolean => flagged.has(inciKey(inciName));
 
 export interface ComplianceIssue {
-  inci: string;
+  inciName: string;
+  /** Thousandths of %. */
   total: number;
   /** As applied at approval; missing when none was recorded. */
   applied: EffectiveLimit;
@@ -88,18 +92,18 @@ export interface ComplianceIssue {
 }
 
 /**
- * The ingredients for which an approved version is not compliant with the current limits (FR-25,
+ * The ingredients for which an approved version is not compliant with the current limits (FR-37,
  * BR-16): the total exceeds the current numeric effective limit, and that limit is lower than the
- * applied one or the applied one was not a number. The caller asks only for the approved current
- * version.
+ * applied one or the applied one was not a number.
  */
 export function complianceIssues(checks: readonly IngredientCheck[], applied: readonly AppliedLimit[]): ComplianceIssue[] {
   return checks.flatMap((check) => {
-    if (check.limit.state !== "number") return [];
-    const current = { value: toThousandths(check.limit.value), kind: check.limit.kind };
-    if (check.total <= current.value) return [];
-    const recorded = applied.find((a) => inciKey(a.inci) === inciKey(check.inci))?.limit ?? { state: "missing" as const };
-    if (recorded.state === "number" && current.value >= toThousandths(recorded.value)) return [];
-    return [{ inci: check.inci, total: check.total, applied: recorded, current }];
+    const current = numericLimit(check.limit);
+    const total = thousandthsOf(check.ingredientTotalSharePct);
+    if (!current || total <= current.value) return [];
+    const recorded = applied.find((a) => a.ingredientId === check.ingredientId)?.limit ?? { appliedLimitStateCode: "missing" as const };
+    const before = numericLimit(recorded);
+    if (before && current.value >= before.value) return [];
+    return [{ inciName: check.inciName, total, applied: recorded, current }];
   });
 }

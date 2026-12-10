@@ -1,235 +1,237 @@
 import { z } from "zod";
-import { AcknowledgementSchema, ApprovalEventSchema, DeviationSchema, pendingDeviations } from "./approval";
-import { PersonRefSchema } from "./user";
+import { AcknowledgementSchema, DeviationSchema, pendingDeviations, VersionEventSchema } from "./approval";
+import { nonBlankText } from "./decimal";
+import { ProductTypeSchema } from "./product-type";
+import { UserRefSchema } from "./user";
 
-// Formulas and their versions as the prototype shows them (FR-05, FR-21, FR-25, FR-27;
-// docs/domain-model.md; specs/006-walking-skeleton/data-model.md). The composition of a version is
-// in ./composition.ts (US-03).
+export { PRODUCT_TYPES, type ProductType, ProductTypeSchema } from "./product-type";
 
-export const PRODUCT_TYPES = ["leave-on", "rinse-off"] as const;
-export const ProductTypeSchema = z.enum(PRODUCT_TYPES);
-export type ProductType = z.infer<typeof ProductTypeSchema>;
+// Formulas and their versions (FR-05, FR-06, FR-31, FR-27, FR-32, FR-37; docs/domain-model.md) in
+// the shapes of contracts/openapi.yaml (Formula, FormulaVersion, FormulaSummary, FormulaInput).
+// The composition of a version is in ./composition.ts.
 
 /**
- * `not_selected`: a variant closed when another variant of its version was approved (BR-25; US-06).
- * `discarded`: a draft variant its author discarded; kept on record without composition (BR-26; US-09
- * research R1).
+ * `not_selected`: a variant closed when another variant of its version was approved (BR-25).
+ * `discarded`: a draft variant its author discarded; kept on record without composition (BR-26).
  */
 export const VERSION_STATES = ["draft", "submitted", "approved", "superseded", "not_selected", "discarded"] as const;
-export const VersionStateSchema = z.enum(VERSION_STATES);
-export type VersionState = z.infer<typeof VersionStateSchema>;
+export const VersionStatusSchema = z.enum(VERSION_STATES);
+export type VersionStatus = z.infer<typeof VersionStatusSchema>;
 
-/** A formula number such as KN-07 or ŻM-04: letters, a hyphen, digits (unique, never changed, BR-12). */
-export const FormulaNumberSchema = z.string().regex(/^\p{Lu}{1,4}-\d{1,4}$/u);
+const FORMULA_NUMBER = /^[A-ZĄĆĘŁŃÓŚŹŻ]{1,4}-[0-9]{1,4}$/;
 
-/** A new formula: the number in capitals without surrounding spaces (FR-06, BR-12; specs/014-formula-editor/data-model.md). */
+/** A formula number such as KN-07 or ŻM-04: letters, a hyphen, digits (unique, never reused, BR-12). */
+export const FormulaNumberSchema = z.string().regex(FORMULA_NUMBER);
+
+/** A formula's name: not blank, stored without outer whitespace (FR-06; vector `formula-name`). */
+export const FormulaNameSchema = nonBlankText("formula-name-blank", "Podaj nazwę receptury", 120);
+
+/** A new formula or a copy: the number in capitals without surrounding spaces (FR-06, FR-22, BR-12). */
 export const FormulaInputSchema = z.object({
-  number: z
+  formulaNum: z
     .string()
     .transform((value) => value.trim().toUpperCase())
-    .pipe(z.string().min(1, "Podaj numer receptury").regex(/^\p{Lu}{1,4}-\d{1,4}$/u, "Numer to litery, myślnik i cyfry, np. KN-08")),
-  name: z.string().trim().min(1, "Podaj nazwę receptury").max(120, "Najwyżej 120 znaków"),
-  productType: ProductTypeSchema,
+    .pipe(z.string().min(1, "Podaj numer receptury").regex(FORMULA_NUMBER, "Numer to litery, myślnik i cyfry, np. KN-08")),
+  formulaName: FormulaNameSchema,
+  productTypeCode: ProductTypeSchema,
 });
 export type FormulaInput = z.infer<typeof FormulaInputSchema>;
 
+const Timestamp = z.iso.datetime({ offset: true });
+
 export const FormulaVersionSchema = z
   .object({
-    version: z.number().int().min(1),
-    /** A…Z for every variant (US-06); null only for versions approved before variants existed (specs/029-parallel-variants research R2). */
-    letter: z.string().regex(/^[A-Z]$/).nullable(),
-    state: VersionStateSchema,
+    id: z.uuid(),
+    versionSeqNum: z.number().int().min(1),
+    /** A…Z for every variant; null for versions approved before variants existed and for a marketing viewer (BR-19). */
+    variantLetterCode: z.string().regex(/^[A-Z]$/).nullable(),
+    versionStatusCode: VersionStatusSchema,
     /** Selects the limits of the check; changed only on a draft by its author (FR-27, BR-11). */
-    productType: ProductTypeSchema,
-    author: PersonRefSchema,
-    createdAt: z.iso.date(),
-    changedAt: z.iso.date(),
-    approver: PersonRefSchema.nullable(),
-    approvedAt: z.iso.date().nullable(),
-    /** Approved with an accepted deviation from an internal limit (FR-15). */
-    deviationAccepted: z.boolean(),
-    /** Compliance flag: exceeds a limit changed after approval; computed by the API on every read (FR-25, BR-16). */
-    notCompliant: z.boolean(),
-    /** Everyone who changed the composition or the product type, the author first (US-05 spec FR-011, BR-09). */
-    editors: z.array(PersonRefSchema),
-    /** The latest deviation request per ingredient and its decision (FR-15; US-05 research R2). */
+    productTypeCode: ProductTypeSchema,
+    author: UserRefSchema,
+    auditCreateTs: Timestamp,
+    lastChangeTs: Timestamp,
+    approvedBy: UserRefSchema.nullable(),
+    approvalTs: Timestamp.nullable(),
+    discardedBy: UserRefSchema.nullish(),
+    discardTs: Timestamp.nullish(),
+    /** The version the variant was started from (FR-32). */
+    sourceFormulaVersionId: z.uuid().nullish(),
+    /** The compliance flag of a version in force: it exceeds a limit lowered after its approval (FR-37, BR-16). */
+    notCompliantFlag: z.boolean(),
+    /** The author and everyone who changed the composition or the product type (BR-09). */
+    editors: z.array(UserRefSchema),
+    /** The deviation requests, latest first (FR-15). */
     deviations: z.array(DeviationSchema),
-    /** Submissions, withdrawals, returns, deviation requests and decisions, approval; oldest first (NFR-02). */
-    history: z.array(ApprovalEventSchema),
     /** The approver's warning acknowledgements (FR-29). */
     acknowledgements: z.array(AcknowledgementSchema),
+    /** Oldest first (NFR-02). */
+    history: z.array(VersionEventSchema),
   })
-  .refine((v) => (v.state === "approved" || v.state === "superseded") === (v.approver !== null && v.approvedAt !== null), {
-    message: "An approved or superseded version has an approver and an approval date; others have neither",
-  })
-  .refine((v) => v.letter !== null || v.state === "approved" || v.state === "superseded", {
-    message: "A draft, submitted, not-selected or discarded version is a variant with a letter (US-06)",
+  .refine((v) => mayHaveSheet(v) === (v.approvedBy !== null && v.approvalTs !== null), {
+    message: "An approved or superseded version has an approver and an approval time; others have neither",
   });
 export type FormulaVersion = z.infer<typeof FormulaVersionSchema>;
 
-type Identified = Pick<FormulaVersion, "version" | "letter">;
-
-/** A version key: the number and, for a variant, its letter ("3B", "2"; research R1). */
-export const VERSION_KEY = /^(\d{1,3})([A-Z]?)$/;
-
-/** The number and letter of a version key; null for anything else. */
-export function parseVersionKey(key: string): Identified | null {
-  const match = VERSION_KEY.exec(key);
-  return match ? { version: Number(match[1]), letter: match[2] || null } : null;
+/** A version that was approved: the one in force or a superseded one (BR-20). */
+export function mayHaveSheet(version: { versionStatusCode: VersionStatus } | undefined): boolean {
+  return version?.versionStatusCode === "approved" || version?.versionStatusCode === "superseded";
 }
+
+type Named = Pick<FormulaVersion, "versionSeqNum" | "variantLetterCode" | "versionStatusCode">;
 
 /** A draft or submitted version: an open variant (FR-32). */
-export function isOpen(v: Pick<FormulaVersion, "state">): v is Pick<FormulaVersion, "state"> & { state: "draft" | "submitted" } {
-  return v.state === "draft" || v.state === "submitted";
+export function isOpen<V extends Pick<FormulaVersion, "versionStatusCode">>(v: V): v is V & { versionStatusCode: "draft" | "submitted" } {
+  return v.versionStatusCode === "draft" || v.versionStatusCode === "submitted";
 }
 
-/** The key of a version in addresses and paths: "3B", or "2" for a version without a letter (research R1). */
-export function versionKey(v: Identified): string {
-  return `${v.version}${v.letter ?? ""}`;
-}
-
-/** The name of a version: "v3" once approved or superseded, otherwise "v3 A" (spec Clarification 1). */
-export function versionName(v: Identified & Pick<FormulaVersion, "state">): string {
-  return v.letter && v.state !== "approved" && v.state !== "superseded" ? `v${v.version} ${v.letter}` : `v${v.version}`;
+/** The name of a version: "v3" once approved or superseded, otherwise "v3 A". */
+export function versionName(v: Named): string {
+  return v.variantLetterCode && !mayHaveSheet(v) ? `v${v.versionSeqNum} ${v.variantLetterCode}` : `v${v.versionSeqNum}`;
 }
 
 /** The variant an approved or superseded version was, for "Wersje" and "Historia": "wariant B"; null otherwise. */
-export function variantNote(v: Identified & Pick<FormulaVersion, "state">): string | null {
-  return v.letter && (v.state === "approved" || v.state === "superseded") ? `wariant ${v.letter}` : null;
+export function variantNote(v: Named): string | null {
+  return v.variantLetterCode && mayHaveSheet(v) ? `wariant ${v.variantLetterCode}` : null;
 }
 
-/** The version of a formula with a key; undefined when it has none. */
-export function findVersion<V extends Identified>(formula: { versions: readonly V[] }, key: string): V | undefined {
-  return formula.versions.find((v) => versionKey(v) === key);
+/** Approved with an accepted deviation from an internal limit (the mark "Z odstępstwem", FR-15). */
+export const approvedWithDeviation = (v: Pick<FormulaVersion, "versionStatusCode" | "deviations">): boolean =>
+  mayHaveSheet(v) && v.deviations.some((d) => d.deviationStatusCode === "accepted");
+
+/** A formula with one of its versions as an operation answered it. */
+export function withVersion<F extends { versions: readonly FormulaVersion[] }>(formula: F, version: FormulaVersion): F {
+  return { ...formula, versions: formula.versions.map((v) => (v.id === version.id ? version : v)) };
 }
 
-/** A discarded variant: on record in "Wersje", never shown, chosen or compared (BR-26; US-09 research R6). */
-export const isDiscarded = (v: Pick<FormulaVersion, "state">): boolean => v.state === "discarded";
+/** The version of a formula with an id; undefined when it has none. */
+export function findVersion<V extends { id: string }>(formula: { versions: readonly V[] }, id: string): V | undefined {
+  return formula.versions.find((v) => v.id === id);
+}
+
+/** A discarded variant: on record in "Wersje", never shown, chosen or compared (BR-26). */
+export const isDiscarded = (v: Pick<FormulaVersion, "versionStatusCode">): boolean => v.versionStatusCode === "discarded";
 
 /** The versions that can be shown: every version but the discarded ones. */
-export function shownVersions<V extends Pick<FormulaVersion, "state">>(versions: readonly V[]): V[] {
+export function shownVersions<V extends Pick<FormulaVersion, "versionStatusCode">>(versions: readonly V[]): V[] {
   return versions.filter((v) => !isDiscarded(v));
 }
 
-/** The version with a key that can be shown; undefined for an unknown or discarded one (US-09 research R6). */
-export function findShownVersion<V extends Identified & Pick<FormulaVersion, "state">>(formula: { versions: readonly V[] }, key: string): V | undefined {
-  const version = findVersion(formula, key);
+/** The version with an id that can be shown; undefined for an unknown or discarded one. */
+export function findShownVersion<V extends { id: string } & Pick<FormulaVersion, "versionStatusCode">>(formula: { versions: readonly V[] }, id: string): V | undefined {
+  const version = findVersion(formula, id);
   return version && !isDiscarded(version) ? version : undefined;
 }
 
+export const FormulaCopySourceSchema = z.object({ formulaNum: FormulaNumberSchema, versionName: z.string().min(1) });
+
 export const FormulaSchema = z
   .object({
-    number: FormulaNumberSchema,
-    name: z.string().trim().min(1),
+    id: z.uuid(),
+    formulaNum: FormulaNumberSchema,
+    formulaName: z.string().min(1).max(120),
+    formulaStatusCode: z.enum(["in_use", "discarded"]),
+    /** The formula number and version name of a copy's source (FR-22, BR-26); null for a formula created new. */
+    copiedFrom: FormulaCopySourceSchema.nullable(),
     /** Newest first. */
     versions: z.array(FormulaVersionSchema).min(1),
   })
-  .refine((f) => new Set(f.versions.filter(isOpen).map((v) => v.version)).size <= 1, {
+  .refine((f) => new Set(f.versions.filter(isOpen).map((v) => v.versionSeqNum)).size <= 1, {
     message: "A formula has open variants of one version number at a time (BR-10)",
   })
-  .refine(
-    (f) => {
-      const approved = f.versions.filter((v) => v.state === "approved" || v.state === "superseded").map((v) => v.version);
-      return f.versions.filter(isOpen).every((o) => o.version === Math.max(0, ...approved) + 1);
-    },
-    { message: "Open variants belong to the version number after the latest approved one (BR-10, BR-25)" },
-  )
-  .refine((f) => new Set(f.versions.map(versionKey)).size === f.versions.length, {
+  .refine((f) => new Set(f.versions.map((v) => `${v.versionSeqNum}${v.variantLetterCode ?? ""}`)).size === f.versions.length, {
     message: "Each version of a formula has its own number and letter (BR-10)",
   })
-  .refine((f) => f.versions.filter((v) => v.state === "approved").length <= 1, {
+  .refine((f) => f.versions.filter((v) => v.versionStatusCode === "approved").length <= 1, {
     message: "A formula has at most one approved current version",
-  })
-  .refine((f) => f.versions.some((v) => v.state !== "discarded"), {
-    message: "A formula whose versions are all discarded is itself discarded (BR-26)",
   });
 export type Formula = z.infer<typeof FormulaSchema>;
 
-/** What a variant waits for on the list (US-05 research R8): a deviation decision, a reviewer, or its author. */
+/** What a variant waits for on the list: a deviation decision, a reviewer, or its author. */
 export const WORK_STATES = ["deviation", "submitted", "draft"] as const;
 export type WorkState = (typeof WORK_STATES)[number];
 
 export const FormulaSummarySchema = z.object({
-  number: FormulaNumberSchema,
-  name: z.string(),
+  id: z.uuid(),
+  formulaNum: FormulaNumberSchema,
+  formulaName: z.string(),
   /** The product type of the version in force, otherwise of the open variant changed last (FR-27). */
-  productType: ProductTypeSchema,
-  /** The version in force (the approved one). */
-  current: z.object({ version: z.number().int().min(1), approvedAt: z.iso.date(), notCompliant: z.boolean() }).nullable(),
-  /**
-   * The open variants (specs/029-parallel-variants research R6): their number, the letter of a single
-   * variant, how many there are, the furthest state and every work value; null without one, and
-   * always for marketing.
-   */
+  productTypeCode: ProductTypeSchema,
+  /** The version in force. */
+  current: z.object({ versionSeqNum: z.number().int().min(1), approvalTs: Timestamp, notCompliantFlag: z.boolean() }).nullable(),
+  /** The open variants: their number, the letter of a single one, how many, the furthest state and every work value; null for a marketing viewer. */
   inProgress: z
     .object({
-      version: z.number().int().min(1),
-      letter: z.string().nullable(),
+      versionSeqNum: z.number().int().min(1),
+      variantLetterCode: z.string().regex(/^[A-Z]$/).nullable(),
       count: z.number().int().min(1),
-      state: z.enum(["draft", "submitted"]),
-      states: z.array(z.enum(WORK_STATES)).min(1),
+      versionStatusCode: z.enum(["draft", "submitted"]),
+      workStates: z.array(z.enum(WORK_STATES)).min(1),
     })
     .nullable(),
-  /** Authors of the open variants, comma-separated, otherwise of the version in force; null for marketing. */
+  /** Authors of the open variants, otherwise of the version in force; null for a marketing viewer. */
   author: z.string().nullable(),
-  /** Last change of an open variant, otherwise the approval date of the version in force. */
-  changedAt: z.iso.date().nullable(),
-  /** An open variant has a deviation request waiting for the head of R&D; false for marketing (US-05 spec FR-013). */
+  /** Last change of an open variant, otherwise the approval of the version in force. */
+  lastChangeTs: Timestamp.nullable(),
+  /** An open variant has a deviation request waiting for the head of R&D; false for a marketing viewer. */
   deviationPending: z.boolean(),
 });
 export const FormulaSummaryListSchema = z.array(FormulaSummarySchema);
 export type FormulaSummary = z.infer<typeof FormulaSummarySchema>;
 
 /** The open variants, changed last first (then the highest letter). */
-export function openVariants<V extends Pick<FormulaVersion, "state" | "changedAt" | "letter">>(versions: readonly V[]): V[] {
-  return versions.filter(isOpen).sort((a, b) => b.changedAt.localeCompare(a.changedAt) || (b.letter ?? "").localeCompare(a.letter ?? ""));
+export function openVariants<V extends Pick<FormulaVersion, "versionStatusCode" | "lastChangeTs" | "variantLetterCode">>(versions: readonly V[]): V[] {
+  return versions.filter(isOpen).sort((a, b) => b.lastChangeTs.localeCompare(a.lastChangeTs) || (b.variantLetterCode ?? "").localeCompare(a.variantLetterCode ?? ""));
 }
 
-/**
- * What a variant waits for (US-05 research R8): its state, and a deviation decision while a request
- * waits – the variant matches both filter values (T-03, #27 R3-3).
- */
+/** What a variant waits for: its state, and a deviation decision while a request waits (T-03, #27 R3-3). */
 export const workStatesOf = (v: FormulaVersion): WorkState[] => [
   ...(pendingDeviations(v).length > 0 ? (["deviation"] as const) : []),
-  v.state === "submitted" ? "submitted" : "draft",
+  v.versionStatusCode === "submitted" ? "submitted" : "draft",
 ];
 
-/** What the formula list shows for a formula (specs/006-walking-skeleton/data-model.md; specs/029-parallel-variants research R6). */
+/** What the formula list shows for a formula; `withWork` is false for a marketing viewer (BR-19). */
 export function summaryOf(formula: Formula, options: { withWork: boolean }): FormulaSummary {
-  const approved = formula.versions.find((v) => v.state === "approved");
+  const approved = formula.versions.find((v) => v.versionStatusCode === "approved");
   const allOpen = openVariants(formula.versions);
   const open = options.withWork ? allOpen : [];
-  const current = approved?.approvedAt ? { version: approved.version, approvedAt: approved.approvedAt, notCompliant: approved.notCompliant } : null;
+  const current = approved?.approvalTs ? { versionSeqNum: approved.versionSeqNum, approvalTs: approved.approvalTs, notCompliantFlag: approved.notCompliantFlag } : null;
   const first = open[0];
-  const states = WORK_STATES.filter((state) => open.some((v) => workStatesOf(v).includes(state)));
+  const workStates = WORK_STATES.filter((state) => open.some((v) => workStatesOf(v).includes(state)));
   const inProgress = first
     ? {
-        version: first.version,
-        letter: open.length === 1 ? first.letter : null,
+        versionSeqNum: first.versionSeqNum,
+        variantLetterCode: open.length === 1 ? first.variantLetterCode : null,
         count: open.length,
-        state: open.some((v) => v.state === "submitted") ? ("submitted" as const) : ("draft" as const),
-        states,
+        versionStatusCode: open.some((v) => v.versionStatusCode === "submitted") ? ("submitted" as const) : ("draft" as const),
+        workStates,
       }
     : null;
-  const authors = [...new Set(open.map((v) => v.author.name))].join(", ");
+  const authors = [...new Set(open.map((v) => v.author.userName))].join(", ");
   return {
-    number: formula.number,
-    name: formula.name,
-    productType: (approved ?? allOpen[0] ?? shownVersions(formula.versions)[0] ?? formula.versions[0])!.productType,
+    id: formula.id,
+    formulaNum: formula.formulaNum,
+    formulaName: formula.formulaName,
+    productTypeCode: (approved ?? allOpen[0] ?? shownVersions(formula.versions)[0] ?? formula.versions[0])!.productTypeCode,
     current,
     inProgress,
-    author: options.withWork ? authors || (approved?.author.name ?? null) : null,
-    changedAt: first?.changedAt ?? current?.approvedAt ?? null,
-    deviationPending: states.includes("deviation"),
+    author: options.withWork ? authors || (approved?.author.userName ?? null) : null,
+    lastChangeTs: first?.lastChangeTs ?? current?.approvalTs ?? null,
+    deviationPending: workStates.includes("deviation"),
   };
 }
 
-/** The versions a viewer may see: marketing sees only versions that were approved (FR-21). */
+/** The versions a viewer may see: a marketing viewer sees only approved versions, without variants or work (FR-31, BR-19). */
 export function visibleVersions(formula: Formula, options: { withWork: boolean }): FormulaVersion[] {
   if (options.withWork) return formula.versions;
-  // Marketing sees no work in progress: no editors, deviations or acknowledgements, only the approval (US-05 research R4).
   return formula.versions
-    .filter((v) => v.state === "approved" || v.state === "superseded")
-    // Nor the variants: an approved version is "v3" without "wariant B" (spec US-4 scenario 5).
-    .map((v) => ({ ...v, letter: null, editors: [], deviations: [], acknowledgements: [], history: v.history.filter((e) => e.type === "approved").map((e) => ({ ...e, acknowledged: [] })) }));
+    .filter(mayHaveSheet)
+    .map((v) => ({
+      ...v,
+      variantLetterCode: null,
+      editors: [],
+      deviations: [],
+      acknowledgements: [],
+      history: v.history.filter((e) => e.versionEventTypeCode === "approved").map((e) => ({ ...e, acknowledged: [] })),
+    }));
 }

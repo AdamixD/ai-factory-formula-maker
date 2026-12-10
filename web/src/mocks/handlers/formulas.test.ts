@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, refusalOf } from "@/api/client";
+import { ApiError } from "@/api/client";
 import {
   addLine,
   addPhase,
@@ -9,6 +9,7 @@ import {
   describePhase,
   getComposition,
   getFormula,
+  getFormulaSheet,
   getInciList,
   listFormulas,
   moveLine,
@@ -16,281 +17,313 @@ import {
   removePhase,
 } from "@/api/formulas";
 import { limitImpact, setLimit } from "@/api/ingredients";
-import { getRawMaterial, setRawMaterialActive } from "@/api/raw-materials";
-import { signIn } from "@/api/session";
-import { today } from "@/domain/change";
-import { type Composition, totalOf } from "@/domain/composition";
-import { versionKey } from "@/domain/formula";
+import { getRawMaterial, setRawMaterialStatus } from "@/api/raw-materials";
+import type { Composition, FormulaLineInput, PhaseLetter } from "@/domain/composition";
+import { formulaId, ingredientId, PERSON_IDS, rawMaterialId, versionId } from "@/mocks/data/ids";
+import { refusal, signInAs } from "@/test/api";
 
-// The mock filters by the signed-in role as the real API will (FR-05, FR-21).
+// The formula mock answers as contracts/openapi.yaml has it and filters by the caller's roles
+// (FR-05, FR-31, BR-19).
+
+const KN07 = formulaId("KN-07");
+const V3A = versionId("KN-07", "3A");
+
 describe("formulas mock", () => {
   it("refuses the list without a session", async () => {
     await expect(listFormulas()).rejects.toBeInstanceOf(ApiError);
   });
 
   it("lists all eight formulas with the work in progress for a technologist", async () => {
-    await signIn("u-tomasz-wrobel");
+    await signInAs("tomasz");
     const rows = await listFormulas();
-    expect(rows.map((row) => row.number).sort()).toEqual(["BL-05", "KN-07", "KR-15", "ML-09", "SR-11", "SZ-02", "TN-03", "ŻM-04"]);
-    expect(rows.find((row) => row.number === "ŻM-04")?.inProgress).toEqual({ version: 2, letter: "A", count: 1, state: "submitted", states: ["submitted"] });
+    expect(rows.map((row) => row.formulaNum).sort()).toEqual(["BL-05", "KN-07", "KR-15", "ML-09", "SR-11", "SZ-02", "TN-03", "ŻM-04"]);
+    expect(rows.find((row) => row.formulaNum === "ŻM-04")?.inProgress).toEqual({
+      versionSeqNum: 2,
+      variantLetterCode: "A",
+      count: 1,
+      versionStatusCode: "submitted",
+      workStates: ["submitted"],
+    });
   });
 
-  it("lists only formulas with an approved version, without work or authors, for marketing", async () => {
-    await signIn("u-julia-bak");
+  it("lists only formulas with an approved version, without work or authors, for a marketing viewer", async () => {
+    await signInAs("julia");
     const rows = await listFormulas();
     expect(rows).toHaveLength(7);
-    expect(rows.some((row) => row.number === "TN-03")).toBe(false);
+    expect(rows.some((row) => row.formulaNum === "TN-03")).toBe(false);
     expect(rows.every((row) => row.inProgress === null && row.author === null)).toBe(true);
   });
 
-  it("gives marketing only the approved versions of a formula and hides a draft-only formula", async () => {
-    await signIn("u-julia-bak");
-    expect((await getFormula("KN-07"))?.versions.map((v) => v.state)).toEqual(["approved", "superseded"]);
-    expect(await getFormula("TN-03")).toBeNull();
+  it("gives a marketing viewer only the approved versions of a formula, without letters, and hides a draft-only formula", async () => {
+    await signInAs("julia");
+    expect((await getFormula(KN07))?.versions.map((v) => [v.versionStatusCode, v.variantLetterCode])).toEqual([
+      ["approved", null],
+      ["superseded", null],
+    ]);
+    expect(await getFormula(formulaId("TN-03"))).toBeNull();
   });
 
-  it("finds a formula whose number has a Polish letter, and none for an unknown number", async () => {
-    await signIn("u-ewa-lis");
-    expect((await getFormula("ŻM-04"))?.name).toBe("Żel myjący do twarzy");
-    expect(await getFormula("XX-99")).toBeNull();
+  it("finds a formula by its id, and none for an unknown id", async () => {
+    await signInAs("ewa");
+    expect((await getFormula(formulaId("ŻM-04")))?.formulaName).toBe("Żel myjący do twarzy");
+    expect(await getFormula("00000002-0000-4000-8000-999999999999")).toBeNull();
   });
 });
 
-async function refusal(promise: Promise<unknown>) {
-  const error = await promise.then(
-    () => undefined,
-    (e: unknown) => e,
-  );
-  expect(error).toBeInstanceOf(ApiError);
-  return { status: (error as ApiError).status, ...refusalOf(error) };
-}
-
-const linesOf = (composition: Composition, letter: string) => composition.phases.find((p) => p.letter === letter)?.lines ?? [];
-const codesOf = (composition: Composition, letter: string) => linesOf(composition, letter).map((l) => l.rawMaterial.code);
+const linesOf = (composition: Composition, letter: PhaseLetter) => composition.phases.find((p) => p.phaseLetterCode === letter)?.lines ?? [];
+const codesOf = (composition: Composition, letter: PhaseLetter) => linesOf(composition, letter).map((l) => l.rawMaterial.rawMaterialCode);
+const phaseOf = (composition: Composition, letter: PhaseLetter) => composition.phases.find((p) => p.phaseLetterCode === letter)!;
+const input = (phaseLetterCode: PhaseLetter, code: string, lineSharePct: string | null, qsFlag = false): FormulaLineInput => ({
+  phaseLetterCode,
+  rawMaterialId: rawMaterialId(code),
+  lineSharePct,
+  qsFlag,
+});
+const sameDay = (ts: string | undefined) => ts?.slice(0, 10) === new Date().toISOString().slice(0, 10);
 
 // Creating a formula and changing a composition (FR-06–FR-09; specs/014-formula-editor data-model.md › Rules).
 describe("formula creation mock", () => {
-  it("creates draft v1 by the creator with empty phases A, B and C", async () => {
-    await signIn("u-kamil-duda");
-    const formula = await createFormula({ number: "KR-16", name: "Krem pod oczy", productType: "leave-on" });
-    expect(formula.versions).toEqual([expect.objectContaining({ version: 1, state: "draft", author: { id: "u-kamil-duda", name: "Kamil Duda" }, createdAt: today() })]);
-    const composition = await getComposition("KR-16", "1A");
-    expect(composition.phases.map((p) => [p.letter, p.description, p.lines.length])).toEqual([
-      ["A", "wodna", 0],
-      ["B", "olejowa", 0],
-      ["C", "chłodzenia (cool-down)", 0],
+  it("creates draft v1 A by the creator with empty phases A, B and C", async () => {
+    await signInAs("kamil");
+    const formula = await createFormula({ formulaNum: "KR-16", formulaName: "Krem pod oczy", productTypeCode: "leave_on" });
+    expect(formula.versions).toEqual([
+      expect.objectContaining({ versionSeqNum: 1, variantLetterCode: "A", versionStatusCode: "draft", author: { id: PERSON_IDS.kamil, userName: "Kamil Duda" } }),
     ]);
-    expect((await listFormulas()).find((row) => row.number === "KR-16")?.inProgress).toEqual({ version: 1, letter: "A", count: 1, state: "draft", states: ["draft"] });
+    const composition = await getComposition(formula.versions[0]!.id);
+    expect(composition.phases.map((p) => [p.phaseLetterCode, p.phaseDesc, p.lines.length])).toEqual([
+      ["a", "wodna", 0],
+      ["b", "olejowa", 0],
+      ["c", "chłodzenia (cool-down)", 0],
+    ]);
+    expect((await listFormulas()).find((row) => row.formulaNum === "KR-16")?.inProgress).toMatchObject({ versionSeqNum: 1, variantLetterCode: "A", count: 1 });
   });
 
-  it("refuses a number that exists, in any case, and creation to roles without formulas.edit", async () => {
-    await signIn("u-anna-kowal");
-    expect(await refusal(createFormula({ number: " kn-07 ", name: "X", productType: "leave-on" }))).toMatchObject({ status: 409, field: "number" });
-    await signIn("u-piotr-nowicki");
-    expect((await refusal(createFormula({ number: "KR-16", name: "X", productType: "leave-on" }))).status).toBe(403);
+  it("refuses a number that exists, in any case, with the vector's code, and creation without Formula.Author", async () => {
+    await signInAs("anna");
+    expect(await refusal(createFormula({ formulaNum: " kn-07 ", formulaName: "X", productTypeCode: "leave_on" }))).toMatchObject({ status: 409, code: "formula-number-taken" });
+    expect(await refusal(createFormula({ formulaNum: "KR-16", formulaName: " ", productTypeCode: "leave_on" }))).toMatchObject({ status: 422, fields: { "/formulaName": "formula-name-blank" } });
+    await signInAs("piotr");
+    expect((await refusal(createFormula({ formulaNum: "KR-16", formulaName: "X", productTypeCode: "leave_on" }))).status).toBe(403);
   });
 });
 
 describe("composition mock", () => {
-  it("answers KN-07 v3 as the sheet and v2 with water q.s. and Phenoxyethanol 0.800", async () => {
-    await signIn("u-ewa-lis");
-    const v3 = await getComposition("KN-07", "3A");
+  it("answers KN-07 v3 as the sheet and v2 with water q.s. and Phenoxyethanol 0.800, with their totals", async () => {
+    await signInAs("ewa");
+    const v3 = await getComposition(V3A);
     expect(v3.phases.map((p) => p.lines.length)).toEqual([5, 5, 4]);
-    expect(totalOf(v3).total).toBe(99_980);
-    const v2 = await getComposition("KN-07", "2");
-    expect(linesOf(v2, "A")[0]).toMatchObject({ qs: true, share: null });
-    expect(linesOf(v2, "C")[0]).toMatchObject({ rawMaterial: { code: "S-011" }, share: 0.8 });
-    expect(totalOf(v2).qs?.share).toBe(72_350);
+    expect(v3.total).toEqual({ totalSharePct: "99.98", status: "missing", differenceSharePct: "0.02", qsSharePct: null });
+    const v2 = await getComposition(versionId("KN-07", "2"));
+    expect(linesOf(v2, "a")[0]).toMatchObject({ qsFlag: true, lineSharePct: "72.35" });
+    expect(linesOf(v2, "c")[0]).toMatchObject({ rawMaterial: { rawMaterialCode: "S-011" }, lineSharePct: "0.8" });
+    expect(v2.total.qsSharePct).toBe("72.35");
   });
 
   it("totals every approved and submitted sample version within the tolerance", async () => {
-    await signIn("u-ewa-lis");
+    await signInAs("ewa");
     for (const row of await listFormulas()) {
-      const formula = await getFormula(row.number);
-      for (const version of formula?.versions.filter((v) => v.state !== "draft") ?? []) {
-        expect(totalOf(await getComposition(row.number, versionKey(version))).status, `${row.number} ${versionKey(version)}`).toBe("within");
+      const formula = await getFormula(row.id);
+      for (const version of formula?.versions.filter((v) => v.versionStatusCode !== "draft") ?? []) {
+        expect((await getComposition(version.id)).total.status, `${row.formulaNum} v${version.versionSeqNum}`).toBe("within");
       }
     }
   });
 
-  it("refuses the composition to marketing", async () => {
-    await signIn("u-julia-bak");
-    expect((await refusal(getComposition("KN-07", "2"))).status).toBe(403);
+  it("refuses the composition to a marketing viewer", async () => {
+    await signInAs("julia");
+    expect((await refusal(getComposition(versionId("KN-07", "2")))).status).toBe(403);
   });
 
   it("lets only the author change a draft, and nobody a version that is not a draft", async () => {
-    await signIn("u-anna-kowal");
-    expect((await refusal(addPhase("KN-07", "3A"))).status).toBe(403);
-    await signIn("u-tomasz-wrobel");
-    expect((await refusal(addPhase("KN-07", "2"))).status).toBe(409);
-    await signIn("u-kamil-duda");
-    expect((await refusal(addPhase("ŻM-04", "2A"))).status).toBe(409);
+    await signInAs("anna");
+    expect((await refusal(addPhase(V3A))).status).toBe(403);
+    await signInAs("tomasz");
+    expect(await refusal(addPhase(versionId("KN-07", "2")))).toMatchObject({ status: 409, code: "version-not-draft" });
+    await signInAs("kamil");
+    expect(await refusal(addPhase(versionId("ŻM-04", "2A")))).toMatchObject({ status: 409, code: "version-not-draft" });
   });
 
   it("adds, changes, moves and removes lines, keeping the order and setting the last change", async () => {
-    await signIn("u-tomasz-wrobel");
-    let c = await addLine("KN-07", "3A", { phase: "C", rawMaterialCode: "S-017", share: 0.5, qs: false });
-    expect(codesOf(c, "C")).toEqual(["S-011", "S-012", "S-014", "S-016", "S-017"]);
-    const added = linesOf(c, "C")[4]!;
-    c = await moveLine("KN-07", "3A", added.id, "up");
-    expect(codesOf(c, "C")).toEqual(["S-011", "S-012", "S-014", "S-017", "S-016"]);
-    expect((await refusal(moveLine("KN-07", "3A", linesOf(c, "C")[0]!.id, "up"))).status).toBe(409);
-    c = await changeLine("KN-07", "3A", added.id, { phase: "A", rawMaterialCode: "S-017", share: 0.75, qs: false });
-    expect(codesOf(c, "A").at(-1)).toBe("S-017");
-    expect(linesOf(c, "A").at(-1)?.share).toBe(0.75);
-    c = await removeLine("KN-07", "3A", added.id);
-    expect(c.phases.flatMap((p) => p.lines).some((l) => l.rawMaterial.code === "S-017")).toBe(false);
-    expect((await getFormula("KN-07"))?.versions.find((v) => v.letter === "A")?.changedAt).toBe(today());
+    await signInAs("tomasz");
+    let c = await addLine(V3A, input("c", "S-017", "0.5"));
+    expect(codesOf(c, "c")).toEqual(["S-011", "S-012", "S-014", "S-016", "S-017"]);
+    const added = linesOf(c, "c")[4]!;
+    c = await moveLine(added.id, "up");
+    expect(codesOf(c, "c")).toEqual(["S-011", "S-012", "S-014", "S-017", "S-016"]);
+    // moving the first line up changes nothing (contract moveFormulaLine)
+    expect(codesOf(await moveLine(linesOf(c, "c")[0]!.id, "up"), "c")).toEqual(codesOf(c, "c"));
+    c = await changeLine(added.id, input("a", "S-017", "0.75"));
+    expect(codesOf(c, "a").at(-1)).toBe("S-017");
+    expect(linesOf(c, "a").at(-1)?.lineSharePct).toBe("0.75");
+    c = await removeLine(added.id);
+    expect(c.phases.flatMap((p) => p.lines).some((l) => l.rawMaterial.rawMaterialCode === "S-017")).toBe(false);
+    expect(sameDay((await getFormula(KN07))?.versions.find((v) => v.id === V3A)?.lastChangeTs)).toBe(true);
   });
 
   it("refuses a raw material twice in one phase and accepts it in another (BR-24)", async () => {
-    await signIn("u-tomasz-wrobel");
-    expect(await refusal(addLine("KN-07", "3A", { phase: "A", rawMaterialCode: "S-002", share: 1, qs: false }))).toMatchObject({ status: 409, field: "rawMaterialCode" });
-    const c = await addLine("KN-07", "3A", { phase: "C", rawMaterialCode: "S-001", share: 1, qs: false });
-    expect(codesOf(c, "C")).toContain("S-001");
-    const moved = linesOf(c, "B")[0]!;
-    expect(await refusal(changeLine("KN-07", "3A", moved.id, { phase: "C", rawMaterialCode: "S-001", share: 1, qs: false }))).toMatchObject({ field: "rawMaterialCode" });
+    await signInAs("tomasz");
+    expect(await refusal(addLine(V3A, input("a", "S-002", "1")))).toMatchObject({ status: 409, code: "raw-material-twice-in-phase" });
+    const c = await addLine(V3A, input("c", "S-001", "1"));
+    expect(codesOf(c, "c")).toContain("S-001");
+    const moved = linesOf(c, "b")[0]!;
+    expect(await refusal(changeLine(moved.id, input("c", "S-001", "1")))).toMatchObject({ code: "raw-material-twice-in-phase" });
   });
 
-  it("allows q.s. only for one water line (BR-02)", async () => {
-    await signIn("u-tomasz-wrobel");
-    const water = linesOf(await getComposition("KN-07", "3A"), "A")[0]!;
-    let c = await changeLine("KN-07", "3A", water.id, { phase: "A", rawMaterialCode: "S-001", share: null, qs: true });
-    expect(totalOf(c)).toMatchObject({ status: "within", qs: { lineId: water.id, share: 72_250 } });
-    expect(await refusal(addLine("KN-07", "3A", { phase: "C", rawMaterialCode: "S-001", share: null, qs: true }))).toMatchObject({ status: 409, field: "qs" });
-    expect(await refusal(addLine("KN-07", "3A", { phase: "C", rawMaterialCode: "S-017", share: null, qs: true }))).toMatchObject({ status: 400, field: "qs" });
-    c = await changeLine("KN-07", "3A", water.id, { phase: "A", rawMaterialCode: "S-001", share: 72.25, qs: false });
-    expect(totalOf(c).status).toBe("within");
+  it("allows q.s. only for one water line (BR-02), and a share only without q.s.", async () => {
+    await signInAs("tomasz");
+    const water = linesOf(await getComposition(V3A), "a")[0]!;
+    let c = await changeLine(water.id, input("a", "S-001", null, true));
+    expect(c.total).toMatchObject({ status: "within", qsSharePct: "72.25" });
+    expect(await refusal(addLine(V3A, input("c", "S-001", null, true)))).toMatchObject({ status: 409, code: "qs-line-second" });
+    expect(await refusal(addLine(V3A, input("c", "S-017", null, true)))).toMatchObject({ status: 409, code: "qs-line-not-water" });
+    expect(await refusal(addLine(V3A, input("c", "S-017", null)))).toMatchObject({ status: 422, fields: { "/lineSharePct": "line-share-missing" } });
+    c = await changeLine(water.id, input("a", "S-001", "72.25"));
+    expect(c.total.status).toBe("within");
   });
 
   it("refuses an inactive raw material for a new line but keeps and changes its existing lines (FR-04)", async () => {
-    await signIn("u-anna-kowal");
-    await setRawMaterialActive("S-012", false);
-    await signIn("u-tomasz-wrobel");
-    const c = await getComposition("KN-07", "3A");
-    const line = linesOf(c, "C").find((l) => l.rawMaterial.code === "S-012")!;
-    expect(line.rawMaterial.active).toBe(false);
-    expect(await refusal(addLine("KN-07", "3A", { phase: "A", rawMaterialCode: "S-012", share: 0.1, qs: false }))).toMatchObject({ field: "rawMaterialCode" });
-    const changed = await changeLine("KN-07", "3A", line.id, { phase: "C", rawMaterialCode: "S-012", share: 0.2, qs: false });
-    expect(linesOf(changed, "C").find((l) => l.id === line.id)?.share).toBe(0.2);
+    await signInAs("anna");
+    await setRawMaterialStatus(rawMaterialId("S-012"), "inactive");
+    await signInAs("tomasz");
+    const line = linesOf(await getComposition(V3A), "c").find((l) => l.rawMaterial.rawMaterialCode === "S-012")!;
+    expect(line.rawMaterial.rawMaterialStatusCode).toBe("inactive");
+    expect(await refusal(addLine(V3A, input("a", "S-012", "0.1")))).toMatchObject({ code: "raw-material-inactive" });
+    const changed = await changeLine(line.id, input("c", "S-012", "0.2"));
+    expect(linesOf(changed, "c").find((l) => l.id === line.id)?.lineSharePct).toBe("0.2");
   });
 
   it("adds the first free phase up to E and removes only an empty phase that is not the last (BR-13)", async () => {
-    await signIn("u-kamil-duda");
-    expect((await refusal(removePhase("TN-03", "1A", "A"))).status).toBe(409);
-    let c = await removePhase("TN-03", "1A", "B");
-    expect(c.phases.map((p) => p.letter)).toEqual(["A", "C"]);
-    c = await addPhase("TN-03", "1A");
-    expect(c.phases.map((p) => [p.letter, p.description])).toEqual([
-      ["A", "wodna"],
-      ["B", ""],
-      ["C", "chłodzenia (cool-down)"],
+    await signInAs("kamil");
+    const tn03 = versionId("TN-03", "1A");
+    let c = await getComposition(tn03);
+    expect(await refusal(removePhase(phaseOf(c, "a").id))).toMatchObject({ status: 409, code: "phase-not-empty" });
+    c = await removePhase(phaseOf(c, "b").id);
+    expect(c.phases.map((p) => p.phaseLetterCode)).toEqual(["a", "c"]);
+    c = await addPhase(tn03);
+    expect(c.phases.map((p) => [p.phaseLetterCode, p.phaseDesc])).toEqual([
+      ["a", "wodna"],
+      ["b", ""],
+      ["c", "chłodzenia (cool-down)"],
     ]);
-    await describePhase("TN-03", "1A", "B", "olejowa");
-    await addPhase("TN-03", "1A");
-    c = await addPhase("TN-03", "1A");
-    expect(c.phases.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E"]);
-    expect((await refusal(addPhase("TN-03", "1A"))).status).toBe(409);
+    await describePhase(phaseOf(c, "b").id, "olejowa");
+    await addPhase(tn03);
+    c = await addPhase(tn03);
+    expect(c.phases.map((p) => p.phaseLetterCode)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(await refusal(addPhase(tn03))).toMatchObject({ status: 409, code: "phase-limit-reached" });
   });
 
-  it("moves a line down and refuses to move the last one down", async () => {
-    await signIn("u-tomasz-wrobel");
-    const [first, second] = linesOf(await getComposition("KN-07", "3A"), "B");
-    const c = await moveLine("KN-07", "3A", first!.id, "down");
-    expect(codesOf(c, "B").slice(0, 2)).toEqual([second!.rawMaterial.code, first!.rawMaterial.code]);
-    expect((await refusal(moveLine("KN-07", "3A", linesOf(c, "B").at(-1)!.id, "down"))).status).toBe(409);
+  it("moves a line down, and the last one down not at all", async () => {
+    await signInAs("tomasz");
+    const [first, second] = linesOf(await getComposition(V3A), "b");
+    const c = await moveLine(first!.id, "down");
+    expect(codesOf(c, "b").slice(0, 2)).toEqual([second!.rawMaterial.rawMaterialCode, first!.rawMaterial.rawMaterialCode]);
+    expect(codesOf(await moveLine(linesOf(c, "b").at(-1)!.id, "down"), "b")).toEqual(codesOf(c, "b"));
   });
 
   it("refuses to remove the only phase", async () => {
-    await signIn("u-kamil-duda");
-    await createFormula({ number: "TS-1", name: "Test", productType: "leave-on" });
-    await removePhase("TS-1", "1A", "B");
-    await removePhase("TS-1", "1A", "C");
-    expect(await refusal(removePhase("TS-1", "1A", "A"))).toMatchObject({ status: 409, message: "Receptura musi mieć co najmniej jedną fazę." });
+    await signInAs("kamil");
+    const formula = await createFormula({ formulaNum: "TS-1", formulaName: "Test", productTypeCode: "leave_on" });
+    const id = formula.versions[0]!.id;
+    let c = await getComposition(id);
+    await removePhase(phaseOf(c, "b").id);
+    c = await removePhase(phaseOf(c, "c").id);
+    expect(await refusal(removePhase(phaseOf(c, "a").id))).toMatchObject({ status: 409, code: "phase-last" });
   });
 
   it("derives where a raw material is used from the lines", async () => {
-    await signIn("u-tomasz-wrobel");
-    const c = await getComposition("KN-07", "3A");
-    await removeLine("KN-07", "3A", linesOf(c, "C").find((l) => l.rawMaterial.code === "S-012")!.id);
-    expect((await getRawMaterial("S-012"))?.usedIn.find((u) => u.number === "KN-07")?.versions).toEqual(["v3 B", "v2", "v1"]);
+    await signInAs("tomasz");
+    const c = await getComposition(V3A);
+    await removeLine(linesOf(c, "c").find((l) => l.rawMaterial.rawMaterialCode === "S-012")!.id);
+    expect((await getRawMaterial(rawMaterialId("S-012")))?.usedIn.find((u) => u.formulaNum === "KN-07")?.versionNames).toEqual(["v3 B", "v2", "v1"]);
   });
 });
 
 // US-04: the product type of a version, the limits of a composition and the compliance flag
-// (FR-25, FR-27; specs/017-limit-check data-model.md › Rules the mock enforces).
+// (FR-27, FR-37; specs/017-limit-check data-model.md › Rules the mock enforces).
 describe("formulas mock – limits and product type", () => {
-  it("lets only the author of a draft change its product type, saved with today's change date", async () => {
-    await signIn("u-anna-kowal");
-    await expect(changeProductType("KN-07", "3A", "rinse-off")).rejects.toMatchObject({ status: 403 });
-    await signIn("u-tomasz-wrobel");
-    await expect(changeProductType("KN-07", "2", "rinse-off")).rejects.toMatchObject({ status: 409 });
-    const formula = await changeProductType("KN-07", "3A", "rinse-off");
-    expect(formula.versions.find((v) => v.letter === "A")).toMatchObject({ productType: "rinse-off", changedAt: today() });
-    expect(formula.versions.find((v) => v.version === 2)?.productType).toBe("leave-on");
-    expect((await listFormulas()).find((row) => row.number === "KN-07")?.productType).toBe("leave-on");
+  it("lets only the author of a draft change its product type, saved with the time of the change", async () => {
+    await signInAs("anna");
+    await expect(changeProductType(V3A, "rinse_off")).rejects.toMatchObject({ status: 403 });
+    await signInAs("tomasz");
+    expect(await refusal(changeProductType(versionId("KN-07", "2"), "rinse_off"))).toMatchObject({ status: 409, code: "version-not-draft" });
+    const version = await changeProductType(V3A, "rinse_off");
+    expect(version.productTypeCode).toBe("rinse_off");
+    expect(sameDay(version.lastChangeTs)).toBe(true);
+    expect((await getFormula(KN07))?.versions.find((v) => v.versionSeqNum === 2)?.productTypeCode).toBe("leave_on");
+    expect((await listFormulas()).find((row) => row.formulaNum === "KN-07")?.productTypeCode).toBe("leave_on");
+    expect((await getComposition(V3A)).checks.find((c) => c.inciName === "Phenoxyethanol")?.limit).toMatchObject({ maxSharePct: "1", limitKindCode: "legal" });
   });
 
   it("gives a new formula's v1 the chosen product type", async () => {
-    await signIn("u-kamil-duda");
-    const formula = await createFormula({ number: "KR-16", name: "Krem pod oczy", productType: "rinse-off" });
-    expect(formula.versions[0]?.productType).toBe("rinse-off");
+    await signInAs("kamil");
+    const formula = await createFormula({ formulaNum: "KR-16", formulaName: "Krem pod oczy", productTypeCode: "rinse_off" });
+    expect(formula.versions[0]?.productTypeCode).toBe("rinse_off");
   });
 
-  it("answers a composition with its ingredients' limits and, when approved, the applied limits", async () => {
-    await signIn("u-ewa-lis");
-    const draft = await getComposition("KN-07", "3A");
+  it("answers a composition with its limit check and, when approved, the applied limits", async () => {
+    await signInAs("ewa");
+    const draft = await getComposition(V3A);
     expect(draft.appliedLimits).toBeNull();
-    expect(draft.ingredients.find((i) => i.inci === "Phenoxyethanol")?.limits).toHaveLength(4);
-    const bl05 = await getComposition("BL-05", "1");
-    expect(bl05.appliedLimits?.find((a) => a.inci === "Xanthan Gum")?.limit).toEqual({ state: "number", value: 2, kind: "internal", withCondition: false });
-    expect(bl05.appliedLimits?.find((a) => a.inci === "Phenoxyethanol")?.limit).toMatchObject({ state: "number", value: 0.8, kind: "internal" });
+    expect(draft.checks.find((c) => c.inciName === "Phenoxyethanol")).toMatchObject({ ingredientTotalSharePct: "0.9", exceeded: { limitKindCode: "internal", maxSharePct: "0.8" } });
+    const bl05 = await getComposition(versionId("BL-05", "1"));
+    expect(bl05.appliedLimits?.find((a) => a.inciName === "Xanthan Gum")?.limit).toEqual({ appliedLimitStateCode: "number", maxSharePct: "2", limitKindCode: "internal", conditions: [] });
+    expect(bl05.appliedLimits?.find((a) => a.inciName === "Phenoxyethanol")?.limit).toMatchObject({ appliedLimitStateCode: "number", maxSharePct: "0.8", limitKindCode: "internal" });
   });
 
   it("computes the flag on every read: only BL-05 at the start, and not after the limit goes back up", async () => {
-    await signIn("u-ewa-lis");
-    expect((await listFormulas()).filter((row) => row.current?.notCompliant).map((row) => row.number)).toEqual(["BL-05"]);
-    expect((await getFormula("BL-05"))?.versions[0]?.notCompliant).toBe(true);
-    await setLimit("xanthan-gum", "internal", "leave-on", { form: { type: "number", value: 2 }, source: "PR-RD-04 pkt 5.1", verifiedAt: "2026-12-01" });
-    expect((await listFormulas()).some((row) => row.current?.notCompliant)).toBe(false);
+    await signInAs("ewa");
+    expect((await listFormulas()).filter((row) => row.current?.notCompliantFlag).map((row) => row.formulaNum)).toEqual(["BL-05"]);
+    expect((await getFormula(formulaId("BL-05")))?.versions[0]?.notCompliantFlag).toBe(true);
+    await setLimit(ingredientId("Xanthan Gum"), "internal", "leave_on", { limitFormCode: "number", maxSharePct: "2", conditionDesc: null, sourceDesc: "PR-RD-04 pkt 5.1", verificationDate: "2026-12-01" });
+    expect((await listFormulas()).some((row) => row.current?.notCompliantFlag)).toBe(false);
   });
 
-  it("names the approved formulas a lower limit would flag, without saving it", async () => {
-    await signIn("u-ewa-lis");
-    expect(await limitImpact("phenoxyethanol", "internal", "leave-on", { type: "number", value: 0.7 })).toEqual([
-      { number: "KN-07", version: 2 },
-      { number: "KR-15", version: 1 },
-    ]);
-    expect(await limitImpact("xanthan-gum", "internal", "leave-on", { type: "number", value: 1.4 })).toEqual([{ number: "BL-05", version: 1 }]);
-    expect(await limitImpact("xanthan-gum", "internal", "rinse-off", { type: "number", value: 0.1 })).toEqual([{ number: "SZ-02", version: 1 }, { number: "ŻM-04", version: 1 }]);
-    expect((await listFormulas()).filter((row) => row.current?.notCompliant).map((row) => row.number)).toEqual(["BL-05"]);
-    await signIn("u-tomasz-wrobel");
-    await expect(limitImpact("phenoxyethanol", "internal", "leave-on", { type: "number", value: 0.7 })).rejects.toMatchObject({ status: 403 });
+  it("names the versions in force a lower limit would flag, without saving it", async () => {
+    const number = (maxSharePct: string) => ({ limitFormCode: "number" as const, maxSharePct, conditionDesc: null });
+    const affected = (rows: Array<{ formulaNum: string; versionSeqNum: number }>) => rows.map((r) => `${r.formulaNum} v${r.versionSeqNum}`);
+    await signInAs("ewa");
+    expect(affected(await limitImpact(ingredientId("Phenoxyethanol"), "internal", "leave_on", number("0.7")))).toEqual(["KN-07 v2", "KR-15 v1"]);
+    expect(affected(await limitImpact(ingredientId("Xanthan Gum"), "internal", "leave_on", number("1.4")))).toEqual(["BL-05 v1"]);
+    expect(affected(await limitImpact(ingredientId("Xanthan Gum"), "internal", "rinse_off", number("0.1")))).toEqual(["SZ-02 v1", "ŻM-04 v1"]);
+    expect((await listFormulas()).filter((row) => row.current?.notCompliantFlag).map((row) => row.formulaNum)).toEqual(["BL-05"]);
+    await signInAs("tomasz");
+    await expect(limitImpact(ingredientId("Phenoxyethanol"), "internal", "leave_on", number("0.7"))).rejects.toMatchObject({ status: 403 });
   });
 });
 
-// The INCI list of an approved version (US-08; FR-31, BR-19; specs/037-formula-sheet-marketing-view research R4).
-describe("INCI list mock", () => {
-  it("refuses the list without a session", async () => {
-    await expect(getInciList("KN-07", "2")).rejects.toMatchObject({ status: 401 });
+// The INCI list and the formula sheet of an approved version (US-08; FR-17, FR-31, FR-38, BR-19, BR-20).
+describe("outputs mock", () => {
+  const V2 = versionId("KN-07", "2");
+
+  it("refuses the INCI list without a session", async () => {
+    await expect(getInciList(V2)).rejects.toMatchObject({ status: 401 });
   });
 
-  it("gives marketing and a technologist the names of an approved version, without shares", async () => {
-    for (const person of ["u-julia-bak", "u-tomasz-wrobel"]) {
-      await signIn(person);
-      const inci = await getInciList("KN-07", "2");
+  it("gives a marketing viewer and a technologist the names of an approved version, without shares", async () => {
+    for (const person of ["julia", "tomasz"] as const) {
+      await signInAs(person);
+      const inci = await getInciList(V2);
       expect(inci.slice(0, 3)).toEqual(["Aqua", "Caprylic/Capric Triglyceride", "Glycerin"]);
       expect(inci).toHaveLength(14);
     }
-    const answer = await fetch("/api/formulas/KN-07/versions/1/inci").then((r) => r.json());
-    expect(Object.keys(answer)).toEqual(["inci"]);
+    const answer = (await fetch(`/v1/formula-versions/${versionId("KN-07", "1")}/inci-list`).then((r) => r.json())) as object;
+    expect(Object.keys(answer)).toEqual(["formulaVersionId", "inciNames"]);
   });
 
-  it("finds an approved version by its number and refuses a variant at work or an unknown version", async () => {
-    await signIn("u-julia-bak");
-    expect(await getInciList("KN-07", "2B")).toHaveLength(14);
-    await expect(getInciList("KN-07", "3A")).rejects.toMatchObject({ status: 404 });
-    await expect(getInciList("KN-07", "9")).rejects.toMatchObject({ status: 404 });
-    await expect(getInciList("TN-03", "1A")).rejects.toMatchObject({ status: 404 });
+  it("refuses the INCI list of a version that was never approved, and of an unknown one", async () => {
+    await signInAs("julia");
+    await expect(getInciList(V3A)).rejects.toMatchObject({ status: 409 });
+    await expect(getInciList("00000003-0000-4000-8000-999999999999")).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("gives the formula sheet for a batch size in grams, refusing a size out of range with the vector's code", async () => {
+    await signInAs("tomasz");
+    const sheet = await getFormulaSheet(V2, "5000");
+    expect(sheet).toMatchObject({ formulaNum: "KN-07", versionSeqNum: 2, batchSizeGramQty: "5000", totalSharePct: "100" });
+    expect(sheet.phases[0]?.lines[0]).toMatchObject({ rawMaterialCode: "S-001", inciNames: ["Aqua"], qsFlag: true, lineSharePct: "72.35", massGramQty: "3617.5" });
+    expect(await refusal(getFormulaSheet(V2, "0.5"))).toMatchObject({ status: 422, fields: { "/batchSizeGramQty": "batch-size-below-minimum" } });
+    await expect(getFormulaSheet(V3A, "5000")).rejects.toMatchObject({ status: 409 });
+    await signInAs("julia");
+    await expect(getFormulaSheet(V2, "5000")).rejects.toMatchObject({ status: 403 });
   });
 });

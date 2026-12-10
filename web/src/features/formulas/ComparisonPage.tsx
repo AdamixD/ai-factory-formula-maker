@@ -11,16 +11,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type ComparedSide, compareCompositions, type ComparisonRow } from "@/domain/comparison";
-import { type Composition, fromThousandths } from "@/domain/composition";
+import { type Composition, phaseLabel } from "@/domain/composition";
 import { findShownVersion, type Formula, versionName } from "@/domain/formula";
-import { phaseName, shareText } from "./labels";
-import { comparisonSearch, paramKey, versionParam } from "./search";
+import { phaseName, thousandthsText } from "./labels";
+import { comparisonSearch } from "./search";
 
 // "Porównanie" (US-06; FR-36; spec Clarification 4 and defaults, specs/029-parallel-variants
 // research R8): two versions or variants of a formula side by side in one table, rows by the left
 // side's phases, then the lines only on the right; each difference marked, a different total too
-// (T-03, CR-005). The address keeps the two versions (`?left=3A&right=3B`). Not for marketing (the
-// route needs formulas.viewWork).
+// (T-03, CR-005). The address keeps the two versions by their ids (`?left=<id>&right=<id>`). Not for
+// a marketing viewer (the route needs Formula.Reader).
 
 type Load =
   | { status: "loading" }
@@ -33,14 +33,14 @@ function Side({ side }: { side: ComparedSide | null }) {
   return (
     <span className="inline-flex items-center justify-end gap-2 tabular-nums">
       {side.qs ? <StatusBadge label="q.s." tone="info" /> : null}
-      {side.share === null ? "–" : shareText(format, fromThousandths(side.share))}
+      {side.share === null ? "–" : thousandthsText(format, side.share)}
     </span>
   );
 }
 
 /** A difference right minus left in % w/w with its sign: "+0,020", "−0,300". */
-function signed(format: Parameters<typeof shareText>[0], difference: number) {
-  return `${difference > 0 ? "+" : "−"}${shareText(format, fromThousandths(Math.abs(difference)))}`;
+function signed(format: Parameters<typeof thousandthsText>[0], difference: number) {
+  return `${difference > 0 ? "+" : "−"}${thousandthsText(format, Math.abs(difference))}`;
 }
 
 function Markers({ row, leftName, rightName }: { row: ComparisonRow; leftName: string; rightName: string }) {
@@ -72,15 +72,15 @@ function Row({ row, leftName, rightName }: { row: ComparisonRow; leftName: strin
     <TableRow>
       <TableCell>
         <span className="grid">
-          <span className="font-mono">{row.rawMaterial.code}</span>
+          <span className="font-mono">{row.rawMaterial.rawMaterialCode}</span>
           <span className="text-muted-foreground">{row.rawMaterial.tradeName}</span>
         </span>
       </TableCell>
-      <TableCell className="tabular-nums">{row.left?.phase ?? "–"}</TableCell>
+      <TableCell className="tabular-nums">{row.left ? phaseLabel(row.left.phase) : "–"}</TableCell>
       <TableCell className="text-right">
         <Side side={row.left} />
       </TableCell>
-      <TableCell className="tabular-nums">{row.right?.phase ?? "–"}</TableCell>
+      <TableCell className="tabular-nums">{row.right ? phaseLabel(row.right.phase) : "–"}</TableCell>
       <TableCell className="text-right">
         <Side side={row.right} />
       </TableCell>
@@ -92,24 +92,24 @@ function Row({ row, leftName, rightName }: { row: ComparisonRow; leftName: strin
 }
 
 export function ComparisonPage() {
-  const { number = "" } = useRouteParams();
+  const { formulaId = "" } = useRouteParams();
   const format = useFormat();
   const [search, setSearch] = useUrlState(comparisonSearch);
   const [attempt, setAttempt] = useState(0);
-  const leftKey = paramKey(search.left);
-  const rightKey = paramKey(search.right);
+  const leftKey = search.left;
+  const rightKey = search.right;
   // The answer belongs to the address and attempt it was asked for; another key is still loading.
-  const key = `${number}/${leftKey}/${rightKey}/${attempt}`;
+  const key = `${formulaId}/${leftKey}/${rightKey}/${attempt}`;
   const [result, setResult] = useState<{ key: string; load: Load } | null>(null);
   const load: Load = result?.key === key ? result.load : { status: "loading" };
 
   useEffect(() => {
     let live = true;
     (async () => {
-      const formula = await getFormula(number);
+      const formula = await getFormula(formulaId);
       const known = (key: string) => Boolean(formula && key && findShownVersion(formula, key));
       const pair = known(leftKey) && known(rightKey) && leftKey !== rightKey;
-      const [left, right] = pair ? await Promise.all([getComposition(number, leftKey), getComposition(number, rightKey)]) : [null, null];
+      const [left, right] = pair ? await Promise.all([getComposition(leftKey), getComposition(rightKey)]) : [null, null];
       return { formula, left, right };
     })().then(
       (ready) => live && setResult({ key, load: { status: "ready", ...ready } }),
@@ -118,20 +118,20 @@ export function ComparisonPage() {
     return () => {
       live = false;
     };
-  }, [number, leftKey, rightKey, key]);
+  }, [formulaId, leftKey, rightKey, key]);
 
   const ready = load.status === "ready" ? load : null;
   const formula = ready?.formula ?? null;
   const leftVersion = formula ? findShownVersion(formula, leftKey) : undefined;
   const rightVersion = formula ? findShownVersion(formula, rightKey) : undefined;
-  const leftName = leftVersion ? versionName(leftVersion) : leftKey;
-  const rightName = rightVersion ? versionName(rightVersion) : rightKey;
+  const leftName = leftVersion ? versionName(leftVersion) : "";
+  const rightName = rightVersion ? versionName(rightVersion) : "";
   const comparison = useMemo(() => (ready?.left && ready.right ? compareCompositions(ready.left, ready.right) : null), [ready]);
 
   if (ready && !ready.formula) return <NotFound />;
 
   const back = (
-    <Link to="/formulas/$number" params={{ number }} // cn merges the conflicting border classes of the variant (twMerge), as Button does.
+    <Link to="/formulas/$formulaId" params={{ formulaId }} // cn merges the conflicting border classes of the variant (twMerge), as Button does.
       className={cn(buttonVariants({ variant: "outline" }))}>
       Wróć do receptury
     </Link>
@@ -141,7 +141,7 @@ export function ComparisonPage() {
     ? [
         ...ready.left.phases.map((phase) => ({
           title: phaseName(phase),
-          rows: comparison?.rows.filter((row) => row.left?.phase === phase.letter) ?? [],
+          rows: comparison?.rows.filter((row) => row.left?.phase === phase.phaseLetterCode) ?? [],
         })),
         { title: `Tylko w ${rightName}`, rows: comparison?.rows.filter((row) => !row.left) ?? [] },
       ].filter((group) => group.rows.length > 0)
@@ -150,12 +150,12 @@ export function ComparisonPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={formula ? `${formula.number} ${formula.name}` : number}
+        title={formula ? `${formula.formulaNum} ${formula.formulaName}` : "Porównanie"}
         description={leftVersion && rightVersion ? `Porównanie ${leftName} i ${rightName}: skład po fazach, z zaznaczonymi różnicami.` : "Porównanie dwóch wersji receptury."}
         actions={
           <>
             {comparison ? (
-              <Button type="button" variant="outline" onClick={() => setSearch({ left: versionParam(rightKey), right: versionParam(leftKey) })}>
+              <Button type="button" variant="outline" onClick={() => setSearch({ left: rightKey, right: leftKey })}>
                 <ArrowLeftRightIcon data-icon="inline-start" aria-hidden />
                 Zamień strony
               </Button>
@@ -171,7 +171,7 @@ export function ComparisonPage() {
       ) : !comparison ? (
         <EmptyState
           title="Nie ma czego porównać"
-          description={`Receptura ${number} nie ma dwóch różnych wersji wskazanych w adresie. Zaznacz dwie wersje w sekcji „Wersje” i wybierz „Porównaj”.`}
+          description={`Receptura ${formula?.formulaNum ?? ""} nie ma dwóch różnych wersji wskazanych w adresie. Zaznacz dwie wersje w sekcji „Wersje” i wybierz „Porównaj”.`}
           action={back}
         />
       ) : (
@@ -205,7 +205,7 @@ export function ComparisonPage() {
                 </TableRow>
                 {group.rows.map((row) => (
                   // A raw material appears once per phase of each side (BR-24), so code and phases identify a row.
-                  <Row key={`${row.rawMaterial.code}-${row.left?.phase ?? ""}-${row.right?.phase ?? ""}`} row={row} leftName={leftName} rightName={rightName} />
+                  <Row key={`${row.rawMaterial.id}-${row.left?.phase ?? ""}-${row.right?.phase ?? ""}`} row={row} leftName={leftName} rightName={rightName} />
                 ))}
               </TableBody>
             ))}
@@ -213,9 +213,9 @@ export function ComparisonPage() {
               <TableRow>
                 <TableHead scope="row">Suma % w/w</TableHead>
                 <TableCell />
-                <TableCell className="text-right tabular-nums">{shareText(format, fromThousandths(comparison.totals.left))}</TableCell>
+                <TableCell className="text-right tabular-nums">{thousandthsText(format, comparison.totals.left)}</TableCell>
                 <TableCell />
-                <TableCell className="text-right tabular-nums">{shareText(format, fromThousandths(comparison.totals.right))}</TableCell>
+                <TableCell className="text-right tabular-nums">{thousandthsText(format, comparison.totals.right)}</TableCell>
                 <TableCell className="whitespace-normal">
                   {comparison.totals.difference === null ? null : <StatusBadge label={`inna suma ${signed(format, comparison.totals.difference)}`} tone="info" />}
                 </TableCell>

@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { compositionOf } from "@/mocks/store";
-import { batchOf, batchOfParam, batchParam, parseBatchSize } from "./batch";
+import { sampleComposition } from "@/test/samples";
+import { batchOf, batchOfParam, batchParam, DEFAULT_BATCH, parseBatchSize } from "./batch";
 import type { Phase } from "./composition";
 
 // Batch scaling (FR-17; BR-17; specs/018-batch-scaling data-model.md). The sample KN-07 v3 is
 // SRC-06@v1 (total 99,980 %). The batch cost left with FR-18 (CR-002, specs/024-remove-prices).
+// The rule of a batch size sent to the API is the vector batch-size (src/domain/invariants.test.ts).
 
-const phasesOf = (number: string, version: string): Phase[] => {
-  const composition = compositionOf(number, version);
-  if (!composition) throw new Error(`${number} v${version}`);
-  return composition.phases;
-};
-const lineOf = (phases: Phase[], code: string) => phases.flatMap((p) => p.lines).find((l) => l.rawMaterial.code === code)?.id;
+const phasesOf = (key: string): Phase[] => sampleComposition("KN-07", key).phases;
+const lineOf = (phases: Phase[], code: string) => phases.flatMap((p) => p.lines).find((l) => l.rawMaterial.rawMaterialCode === code)?.id;
+
+describe("DEFAULT_BATCH (#21 R2-3)", () => {
+  it("is the pilot batch of 5 kg, written once", () => {
+    expect(DEFAULT_BATCH).toEqual({ text: "5", unit: "kg", size: 50_000 });
+  });
+});
 
 describe("parseBatchSize (spec FR-002)", () => {
   it("reads kg and g with a comma or a dot, in decigrams", () => {
@@ -41,7 +44,7 @@ describe("parseBatchSize (spec FR-002)", () => {
 });
 
 describe("batchOf (FR-17, BR-17)", () => {
-  const kn07 = phasesOf("KN-07", "3A");
+  const kn07 = phasesOf("3A");
 
   it("scales KN-07 v3 to 5 kg in grams with 0,1 g", () => {
     const batch = batchOf(kn07, 50_000);
@@ -75,11 +78,15 @@ describe("batchOf (FR-17, BR-17)", () => {
   });
 
   it("gives a q.s. water line its computed share, and none on overflow", () => {
-    const v2 = phasesOf("KN-07", "2");
+    const v2 = phasesOf("2");
     const batch = batchOf(v2, 50_000);
     expect(batch.lines.find((l) => l.lineId === lineOf(v2, "S-001"))?.mass).toBe(36_175); // 72,350 %
     expect(batch.total).toBe(50_000);
-    const overflow: Phase[] = v2.map((p) => (p.letter === "B" ? { ...p, lines: p.lines.map((l) => (l.rawMaterial.code === "S-006" ? { ...l, share: 90 } : l)) } : p));
+    // On overflow the API answers the q.s. line without a share.
+    const overflow: Phase[] = v2.map((p) => ({
+      ...p,
+      lines: p.lines.map((l) => (l.rawMaterial.rawMaterialCode === "S-006" ? { ...l, lineSharePct: "90" } : l.qsFlag ? { ...l, lineSharePct: null } : l)),
+    }));
     const over = batchOf(overflow, 50_000);
     expect(over.lines.find((l) => l.lineId === lineOf(v2, "S-001"))).toMatchObject({ mass: null });
     expect(over.complete).toBe(false);
@@ -88,7 +95,7 @@ describe("batchOf (FR-17, BR-17)", () => {
 
 describe("batchOf without a cost (CR-002)", () => {
   it("gives a line its mass only and the batch no cost", () => {
-    const batch = batchOf(phasesOf("KN-07", "3A"), 50_000);
+    const batch = batchOf(phasesOf("3A"), 50_000);
     for (const line of batch.lines) expect(Object.keys(line).sort()).toEqual(["lineId", "mass"]);
     expect(Object.keys(batch).sort()).toEqual(["complete", "difference", "lines", "size", "total", "unit"]);
   });

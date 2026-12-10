@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, PERSON_IDS, versionId } from "./ids";
 
 // US-05 (#20) the approval of a version on a formula's page: submit and withdraw (US1), approve or
 // return (US2) and deviations from an internal limit (US3). The person changes through the account
@@ -32,7 +33,7 @@ async function switchTo(page: Page, from: string, to: string) {
 test("US1 and US3: KN-07 v3 refused at 99,980 %, a deviation requested and accepted", async ({ page }) => {
   test.setTimeout(180_000); // six states and a change of person; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07?version=3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`);
   // The first load of a formula page can take longer in the pinned container (emulation).
   await expect(approval(page)).toContainText("Suma składu to 99,980 %; przesłać można tylko 100,00 % ±0,01 %.", { timeout: 15_000 });
   await checkState(page, "KN-07 v3 draft with what blocks approval", { region: approval(page) });
@@ -67,7 +68,7 @@ test("US1 and US3: KN-07 v3 refused at 99,980 %, a deviation requested and accep
 test("US2: ŻM-04 v2 approved with its warnings acknowledged", async ({ page }) => {
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/formulas/ŻM-04");
+  await page.goto(`/formulas/${formulaId("ŻM-04")}`);
   await expect(approval(page).getByRole("button", { name: "Zatwierdź" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "ŻM-04 v2 submitted for a reviewer", { region: approval(page) });
 
@@ -88,7 +89,7 @@ test("US2: ŻM-04 v2 approved with its warnings acknowledged", async ({ page }) 
 test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", async ({ page }) => {
   test.setTimeout(60_000);
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/formulas/ŻM-04");
+  await page.goto(`/formulas/${formulaId("ŻM-04")}`);
   await approval(page).getByRole("button", { name: "Zwróć" }).click({ timeout: 15_000 });
   const dialog = page.getByRole("dialog", { name: "Zwrócić v2 A do poprawy?" });
   await dialog.getByRole("button", { name: "Zwróć do poprawy" }).click();
@@ -102,8 +103,8 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
   // from run to run in CI, the summary does not.
   await checkState(page, "return without a comment", { region: dialog.getByRole("alert") });
 
-  await signedInAs(page, "u-magdalena-sowa");
-  await page.goto("/formulas/ML-09");
+  await signedInAs(page, PERSON_IDS.magdalena);
+  await page.goto(`/formulas/${formulaId("ML-09")}`);
   await expect(approval(page)).toContainText("Zwrócona do poprawy 26 lis 2026 – Anna Kowal", { timeout: 15_000 });
   await checkState(page, "ML-09 v2 returned with a comment", { region: approval(page) });
   await expect(history(page).getByRole("row")).toHaveCount(3);
@@ -113,7 +114,7 @@ test("US2: a return needs a comment, and ML-09 v2 shows its earlier return", asy
 test("US1 and US2: KN-07 v3 submitted, withdrawn, submitted again and refused by the internal limit", async ({ page }) => {
   test.setTimeout(180_000); // five states and a change of person; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07?version=3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`);
   await expect(approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" })).toBeVisible({ timeout: 15_000 });
   await changeLine(page, "S-001 Woda demineralizowana", "A", { qs: true });
   await approval(page).getByRole("button", { name: "Prześlij do zatwierdzenia" }).click();
@@ -148,7 +149,7 @@ test("US3: the list shows a deviation to decide; one rejected, a new one accepte
     await expect(dialog).toHaveCount(0);
   };
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07?version=3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`);
   await expect(limits(page)).toBeVisible({ timeout: 15_000 });
   await request("Konserwacja przy pH 6,0 wymaga 0,90 %.");
 

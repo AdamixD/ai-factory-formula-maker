@@ -1,5 +1,5 @@
-import { ingredientIdOf } from "@/domain/ingredient";
 import { type RawMaterial, RawMaterialSchema } from "@/domain/raw-material";
+import { ingredientId, type INCI_NAMES, rawMaterialId } from "./ids";
 import { INITIAL_LOAD } from "./ingredients";
 
 // The raw material catalogue at the start (FR-03): S-001…S-016 of SRC-03@v1 §Surowce, with S-003
@@ -7,7 +7,7 @@ import { INITIAL_LOAD } from "./ingredients";
 // (CR-002). S-017 is invented and used in no formula, so the prototype can show a deletion
 // (specs/011-raw-material-catalogue/research.md R5).
 
-const ROWS: Array<[code: string, tradeName: string, inci: string, fn: string, supplier: string]> = [
+const ROWS: Array<[code: string, tradeName: string, inciName: (typeof INCI_NAMES)[number], functionDesc: string, supplierName: string]> = [
   ["S-001", "Woda demineralizowana", "Aqua", "rozpuszczalnik", "produkcja własna"],
   ["S-002", "Gliceryna 99,5%", "Glycerin", "humektant", "ChemPol"],
   ["S-003", "Glycerine Pharma", "Glycerin", "humektant", "Nordchem GmbH"],
@@ -27,16 +27,20 @@ const ROWS: Array<[code: string, tradeName: string, inci: string, fn: string, su
   ["S-017", "D-Pantenol 75 L", "Panthenol", "składnik aktywny", "BioActiva"],
 ];
 
-export function seedRawMaterials(): RawMaterial[] {
-  return ROWS.map(([code, tradeName, inci, fn, supplier]) =>
-    RawMaterialSchema.parse({
-      code,
+/** A raw material as the mock keeps it: where it is used is read from the formulas. */
+export type StoredRawMaterial = Omit<RawMaterial, "usedIn">;
+
+export function seedRawMaterials(): StoredRawMaterial[] {
+  return ROWS.map(([rawMaterialCode, tradeName, inciName, functionDesc, supplierName]) =>
+    RawMaterialSchema.omit({ usedIn: true }).parse({
+      id: rawMaterialId(rawMaterialCode),
+      rawMaterialCode,
       tradeName,
-      function: fn,
-      supplier,
-      active: true,
-      composition: [{ ingredientId: ingredientIdOf(inci), inci, share: 100 }],
-      changed: INITIAL_LOAD,
+      functionDesc,
+      supplierName,
+      rawMaterialStatusCode: "active",
+      composition: [{ ingredientId: ingredientId(inciName), inciName, compositionSharePct: "100" }],
+      ...INITIAL_LOAD,
     }),
   );
 }

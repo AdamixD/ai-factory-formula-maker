@@ -1,43 +1,33 @@
-import {
-  type RawMaterialDetails,
-  RawMaterialDetailsSchema,
-  type RawMaterialInput,
-  type RawMaterialSummary,
-  RawMaterialSummaryListSchema,
-} from "@/domain/raw-material";
-import { ApiError, request } from "./client";
+import { type RawMaterial, type RawMaterialInput, RawMaterialSchema, type RawMaterialStatus, type RawMaterialSummary, RawMaterialSummaryListSchema } from "@/domain/raw-material";
+import { isNotFound, request } from "./client";
 
-// The raw material catalogue (FR-02, FR-04). Refusals of the API (400, 409) reach the caller as
-// ApiError; `refusalOf` from ./client reads their field and message.
+// The raw material catalogue (FR-03, FR-04, FR-30; contracts/openapi.yaml tag raw-materials).
+// Refusals reach the caller as ApiError; `refusalOf` from ./client reads their codes.
 
-const path = (code: string) => `/api/raw-materials/${encodeURIComponent(code)}`;
+const path = (id: string) => `/v1/raw-materials/${encodeURIComponent(id)}`;
+const json = (method: string, body?: unknown): RequestInit => (body === undefined ? { method } : { method, body: JSON.stringify(body) });
+const rawMaterial = async (url: string, init?: RequestInit): Promise<RawMaterial> => RawMaterialSchema.parse(await request(url, init));
 
 export async function listRawMaterials(): Promise<RawMaterialSummary[]> {
-  return RawMaterialSummaryListSchema.parse(await request("/api/raw-materials"));
+  return RawMaterialSummaryListSchema.parse(await request("/v1/raw-materials"));
 }
 
 /** One raw material with the formulas that use it; null when there is none. */
-export async function getRawMaterial(code: string): Promise<RawMaterialDetails | null> {
+export async function getRawMaterial(id: string): Promise<RawMaterial | null> {
   try {
-    return RawMaterialDetailsSchema.parse(await request(path(code)));
+    return await rawMaterial(path(id));
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    if (isNotFound(error)) return null;
     throw error;
   }
 }
 
-export async function createRawMaterial(input: RawMaterialInput): Promise<RawMaterialDetails> {
-  return RawMaterialDetailsSchema.parse(await request("/api/raw-materials", { method: "POST", body: JSON.stringify(input) }));
-}
+export const createRawMaterial = (input: RawMaterialInput) => rawMaterial("/v1/raw-materials", json("POST", input));
 
-export async function updateRawMaterial(code: string, input: RawMaterialInput): Promise<RawMaterialDetails> {
-  return RawMaterialDetailsSchema.parse(await request(path(code), { method: "PUT", body: JSON.stringify(input) }));
-}
+export const updateRawMaterial = (id: string, input: RawMaterialInput) => rawMaterial(path(id), json("PUT", input));
 
-export async function setRawMaterialActive(code: string, active: boolean): Promise<RawMaterialDetails> {
-  return RawMaterialDetailsSchema.parse(await request(`${path(code)}/active`, { method: "PUT", body: JSON.stringify({ active }) }));
-}
+export const setRawMaterialStatus = (id: string, rawMaterialStatusCode: RawMaterialStatus) => rawMaterial(`${path(id)}/status`, json("PUT", { rawMaterialStatusCode }));
 
-export async function deleteRawMaterial(code: string): Promise<void> {
-  await request(path(code), { method: "DELETE" });
+export async function deleteRawMaterial(id: string): Promise<void> {
+  await request(path(id), json("DELETE"));
 }

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, PERSON_IDS, versionId } from "./ids";
 
 // US-06 (#29) parallel variants and the comparison of two variants (FR-32, FR-36): KN-07 has v2
 // in force, v3 A (draft, Tomasz Wróbel) and v3 B (submitted, Kamil Duda). Every state captures its
@@ -29,7 +30,7 @@ async function compare(page: Page, first: string, second: string) {
 test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({ page }) => {
   test.setTimeout(240_000); // nine states; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "KN-07 versions with two variants", { region: versions(page) });
 
@@ -52,7 +53,7 @@ test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({
   await checkState(page, "two variants ticked for the comparison", { region: versions(page) });
 
   await versions(page).getByRole("link", { name: "Porównaj" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KN-07\/compare\?left=v3A&right=v3B$/);
+  await expect(page).toHaveURL(`/formulas/${formulaId("KN-07")}/compare?left=${versionId("KN-07", "3A")}&right=${versionId("KN-07", "3B")}`);
   const comparison = page.getByRole("table", { name: "Porównanie v3 A i v3 B" });
   await expect(comparison.getByRole("row").filter({ hasText: "S-011" })).toContainText("inny udział −0,300");
   // v3 A 99,980 % beside v3 B 100,000 % (T-03, FR-36)
@@ -96,21 +97,21 @@ test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({
 
 test("US3: Porównanie of an unknown version, and none for marketing", async ({ page }) => {
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/formulas/KN-07/compare?left=v3A&right=v9Z");
+  await page.goto(`/formulas/${formulaId("KN-07")}/compare?left=${versionId("KN-07", "3A")}&right=00000003-0000-4000-8000-999999999999`);
   const empty = page.locator('[data-slot="empty"]');
   await expect(empty).toContainText("Nie ma czego porównać", { timeout: 15_000 });
   await checkState(page, "comparison of an unknown version", { region: empty });
 
   await signedInAs(page, PEOPLE.marketing);
-  await page.goto("/formulas/KN-07/compare?left=v1&right=v2");
+  await page.goto(`/formulas/${formulaId("KN-07")}/compare?left=${versionId("KN-07", "1")}&right=${versionId("KN-07", "2")}`);
   await expect(page.getByRole("heading", { level: 1, name: "Brak dostępu" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "comparison not for marketing", { region: empty });
 });
 
 test("US1: TN-03 starts a variant from a chosen open variant, and stops at Z", async ({ page }) => {
   test.setTimeout(120_000);
-  await signedInAs(page, "u-kamil-duda");
-  await page.goto("/formulas/TN-03");
+  await signedInAs(page, PERSON_IDS.kamil);
+  await page.goto(`/formulas/${formulaId("TN-03")}`);
   await versions(page).getByRole("button", { name: "Nowy wariant" }).click({ timeout: 15_000 });
   const create = page.getByRole("dialog", { name: "Utworzyć wariant v1 B?" });
   await expect(create.getByLabel("Kopia wariantu")).toContainText("v1 A · Szkic · Kamil Duda");
@@ -123,12 +124,16 @@ test("US1: TN-03 starts a variant from a chosen open variant, and stops at Z", a
   await expect(create).toHaveCount(0);
 
   // Variants B…Z through the mock API in the page, then the formula again by links (a reload resets the mock).
-  await page.evaluate(async () => {
-    for (let i = 0; i < 25; i += 1) {
-      const response = await fetch("/api/formulas/TN-03/variants", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: "1A" }) });
-      if (!response.ok) throw new Error(`variant ${i}: ${response.status}`);
-    }
-  });
+  await page.evaluate(
+    async ({ formula, source }) => {
+      for (let i = 0; i < 25; i += 1) {
+        const body = JSON.stringify({ sourceFormulaVersionId: source });
+        const response = await fetch(`/v1/formulas/${formula}/variants`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+        if (!response.ok) throw new Error(`variant ${i}: ${response.status}`);
+      }
+    },
+    { formula: formulaId("TN-03"), source: versionId("TN-03", "1A") },
+  );
   await page.getByRole("link", { name: "Receptury" }).first().click();
   await page.getByRole("table", { name: "Receptury" }).getByRole("link", { name: "TN-03" }).click();
   await expect(versions(page).getByRole("button", { name: "Nowy wariant" })).toBeDisabled({ timeout: 15_000 });
@@ -141,7 +146,7 @@ test("US2: approving v3 B closes v3 A as not selected", async ({ page }) => {
   test.setTimeout(180_000);
   // Tomasz Wróbel asks for a deviation on v3 A first, so its request expires with the variant (AC US2/3).
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await limits(page).getByRole("button", { name: "Poproś o odstępstwo: Phenoxyethanol" }).click({ timeout: 15_000 });
   const request = page.getByRole("dialog", { name: "Odstępstwo: Phenoxyethanol", exact: true });
   await request.getByLabel("Uzasadnienie").fill("Konserwacja przy pH 6,0 wymaga 0,90 %.");
