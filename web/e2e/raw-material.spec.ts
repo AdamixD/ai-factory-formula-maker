@@ -21,7 +21,7 @@ test("add a raw material: errors, then the next code", async ({ page }) => {
   await page.getByRole("combobox", { name: "Składnik INCI" }).click();
   await page.getByRole("option", { name: "Allantoin" }).click();
   await page.getByRole("button", { name: "Dodaj surowiec" }).click();
-  await expect(page).toHaveURL(/\/raw-materials\/S-018$/);
+  await expect(page).toHaveURL(/\/raw-materials\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "S-018 Alantoina Pharma" })).toBeVisible();
   await checkState(page, "created");
 

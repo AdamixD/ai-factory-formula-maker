@@ -173,7 +173,7 @@ test("US5: another person's draft is read-only and another version can be chosen
   await checkState(page, "read-only draft");
   await page.getByRole("combobox", { name: "Wersja" }).click();
   await page.getByRole("option", { name: /v2 · Zatwierdzona/ }).click();
-  await expect(page).toHaveURL(/version=v2$/);
+  await expect(page).toHaveURL(new RegExp(`version=${versionId("KN-07", "2")}$`));
   await expect(composition(page, "KN-07 v2").locator("tr").filter({ hasText: "S-011" })).toContainText("0,800");
   await checkState(page, "approved version v2");
 });
@@ -254,7 +254,7 @@ test("leaving the page with changes in a dialog asks first (UX-FORM-10)", async 
   const question = page.getByRole("alertdialog", { name: "Wyjść bez zapisywania?" });
   await expect(question).toBeVisible();
   await question.getByRole("button", { name: "Anuluj" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KN-07$/);
+  await expect(page).toHaveURL(`/formulas/${formulaId("KN-07")}`);
   await expect(dialog.getByLabel("Udział % w/w")).toHaveValue("1");
 
   // confirming the question carries on with the navigation

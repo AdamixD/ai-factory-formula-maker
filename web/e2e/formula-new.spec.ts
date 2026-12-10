@@ -25,7 +25,7 @@ test("create a formula: errors, an existing number, then draft v1 with three emp
 
   await page.getByLabel("Numer receptury").fill("kr-16");
   await page.getByRole("button", { name: "Utwórz recepturę" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KR-16$/);
+  await expect(page).toHaveURL(/\/formulas\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "KR-16 Krem pod oczy" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Skład receptury KR-16 v1 A" }).getByText("Faza nie ma jeszcze surowców.")).toHaveCount(3);
   await expect(page.getByRole("status", { name: "Suma składu" })).toContainText("Brakuje 100,000 %");

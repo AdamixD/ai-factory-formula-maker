@@ -7,7 +7,7 @@ test("KN-07 with its versions, opened from the list", async ({ page }) => {
   await signedInAs(page, PEOPLE.technologist);
   await page.goto("/formulas");
   await page.getByRole("link", { name: "KN-07" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KN-07$/);
+  await expect(page).toHaveURL(`/formulas/${formulaId("KN-07")}`);
   await expect(page).toHaveTitle("Szczegóły receptury · formula-maker");
   await expect(page.getByRole("heading", { level: 1, name: "KN-07 Krem nawilżający 50 ml" })).toBeVisible();
   const versions = page.getByRole("table", { name: "Wersje receptury KN-07" }).locator("tbody tr");

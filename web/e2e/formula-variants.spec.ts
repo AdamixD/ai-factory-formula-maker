@@ -53,7 +53,7 @@ test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({
   await checkState(page, "two variants ticked for the comparison", { region: versions(page) });
 
   await versions(page).getByRole("link", { name: "Porównaj" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KN-07\/compare\?left=v3A&right=v3B$/);
+  await expect(page).toHaveURL(`/formulas/${formulaId("KN-07")}/compare?left=${versionId("KN-07", "3A")}&right=${versionId("KN-07", "3B")}`);
   const comparison = page.getByRole("table", { name: "Porównanie v3 A i v3 B" });
   await expect(comparison.getByRole("row").filter({ hasText: "S-011" })).toContainText("inny udział −0,300");
   // v3 A 99,980 % beside v3 B 100,000 % (T-03, FR-36)
@@ -124,12 +124,16 @@ test("US1: TN-03 starts a variant from a chosen open variant, and stops at Z", a
   await expect(create).toHaveCount(0);
 
   // Variants B…Z through the mock API in the page, then the formula again by links (a reload resets the mock).
-  await page.evaluate(async () => {
-    for (let i = 0; i < 25; i += 1) {
-      const response = await fetch("/api/formulas/TN-03/variants", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: "1A" }) });
-      if (!response.ok) throw new Error(`variant ${i}: ${response.status}`);
-    }
-  });
+  await page.evaluate(
+    async ({ formula, source }) => {
+      for (let i = 0; i < 25; i += 1) {
+        const body = JSON.stringify({ sourceFormulaVersionId: source });
+        const response = await fetch(`/v1/formulas/${formula}/variants`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+        if (!response.ok) throw new Error(`variant ${i}: ${response.status}`);
+      }
+    },
+    { formula: formulaId("TN-03"), source: versionId("TN-03", "1A") },
+  );
   await page.getByRole("link", { name: "Receptury" }).first().click();
   await page.getByRole("table", { name: "Receptury" }).getByRole("link", { name: "TN-03" }).click();
   await expect(versions(page).getByRole("button", { name: "Nowy wariant" })).toBeDisabled({ timeout: 15_000 });

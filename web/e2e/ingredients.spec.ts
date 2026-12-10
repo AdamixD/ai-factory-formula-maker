@@ -40,7 +40,7 @@ test("no ingredient matches", async ({ page }) => {
 test("the four limits of an ingredient", async ({ page }) => {
   await page.goto("/ingredients");
   await page.getByRole("link", { name: "Salicylic Acid" }).click();
-  await expect(page).toHaveURL(/\/ingredients\/salicylic-acid$/);
+  await expect(page).toHaveURL(`/ingredients/${ingredientId("Salicylic Acid")}`);
   await expect(page.getByRole("table", { name: "Limity składnika Salicylic Acid" }).locator("tbody tr")).toHaveCount(4);
   await expect(page.getByRole("link", { name: "S-013" })).toBeVisible();
   await checkState(page, "Salicylic Acid details");

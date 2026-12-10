@@ -25,7 +25,7 @@ test("US1: Anna Kowal opens and prints the sheet of KN-07 v2 at 250 kg", async (
   await checkState(page, "Partia of an approved version with the sheet", { region: batch(page) });
 
   await batch(page).getByRole("link", { name: "Karta receptury" }).click();
-  await expect(page).toHaveURL(/\/formulas\/KN-07\/sheet\?version=v2&batch=250kg$/);
+  await expect(page).toHaveURL(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}&batch=250kg`);
   await expect(sheet(page)).toContainText("Zatwierdzenie: Anna Kowal, 10 lip 2026");
   await expect(sheet(page).getByRole("row").filter({ hasText: "Aqua" })).toContainText("180,875 kg");
   await checkState(page, "sheet of KN-07 v2 at 250 kg", { region: sheet(page) });

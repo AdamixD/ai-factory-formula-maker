@@ -41,7 +41,7 @@ test("no raw material matches", async ({ page }) => {
 test("the details of a raw material with the formulas that use it", async ({ page }) => {
   await page.goto("/raw-materials");
   await page.getByRole("link", { name: "S-003" }).click();
-  await expect(page).toHaveURL(/\/raw-materials\/S-003$/);
+  await expect(page).toHaveURL(`/raw-materials/${rawMaterialId("S-003")}`);
   await expect(page.getByRole("heading", { level: 1, name: "S-003 Glycerine Pharma" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Skład surowca S-003" })).toContainText("Glycerin");
   await expect(page.getByRole("table", { name: "Receptury z surowcem S-003" })).toContainText("BL-05");
