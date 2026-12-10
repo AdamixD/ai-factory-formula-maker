@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.2
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09), derived from docs/data-model.md and prototype v1.
+  version: 0.3.3
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the first operations built (US-10), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -35,6 +35,21 @@ info:
     sits on the operations that refuse it and refuses with 409: the problem's `code` is the
     vector's error code and `errors` is null or empty. The client maps codes to its messages; a
     message never identifies a refusal.
+
+    ## Changes from 0.3.2
+
+    Not breaking (0.x patch bump): no operation, schema shape or response changes. US-10 (#90)
+    builds the signed-in user and the ingredient dictionary, so the eleven operations
+    `getCurrentUser`, `listIngredients`, `createIngredient`, `getIngredient`, `renameIngredient`,
+    `deleteIngredient`, `listLimitChanges`, `saveLimit`, `deleteLimit`, `verifyLimit` and
+    `previewLimitImpact` lose their `x-planned` marker. The objects nested in
+    `EffectiveLimit.conditions` and `Ingredient.rawMaterials` are named components
+    (`EffectiveLimitCondition`, `IngredientRawMaterial`) with the same shape. Two invariants of
+    the request are named (422): `inci-name` on IngredientInput.inciName (`inci-name-blank`) and
+    `limit-source` on LimitInput's sourceDesc (`limit-source-blank`); both are stored without
+    outer whitespace, and a text of whitespace only counts as missing, as for a text condition
+    (T-09). createIngredient, renameIngredient and deleteIngredient say which 409 codes they
+    answer (`ingredient-name-taken`, `ingredient-in-use`).
 
     ## Changes from 0.3.1
 
@@ -161,7 +176,6 @@ paths:
   /v1/me:
     get:
       operationId: getCurrentUser
-      x-planned: US-10
       summary: The signed-in user with the application roles of their directory groups
       tags: [session]
       x-fr: [FR-20]
@@ -874,7 +888,6 @@ paths:
   /v1/ingredients:
     get:
       operationId: listIngredients
-      x-planned: US-10
       summary: The ingredient dictionary with the effective limits of both product types
       tags: [ingredients]
       x-fr: [FR-28]
@@ -892,8 +905,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createIngredient
-      x-planned: US-10
       summary: Add an ingredient
+      description: Refused with 409 code `ingredient-name-taken` when another ingredient has the name in any letter case, outer whitespace aside.
       tags: [ingredients]
       x-fr: [FR-28]
       security:
@@ -918,7 +931,6 @@ paths:
       - $ref: "#/components/parameters/IngredientId"
     get:
       operationId: getIngredient
-      x-planned: US-10
       summary: An ingredient with its limits and the raw materials that consist of it
       tags: [ingredients]
       x-fr: [FR-28]
@@ -936,8 +948,8 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: renameIngredient
-      x-planned: US-10
       summary: Rename an ingredient that no raw material consists of
+      description: Refused with 409 code `ingredient-in-use` when a raw material consists of the ingredient (BR-23), and `ingredient-name-taken` when another ingredient has the name in any letter case, outer whitespace aside; its own name in another case is allowed.
       tags: [ingredients]
       x-fr: [FR-28]
       security:
@@ -960,8 +972,8 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteIngredient
-      x-planned: US-10
       summary: Delete an ingredient that no raw material consists of
+      description: Refused with 409 code `ingredient-in-use` when a raw material consists of the ingredient (BR-23). Its limits and their history go with it.
       tags: [ingredients]
       x-fr: [FR-28]
       security:
@@ -978,7 +990,6 @@ paths:
       - $ref: "#/components/parameters/IngredientId"
     get:
       operationId: listLimitChanges
-      x-planned: US-10
       summary: The history of an ingredient's limits, newest first
       description: Every save, verification and removal of a limit of the ingredient; the limit after a change applies from its moment until the next change (BR-27).
       tags: [ingredients]
@@ -1004,7 +1015,6 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     put:
       operationId: saveLimit
-      x-planned: US-10
       summary: Save the legal or internal limit of an ingredient for a product type
       description: Records a limit change (BR-27); the versions in force are flagged against the new limit (FR-37).
       tags: [ingredients]
@@ -1028,7 +1038,6 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteLimit
-      x-planned: US-10
       summary: Remove a limit, leaving the limit for that product type missing when it was the only one
       description: Records a limit change (BR-27).
       tags: [ingredients]
@@ -1052,7 +1061,6 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     post:
       operationId: verifyLimit
-      x-planned: US-10
       summary: Record that regulatory verified a limit today
       description: Records a limit change (BR-27).
       tags: [ingredients]
@@ -1076,7 +1084,6 @@ paths:
       - $ref: "#/components/parameters/LimitProductType"
     post:
       operationId: previewLimitImpact
-      x-planned: US-10
       summary: The versions in force that a limit change would flag as not compliant
       description: Saves nothing; regulatory sees the impact before saving (FR-37, BR-16).
       tags: [ingredients]
@@ -1580,12 +1587,14 @@ components:
         conditions:
           type: array
           description: The text conditions to acknowledge, legal first.
-          items:
-            type: object
-            required: [limitKindCode, conditionDesc]
-            properties:
-              limitKindCode: { $ref: "#/components/schemas/LimitKind" }
-              conditionDesc: { type: string, maxLength: 200 }
+          items: { $ref: "#/components/schemas/EffectiveLimitCondition" }
+    EffectiveLimitCondition:
+      type: object
+      description: A text condition of an effective limit to acknowledge (BR-08).
+      required: [limitKindCode, conditionDesc]
+      properties:
+        limitKindCode: { $ref: "#/components/schemas/LimitKind" }
+        conditionDesc: { type: string, maxLength: 200 }
     IngredientCheck:
       type: object
       description: The limit check of one ingredient of a version (computed value limit_check).
@@ -1794,7 +1803,12 @@ components:
       type: object
       required: [inciName]
       properties:
-        inciName: { type: string, minLength: 1, maxLength: 120 }
+        inciName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Stored without outer whitespace; a name of whitespace only is refused (`inci-name-blank`).
+          x-invariants: [inci-name]
     LimitFormType:
       type: string
       enum: [number, text, not_restricted]
@@ -1817,7 +1831,12 @@ components:
         - type: object
           required: [sourceDesc, verificationDate]
           properties:
-            sourceDesc: { type: string, minLength: 1, maxLength: 200 }
+            sourceDesc:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: Stored without outer whitespace; a source of whitespace only is refused (`limit-source-blank`).
+              x-invariants: [limit-source]
             verificationDate:
               type: string
               format: date
@@ -1902,14 +1921,16 @@ components:
         rawMaterials:
           type: array
           description: The raw materials that consist of the ingredient.
-          items:
-            type: object
-            required: [id, rawMaterialCode, tradeName, rawMaterialStatusCode]
-            properties:
-              id: { type: string, format: uuid }
-              rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
-              tradeName: { type: string }
-              rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
+          items: { $ref: "#/components/schemas/IngredientRawMaterial" }
+    IngredientRawMaterial:
+      type: object
+      description: A raw material that consists of an ingredient (tables raw_material and composition).
+      required: [id, rawMaterialCode, tradeName, rawMaterialStatusCode]
+      properties:
+        id: { type: string, format: uuid }
+        rawMaterialCode: { type: string, pattern: "^S-[0-9]{3,}$" }
+        tradeName: { type: string }
+        rawMaterialStatusCode: { $ref: "#/components/schemas/RawMaterialStatus" }
     AffectedVersion:
       type: object
       description: A version in force that a limit change would flag.

@@ -21,6 +21,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.db import database_url
 from app.core.settings import get_settings
+from tests.api_support import Api
 
 API = Path(__file__).resolve().parents[1]
 # Gate 3 reads the canon at import; without it there is nothing to collect (scripts/gates.py).
@@ -81,3 +82,12 @@ def db_engine(database: str) -> Iterator[Engine]:
     engine = create_engine(database_url(get_settings(), database))
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def api(app: FastAPI, db_engine: Engine) -> Iterator[Api]:
+    """The application on the test database, its product tables emptied (tests/api_support.py)."""
+    found = Api(app, db_engine)
+    found.reset()
+    with found.client:
+        yield found
