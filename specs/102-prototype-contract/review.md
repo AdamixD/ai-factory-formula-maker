@@ -28,9 +28,26 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | web/e2e/__screenshots__/ | SC-003, FR-010 | The two region baselines of `formula-drafts.spec.ts` now change, but the four page baselines "formula loading", "formula error" (`states.spec.ts`), "details error" (`raw-materials.spec.ts`) and "existing number" (`formula-new.spec.ts`) are unchanged at HEAD; T022 is honestly unticked, but SC-003 and the Independent Test of US3 are not met yet. | open |
-| R2-2 | P1 | spec | web/src/mocks/handlers/http.ts:32 | II | The delta makes the planned US-13/US-14 409 codes provisional, but `docs/tech.md:44` still says the mocks answer the refusal codes of the contract, and `docs/structure.md:95` lists `handlers/http.ts` without the provisional refusals. | open |
-| R2-3 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | open |
-| R2-4 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | open |
+| R2-1 | P1 | spec | web/e2e/__screenshots__/ | SC-003, FR-010 | The two region baselines of `formula-drafts.spec.ts` now change, but the four page baselines "formula loading", "formula error" (`states.spec.ts`), "details error" (`raw-materials.spec.ts`) and "existing number" (`formula-new.spec.ts`) are unchanged at HEAD; T022 is honestly unticked, but SC-003 and the Independent Test of US3 are not met yet. | fixed in d8cdf5d |
+| R2-2 | P1 | spec | web/src/mocks/handlers/http.ts:32 | II | The delta makes the planned US-13/US-14 409 codes provisional, but `docs/tech.md:44` still says the mocks answer the refusal codes of the contract, and `docs/structure.md:95` lists `handlers/http.ts` without the provisional refusals. | fixed in f40ef89 |
+| R2-3 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | carried: R3-1 |
+| R2-4 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | carried: R3-2 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-10 – `62274fd`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+The ui axis reviewed the whole branch (`0f6b3f9..f40ef89`, its first review, with the screenshots of
+`npm run e2e:shots`) and then this round's delta with its changed baselines.
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | open |
+| R3-2 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | open |
+| R3-3 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:184 | ui-patterns (redundant text) | While a raw material's page loads or fails, the h1 and the description under it both read "Surowiec" (baseline `raw-materials.spec.ts` "details error"); FR-010 sets only the title, so the description could say what the page is, as the ingredient page does. | open |
+
+Verdict: pass with remarks
