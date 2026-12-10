@@ -83,7 +83,10 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
   await expect(total(page)).toContainText("W tolerancji");
   await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Przesuń w górę");
   await expect(composition(page, "KN-07 v3 A").locator("tbody tr").filter({ hasText: "S-0" }).nth(10)).toContainText("S-012");
-  await checkState(page, "total within the tolerance");
+  // the table, not the page: a page capture after a menu step scrolled differently between CI runs (run 48553092050)
+  await closeToasts(page);
+  await page.mouse.move(0, 0);
+  await checkState(page, "total within the tolerance", { region: composition(page, "KN-07 v3 A") });
 });
 
 test("US2: water q.s. closes the total and an overflow is an error", async ({ page }) => {
@@ -179,7 +182,8 @@ test("US5: another person's draft is read-only and another version can be chosen
   await page.getByRole("option", { name: /v2 · Zatwierdzona/ }).click();
   await expect(page).toHaveURL(new RegExp(`version=${versionId("KN-07", "2")}$`));
   await expect(composition(page, "KN-07 v2").locator("tr").filter({ hasText: "S-011" })).toContainText("0,800");
-  await checkState(page, "approved version v2");
+  await page.mouse.move(0, 0);
+  await checkState(page, "approved version v2", { region: composition(page, "KN-07 v2") });
 });
 
 test("US5: an inactive raw material is marked and its draft warned about", async ({ page }) => {
@@ -198,9 +202,13 @@ test("US5: an inactive raw material is marked and its draft warned about", async
   await expect(composition(page, "KN-07 v3 A").locator("tr").filter({ hasText: "S-012" })).toContainText("Nieaktywny");
   await closeToasts(page);
   await checkState(page, "inactive raw material warning", { region: section(page) });
+  await sectionsLoaded(page);
   await lineMenu(page, "S-012 Sensiva SC 50 w fazie C", "Usuń");
   await expect(page.getByText("Skład zawiera surowiec nieaktywny")).toHaveCount(0);
-  await checkState(page, "warning gone after the line is removed");
+  // the table, not the page: the page's scroll after the menu step differed between CI runs (run 48553092050)
+  await closeToasts(page);
+  await page.mouse.move(0, 0);
+  await checkState(page, "warning gone after the line is removed", { region: composition(page, "KN-07 v3 A") });
 });
 
 test("the composition while loading", async ({ page }) => {
