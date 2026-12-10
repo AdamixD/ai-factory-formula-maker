@@ -1,0 +1,13 @@
+{
+  "invariant": "raw-material-text",
+  "description": "A raw material's trade name, function and supplier are not blank: a text of whitespace only counts as missing; outer whitespace is trimmed.",
+  "rules": ["FR-30"],
+  "cases": [
+    {"name": "a trade name", "input": "Gliceryna 99,5%", "valid": true},
+    {"name": "a text with outer spaces", "input": "  ChemPol ", "valid": true},
+    {"name": "a text of several words", "input": "emulgator / zagęstnik", "valid": true},
+    {"name": "one space", "input": " ", "valid": false, "errorCode": "raw-material-text-blank"},
+    {"name": "spaces only", "input": "     ", "valid": false, "errorCode": "raw-material-text-blank"},
+    {"name": "a tab and a newline", "input": "\t\n", "valid": false, "errorCode": "raw-material-text-blank"}
+  ]
+}

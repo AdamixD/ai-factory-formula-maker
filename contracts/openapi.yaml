@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.3
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the first operations built (US-10), derived from docs/data-model.md and prototype v1.
+  version: 0.3.4
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the operations built so far (US-10, US-11), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -35,6 +35,22 @@ info:
     sits on the operations that refuse it and refuses with 409: the problem's `code` is the
     vector's error code and `errors` is null or empty. The client maps codes to its messages; a
     message never identifies a refusal.
+
+    ## Changes from 0.3.3
+
+    Not breaking (0.x patch bump): no schema shape changes, and the one new response is a refusal
+    of a request that could never succeed. US-11 (#94) builds the raw material catalogue, so the six
+    operations `listRawMaterials`, `createRawMaterial`, `getRawMaterial`, `updateRawMaterial`,
+    `deleteRawMaterial` and `setRawMaterialStatus` lose their `x-planned` marker. An invariant of
+    the request is named (422): `raw-material-text` on RawMaterialInput's tradeName, functionDesc and
+    supplierName (`raw-material-text-blank`); the three are stored without outer whitespace.
+    createRawMaterial answers 409 `ingredient-unknown` for an ingredient the dictionary does not
+    hold, as updateRawMaterial does; updateRawMaterial and deleteRawMaterial say which 409 codes they
+    answer (`raw-material-composition-locked`, `raw-material-in-use`). The objects nested in
+    `RawMaterial.composition` and `RawMaterial.usedIn` are named components
+    (`RawMaterialComposition`, `RawMaterialUsage`) with the same shape. `RawMaterial.changedBy` and
+    `LimitChange.changedBy` name the System user for the initial load (FR-03), as T-11 decided,
+    instead of null.
 
     ## Changes from 0.3.2
 
@@ -761,7 +777,6 @@ paths:
   /v1/raw-materials:
     get:
       operationId: listRawMaterials
-      x-planned: US-11
       summary: The raw material catalogue
       tags: [raw-materials]
       x-fr: [FR-30, FR-04]
@@ -779,8 +794,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       operationId: createRawMaterial
-      x-planned: US-11
       summary: Add a raw material with the next free code
+      description: The code is the number after the highest ever given, never given again. Refused with 409 code `ingredient-unknown` when the dictionary does not hold the ingredient.
       tags: [raw-materials]
       x-fr: [FR-30]
       security:
@@ -798,13 +813,13 @@ paths:
               schema: { $ref: "#/components/schemas/RawMaterial" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
   /v1/raw-materials/{rawMaterialId}:
     parameters:
       - $ref: "#/components/parameters/RawMaterialId"
     get:
       operationId: getRawMaterial
-      x-planned: US-11
       summary: A raw material with the formulas that use it
       tags: [raw-materials]
       x-fr: [FR-30, FR-04]
@@ -822,8 +837,8 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     put:
       operationId: updateRawMaterial
-      x-planned: US-11
       summary: Change a raw material; its composition only while no formula line uses it
+      description: Refused with 409 code `ingredient-unknown` when the dictionary does not hold the ingredient, and `raw-material-composition-locked` when the ingredient changes while a formula line of any version uses the raw material (BR-22).
       tags: [raw-materials]
       x-fr: [FR-30]
       security:
@@ -846,8 +861,8 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
     delete:
       operationId: deleteRawMaterial
-      x-planned: US-11
       summary: Delete a raw material that no formula line uses
+      description: Refused with 409 code `raw-material-in-use` when a formula line of any version uses the raw material (BR-14); mark it inactive instead.
       tags: [raw-materials]
       x-fr: [FR-04]
       security:
@@ -864,8 +879,8 @@ paths:
       - $ref: "#/components/parameters/RawMaterialId"
     put:
       operationId: setRawMaterialStatus
-      x-planned: US-11
       summary: Mark a raw material inactive or active again
+      description: Any raw material, used or not; setting the status it already has changes nothing.
       tags: [raw-materials]
       x-fr: [FR-04]
       security:
@@ -1735,9 +1750,24 @@ components:
       description: A raw material form; one ingredient at 100 % in the first release (BR-15).
       required: [tradeName, functionDesc, supplierName, ingredientId]
       properties:
-        tradeName: { type: string, minLength: 1, maxLength: 120 }
-        functionDesc: { type: string, minLength: 1, maxLength: 80 }
-        supplierName: { type: string, minLength: 1, maxLength: 120 }
+        tradeName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Stored without outer whitespace; a text of whitespace only is refused (`raw-material-text-blank`).
+          x-invariants: [raw-material-text]
+        functionDesc:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Stored without outer whitespace; a text of whitespace only is refused (`raw-material-text-blank`).
+          x-invariants: [raw-material-text]
+        supplierName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Stored without outer whitespace; a text of whitespace only is refused (`raw-material-text-blank`).
+          x-invariants: [raw-material-text]
         ingredientId: { type: string, format: uuid }
     RawMaterialStatusInput:
       type: object
@@ -1772,33 +1802,37 @@ components:
           type: array
           minItems: 1
           maxItems: 1
-          items:
-            type: object
-            required: [ingredientId, inciName, compositionSharePct]
-            properties:
-              ingredientId: { type: string, format: uuid }
-              inciName: { type: string }
-              compositionSharePct: { $ref: "#/components/schemas/PositiveSharePercent", description: "In % w/w; 100 in the first release (BR-15)." }
+          items: { $ref: "#/components/schemas/RawMaterialComposition" }
         changedBy:
-          description: Null after the initial load.
+          description: The System user for the initial load (FR-03).
           anyOf:
             - $ref: "#/components/schemas/UserRef"
             - type: "null"
         lastChangeTs: { type: string, format: date-time }
         usedIn:
           type: array
-          description: The formulas whose versions use the raw material, with the version names.
-          items:
-            type: object
-            required: [formulaId, formulaNum, formulaName, versionNames]
-            properties:
-              formulaId: { type: string, format: uuid }
-              formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
-              formulaName: { type: string }
-              versionNames:
-                type: array
-                minItems: 1
-                items: { type: string }
+          description: The formulas whose versions use the raw material, by formula number, with the version names newest first.
+          items: { $ref: "#/components/schemas/RawMaterialUsage" }
+    RawMaterialComposition:
+      type: object
+      description: An ingredient of a raw material with its composition share (table composition).
+      required: [ingredientId, inciName, compositionSharePct]
+      properties:
+        ingredientId: { type: string, format: uuid }
+        inciName: { type: string }
+        compositionSharePct: { $ref: "#/components/schemas/PositiveSharePercent", description: "In % w/w; 100 in the first release (BR-15)." }
+    RawMaterialUsage:
+      type: object
+      description: A formula whose versions use a raw material, with the names of those versions (BR-14).
+      required: [formulaId, formulaNum, formulaName, versionNames]
+      properties:
+        formulaId: { type: string, format: uuid }
+        formulaNum: { $ref: "#/components/schemas/FormulaNumber" }
+        formulaName: { type: string }
+        versionNames:
+          type: array
+          minItems: 1
+          items: { type: string }
     IngredientInput:
       type: object
       required: [inciName]
@@ -1886,7 +1920,7 @@ components:
         sourceDesc: { type: string, minLength: 1, maxLength: 200 }
         verificationDate: { type: ["string", "null"], format: date }
         changedBy:
-          description: Null for the initial load.
+          description: The System user for the initial load (FR-03).
           anyOf:
             - $ref: "#/components/schemas/UserRef"
             - type: "null"
