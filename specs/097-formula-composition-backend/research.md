@@ -106,7 +106,7 @@ alternatives considered.
   newest first (number descending, then letter descending). A caller without `Formula.Reader`
   (read from the principal's roles) gets `visibleVersions` of the prototype: only approved and
   superseded versions, letter null, editors, deviations and acknowledgements empty, the history
-  only the approval without acknowledged names, discard data null; summaries with `inProgress`,
+  only the approval without acknowledged names, discard data and the source of a variant null; summaries with `inProgress`,
   `author` null and `deviationPending` false; formulas without such a version are not listed and
   answer 404.
 - **Rationale**: Q9 and its note; the test asserts the whole answer of a marketing caller.
