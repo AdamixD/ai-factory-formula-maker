@@ -1,21 +1,22 @@
-import { type User, UserListSchema, UserSchema } from "@/domain/user";
+import { type CurrentUser, CurrentUserSchema, type SamplePerson, SamplePersonListSchema } from "@/domain/user";
 import { ApiError, request } from "./client";
 
-// The sign-in of the prototype (mocked single sign-on; the real one is decided at P3).
+// The signed-in user (contract getCurrentUser) and the prototype's stand-in for the company
+// sign-in (`/api/users`, `/api/session`, outside the contract until T-12).
 
-/** The people who may sign in (the picker of the start screen). */
-export async function listUsers(): Promise<User[]> {
-  return UserListSchema.parse(await request("/api/users"));
+/** The sample people who may sign in (the picker of the start screen). */
+export async function listUsers(): Promise<SamplePerson[]> {
+  return SamplePersonListSchema.parse(await request("/api/users"));
 }
 
-export async function signIn(userId: string): Promise<User> {
-  return UserSchema.parse(await request("/api/session", { method: "POST", body: JSON.stringify({ userId }) }));
+export async function signIn(userId: string): Promise<CurrentUser> {
+  return CurrentUserSchema.parse(await request("/api/session", { method: "POST", body: JSON.stringify({ userId }) }));
 }
 
-/** The signed-in person, or null without a session. */
-export async function me(): Promise<User | null> {
+/** The signed-in user with their application roles, or null without a session. */
+export async function me(): Promise<CurrentUser | null> {
   try {
-    return UserSchema.parse(await request("/api/me"));
+    return CurrentUserSchema.parse(await request("/v1/me"));
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null;
     throw error;

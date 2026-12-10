@@ -1,12 +1,13 @@
 import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { PERSON_IDS } from "./ids";
 
 // US-03 (#14) US3 (FR-06, BR-12): a technologist creates a formula and lands on its draft v1 with
 // phases A, B and C; the empty list offers the same action (#9 R4-2).
 
 test("create a formula: errors, an existing number, then draft v1 with three empty phases", async ({ page }) => {
-  await signedInAs(page, "u-kamil-duda");
+  await signedInAs(page, PERSON_IDS.kamil);
   await page.goto("/formulas");
   await page.getByRole("link", { name: "Nowa receptura" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Nowa receptura" })).toBeVisible();
@@ -19,7 +20,7 @@ test("create a formula: errors, an existing number, then draft v1 with three emp
   await page.getByLabel("Nazwa").fill("Krem pod oczy");
   await page.getByRole("radio", { name: /leave-on/ }).click();
   await page.getByRole("button", { name: "Utwórz recepturę" }).click();
-  await expect(page.getByText("Receptura KN-07 już istnieje. Podaj inny numer.").first()).toBeVisible();
+  await expect(page.getByText("Numer KN-07 jest już zajęty – numeru odrzuconej receptury też nie można użyć ponownie. Podaj inny numer.").first()).toBeVisible();
   await checkState(page, "existing number");
 
   await page.getByLabel("Numer receptury").fill("kr-16");
@@ -33,7 +34,7 @@ test("create a formula: errors, an existing number, then draft v1 with three emp
 
 test("the empty formula list offers to create the first formula", async ({ page }) => {
   await useScenario(page, { formulas: "empty" });
-  await signedInAs(page, "u-kamil-duda");
+  await signedInAs(page, PERSON_IDS.kamil);
   await page.goto("/formulas");
   await expect(page.getByText("Nie ma jeszcze receptur")).toBeVisible();
   await expect(page.getByRole("link", { name: "Nowa receptura" })).toHaveCount(2);

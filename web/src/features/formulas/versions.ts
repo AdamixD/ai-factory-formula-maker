@@ -9,10 +9,10 @@ import { findShownVersion, type Formula, type FormulaVersion, openVariants, show
  */
 export function defaultVersion(formula: Formula, userId: string | null): FormulaVersion | undefined {
   const open = openVariants(formula.versions);
-  return open.find((v) => v.author.id === userId) ?? open[0] ?? formula.versions.find((v) => v.state === "approved") ?? shownVersions(formula.versions)[0];
+  return open.find((v) => v.author.id === userId) ?? open[0] ?? formula.versions.find((v) => v.versionStatusCode === "approved") ?? shownVersions(formula.versions)[0];
 }
 
-/** The version the page shows: the one whose key is in the address (`?version=3A`), otherwise the default; never a discarded one (US-09 research R6). */
-export function chosenVersion(formula: Formula, key: string, userId: string | null): FormulaVersion | undefined {
-  return (key ? findShownVersion(formula, key) : undefined) ?? defaultVersion(formula, userId);
+/** The version the page shows: the one whose id is in the address (`?version=<id>`), otherwise the default; never a discarded one (US-09 research R6). */
+export function chosenVersion(formula: Formula, id: string, userId: string | null): FormulaVersion | undefined {
+  return (id ? findShownVersion(formula, id) : undefined) ?? defaultVersion(formula, userId);
 }

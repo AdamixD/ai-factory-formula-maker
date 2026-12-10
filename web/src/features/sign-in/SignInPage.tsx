@@ -7,16 +7,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import type { User } from "@/domain/user";
-import { ROLE_LABEL } from "@/lib/roles";
+import { initialsOf, type SamplePerson } from "@/domain/user";
+import { GROUP_LABEL } from "@/lib/roles";
 import { useSession } from "@/lib/session-context";
 import { signInSearch } from "./search";
 
 // The start screen (US-01): like the company's single sign-on, "Zaloguj się" first, then the
 // person. The prototype has no passwords; its people are samples (P3 decides the real sign-in).
 
-function People({ onPick, pending }: { onPick: (user: User) => void; pending: string | null }) {
-  const [people, setPeople] = useState<User[]>();
+function People({ onPick, pending }: { onPick: (person: SamplePerson) => void; pending: string | null }) {
+  const [people, setPeople] = useState<SamplePerson[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -55,11 +55,11 @@ function People({ onPick, pending }: { onPick: (user: User) => void; pending: st
             onClick={() => onPick(person)}
           >
             <Avatar className="size-8" aria-hidden>
-              <AvatarFallback>{person.initials}</AvatarFallback>
+              <AvatarFallback>{initialsOf(person.userName)}</AvatarFallback>
             </Avatar>
             <span className="grid text-left">
-              <span className="font-medium">{person.name}</span>
-              <span className="text-xs text-muted-foreground">{ROLE_LABEL[person.role]}</span>
+              <span className="font-medium">{person.userName}</span>
+              <span className="text-xs text-muted-foreground">{GROUP_LABEL[person.group]}</span>
             </span>
             {pending === person.id ? <span className="ml-auto text-xs text-muted-foreground">Logowanie…</span> : null}
           </Button>
@@ -82,7 +82,7 @@ export function SignInPage() {
   }, []);
 
   const pick = useCallback(
-    async (person: User) => {
+    async (person: SamplePerson) => {
       setPending(person.id);
       setFailed(false);
       try {

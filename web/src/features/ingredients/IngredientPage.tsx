@@ -1,6 +1,5 @@
 import { CheckIcon, CircleAlertIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { refusalOf } from "@/api/client";
 import { confirmLimit, deleteIngredient, getIngredient } from "@/api/ingredients";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { StatusBadge } from "@/components/blocks/data-table";
@@ -14,12 +13,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { PRODUCT_TYPES, type ProductType } from "@/domain/formula";
-import { effectiveLimit, type IngredientDetails, LIMIT_KINDS, type LimitKind } from "@/domain/ingredient";
-import { can } from "@/domain/user";
+import { effectiveLimit, formOf, type Ingredient, LIMIT_KINDS, type LimitKind, sameSlot } from "@/domain/ingredient";
+import { hasRole } from "@/domain/user";
 import { changedBy } from "@/lib/changed";
 import { DefinitionRow } from "@/lib/definition";
 import { useSession } from "@/lib/session-context";
 import { KIND, PRODUCT_TYPE } from "@/lib/limit-terms";
+import { refusalText } from "@/lib/refusals";
 import { EffectiveLimitText, LimitFormText } from "@/lib/limit-text";
 
 // The details of an ingredient (US-02 US3, US4; FR-28, BR-21, BR-23): its four limits (legal and
@@ -27,11 +27,11 @@ import { EffectiveLimitText, LimitFormText } from "@/lib/limit-text";
 // that applies to each product type and the raw materials that consist of it. Regulatory edits
 // and confirms limits, renames and deletes the ingredient while no raw material uses it.
 
-type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: IngredientDetails | null };
+type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: Ingredient | null };
 
 const SLOTS: Array<{ productType: ProductType; kind: LimitKind }> = PRODUCT_TYPES.flatMap((productType) => LIMIT_KINDS.map((kind) => ({ productType, kind })));
 
-function LimitActions({ name, edit, onConfirm }: { name: string; edit: { id: string; kind: LimitKind; productType: ProductType }; onConfirm?: () => void }) {
+function LimitActions({ name, edit, onConfirm }: { name: string; edit: { ingredientId: string; kind: LimitKind; productType: ProductType }; onConfirm?: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Akcje: limit ${name}`} />}>
@@ -40,7 +40,7 @@ function LimitActions({ name, edit, onConfirm }: { name: string; edit: { id: str
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuGroup>
           {/* Editing goes to another page, so the item is a link (UX-ACT-04). */}
-          <DropdownMenuItem render={<Link to="/ingredients/$id/limits/$kind/$productType" params={edit} />}>
+          <DropdownMenuItem render={<Link to="/ingredients/$ingredientId/limits/$kind/$productType" params={edit} />}>
             <PencilIcon />
             Edytuj limit
           </DropdownMenuItem>
@@ -57,10 +57,10 @@ function LimitActions({ name, edit, onConfirm }: { name: string; edit: { id: str
 }
 
 /** The four limits; regulatory's actions sit in one menu per row, so the table fits its section. */
-function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDetails; canEdit: boolean; onConfirm: (kind: LimitKind, productType: ProductType) => void }) {
+function Limits({ ingredient, canEdit, onConfirm }: { ingredient: Ingredient; canEdit: boolean; onConfirm: (kind: LimitKind, productType: ProductType) => void }) {
   const format = useFormat();
   return (
-    <Table aria-label={`Limity składnika ${ingredient.inci}`}>
+    <Table aria-label={`Limity składnika ${ingredient.inciName}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Typ produktu / rodzaj</TableHead>
@@ -76,7 +76,7 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
       </TableHeader>
       <TableBody>
         {SLOTS.map(({ productType, kind }) => {
-          const limit = ingredient.limits.find((l) => l.kind === kind && l.productType === productType);
+          const limit = ingredient.limits.find((l) => sameSlot(l, { limitKindCode: kind, productTypeCode: productType }));
           const name = `${KIND[kind].label.toLowerCase()} ${PRODUCT_TYPE[productType]}`;
           return (
             <TableRow key={`${kind}-${productType}`}>
@@ -87,14 +87,14 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
                 </span>
               </TableCell>
               <TableCell>
-                <LimitFormText form={limit?.form ?? null} />
+                <LimitFormText form={limit ? formOf(limit) : null} />
               </TableCell>
               <TableCell>
                 {limit ? (
                   <span className="grid gap-1">
-                    <span>{limit.source}</span>
-                    {limit.verifiedAt ? (
-                      <span className="text-muted-foreground tabular-nums">{format.date(limit.verifiedAt, "medium")}</span>
+                    <span>{limit.sourceDesc}</span>
+                    {limit.verificationDate ? (
+                      <span className="text-muted-foreground tabular-nums">{format.date(limit.verificationDate, "medium")}</span>
                     ) : (
                       <StatusBadge label="niezweryfikowany" tone="warning" />
                     )}
@@ -106,8 +106,8 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
               <TableCell className="text-muted-foreground">
                 {limit ? (
                   <span className="grid">
-                    <span>{changedBy(limit.changed)}</span>
-                    <span className="tabular-nums">{format.dateTime(limit.changed.at)}</span>
+                    <span>{changedBy(limit.changedBy)}</span>
+                    <span className="tabular-nums">{format.dateTime(limit.lastChangeTs)}</span>
                   </span>
                 ) : (
                   "–"
@@ -117,7 +117,7 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
                 <TableCell className="text-end">
                   <LimitActions
                     name={name}
-                    edit={{ id: ingredient.id, kind, productType }}
+                    edit={{ ingredientId: ingredient.id, kind, productType }}
                     onConfirm={limit ? () => onConfirm(kind, productType) : undefined}
                   />
                 </TableCell>
@@ -130,17 +130,17 @@ function Limits({ ingredient, canEdit, onConfirm }: { ingredient: IngredientDeta
   );
 }
 
-function RawMaterials({ ingredient }: { ingredient: IngredientDetails }) {
+function RawMaterials({ ingredient }: { ingredient: Ingredient }) {
   if (ingredient.rawMaterials.length === 0) return <p className="text-muted-foreground">Żaden surowiec nie ma tego składnika.</p>;
   return (
     <ul className="grid gap-2">
       {ingredient.rawMaterials.map((r) => (
-        <li key={r.code} className="flex flex-wrap items-center gap-2">
-          <Link to="/raw-materials/$code" params={{ code: r.code }} className="font-mono font-medium underline-offset-4 hover:underline">
-            {r.code}
+        <li key={r.id} className="flex flex-wrap items-center gap-2">
+          <Link to="/raw-materials/$rawMaterialId" params={{ rawMaterialId: r.id }} className="font-mono font-medium underline-offset-4 hover:underline">
+            {r.rawMaterialCode}
           </Link>
           <span>{r.tradeName}</span>
-          {r.active ? null : <StatusBadge label="Nieaktywny" tone="neutral" />}
+          {r.rawMaterialStatusCode === "active" ? null : <StatusBadge label="Nieaktywny" tone="neutral" />}
         </li>
       ))}
     </ul>
@@ -148,9 +148,9 @@ function RawMaterials({ ingredient }: { ingredient: IngredientDetails }) {
 }
 
 export function IngredientPage() {
-  const { id = "" } = useRouteParams();
+  const { ingredientId: id = "" } = useRouteParams();
   const { user } = useSession();
-  const canEdit = user ? can(user.role, "ingredients.edit") : false;
+  const canEdit = hasRole(user, "Ingredient.Editor");
   const navigateTo = useNavigateTo();
   const format = useFormat();
   const [load, setLoad] = useState<Load>({ status: "loading" });
@@ -192,11 +192,11 @@ export function IngredientPage() {
     try {
       await deleteIngredient(id);
     } catch (error) {
-      const refusal = refusalOf(error);
-      if (refusal?.message) toast.add({ title: refusal.message, type: "error" });
+      const refused = refusalText(error, { "ingredient-in-use": "Składnik jest w składzie surowców, więc nie można go usunąć." });
+      if (refused) toast.add({ title: refused, type: "error" });
       throw error;
     }
-    toast.add({ title: `Usunięto składnik ${ingredient?.inci ?? ""}`, type: "success" });
+    toast.add({ title: `Usunięto składnik ${ingredient?.inciName ?? ""}`, type: "success" });
     navigateTo("/ingredients");
   }
 
@@ -209,7 +209,7 @@ export function IngredientPage() {
             Zmień nazwę
           </Button>
         ) : (
-          <Link to="/ingredients/$id/edit" params={{ id }} className={buttonVariants({ variant: "outline" })}>
+          <Link to="/ingredients/$ingredientId/edit" params={{ ingredientId: id }} className={buttonVariants({ variant: "outline" })}>
             <PencilIcon data-icon="inline-start" aria-hidden />
             Zmień nazwę
           </Link>
@@ -223,7 +223,7 @@ export function IngredientPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={ingredient ? ingredient.inci : "Składnik INCI"} description="Składnik Słownika INCI z limitami prawnymi i wewnętrznymi." actions={actions} />
+      <PageHeader title={ingredient ? ingredient.inciName : "Składnik INCI"} description="Składnik Słownika INCI z limitami prawnymi i wewnętrznymi." actions={actions} />
       {refused && used > 0 ? (
         <Alert variant="destructive">
           <CircleAlertIcon aria-hidden />
@@ -246,7 +246,7 @@ export function IngredientPage() {
                   </DefinitionRow>
                 ))}
                 <DefinitionRow term="Ostatnia zmiana">
-                  {changedBy(ingredient.changed)} · <span className="tabular-nums">{format.dateTime(ingredient.changed.at)}</span>
+                  {changedBy(ingredient.changedBy)} · <span className="tabular-nums">{format.dateTime(ingredient.lastChangeTs)}</span>
                 </DefinitionRow>
               </dl>
             ) : (
@@ -264,7 +264,7 @@ export function IngredientPage() {
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Usunąć składnik ${ingredient?.inci ?? ""}?`}
+        title={`Usunąć składnik ${ingredient?.inciName ?? ""}?`}
         description="Składnik zniknie ze Słownika INCI razem z jego limitami. Tego nie można cofnąć."
         confirmLabel="Usuń składnik"
         destructive

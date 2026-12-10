@@ -1,6 +1,7 @@
 import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { ingredientId } from "./ids";
 
 // US-02 US3 (FR-28, BR-05): the ingredient dictionary with the limit that applies per product type.
 const names = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Słownik INCI" }).locator("tbody tr td:first-child");
@@ -61,7 +62,7 @@ test("the dictionary when loading fails", async ({ page }) => {
 
 test("an ingredient when loading fails", async ({ page }) => {
   await useScenario(page, { ingredient: "error" });
-  await page.goto("/ingredients/aqua");
+  await page.goto(`/ingredients/${ingredientId("Aqua")}`);
   await expect(page.getByText("Nie udało się wczytać składnika.")).toBeVisible();
   await checkState(page, "details error");
 });

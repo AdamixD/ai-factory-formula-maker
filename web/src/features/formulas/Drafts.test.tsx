@@ -2,12 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { discardVersion, getComposition, startVariant, takeOverVersion } from "@/api/formulas";
-import { setRawMaterialActive } from "@/api/raw-materials";
+import { setRawMaterialStatus } from "@/api/raw-materials";
 import { signIn, signOut } from "@/api/session";
 import { today } from "@/domain/change";
+import { store } from "@/mocks/store";
 import { renderApp } from "@/test/render";
+import { formulaId, PERSON_IDS, rawMaterialId, versionId } from "@/mocks/data/ids";
 
-// Taking over, discarding and copying a draft on the formula page (US-09; FR-22, FR-23, FR-24;
+// Taking over, discarding and copying a draft on the formula page (US-09; FR-22, FR-23, FR-35;
 // spec US-1…US-3). KN-07: v2 in force, v3 A (draft, Tomasz Wróbel), v3 B (submitted, Kamil Duda);
 // TN-03: v1 A only (draft, Kamil Duda).
 
@@ -25,7 +27,7 @@ const alertDialog = async (name: RegExp | string) => (await screen.findAllByRole
 describe("taking over a draft variant (US-1)", () => {
   it("makes Kamil Duda the author of Tomasz Wróbel's v3 A and records it", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07?version=v3A", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as: PERSON_IDS.kamil });
     const approval = await section();
     expect(within(approval).queryByRole("button", { name: "Prześlij do zatwierdzenia" })).not.toBeInTheDocument();
     expect(within(approval).queryByRole("button", { name: "Odrzuć wariant" })).not.toBeInTheDocument();
@@ -42,16 +44,16 @@ describe("taking over a draft variant (US-1)", () => {
   });
 
   it("offers no take-over of a submitted variant, of one's own draft or to roles that do not edit formulas", async () => {
-    const view = renderApp("/formulas/KN-07?version=v3B", { as: "u-tomasz-wrobel" });
+    const view = renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3B")}`, { as: PERSON_IDS.tomasz });
     await within(await section()).findByText(/^v3 B · Kamil Duda/);
     expect(screen.queryByRole("button", { name: "Przejmij wariant" })).not.toBeInTheDocument();
     view.unmount();
-    const own = renderApp("/formulas/KN-07?version=v3A", { as: "u-tomasz-wrobel" });
+    const own = renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as: PERSON_IDS.tomasz });
     await within(await section()).findByText("v3 A · autor: Tomasz Wróbel");
     expect(screen.queryByRole("button", { name: "Przejmij wariant" })).not.toBeInTheDocument();
     own.unmount();
-    for (const person of ["u-piotr-nowicki", "u-ewa-lis"]) {
-      const other = renderApp("/formulas/KN-07?version=v3A", { as: person });
+    for (const person of [PERSON_IDS.piotr, PERSON_IDS.ewa]) {
+      const other = renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as: person });
       await within(await section()).findByText("v3 A · autor: Tomasz Wróbel");
       expect(screen.queryByRole("button", { name: "Przejmij wariant" })).not.toBeInTheDocument();
       other.unmount();
@@ -60,12 +62,12 @@ describe("taking over a draft variant (US-1)", () => {
 
   it("tells in the dialog that someone else took the variant over in the meantime", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07?version=v3A", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as: PERSON_IDS.kamil });
     await u.click(await within(await section()).findByRole("button", { name: "Przejmij wariant" }));
     const confirm = await alertDialog("Przejąć wariant v3 A?");
-    await signIn("u-anna-kowal");
-    await takeOverVersion("KN-07", "3A", "draft", "u-tomasz-wrobel");
-    await signIn("u-kamil-duda");
+    await signIn(PERSON_IDS.anna);
+    await takeOverVersion(versionId("KN-07", "3A"));
+    await signIn(PERSON_IDS.kamil);
     await u.click(within(confirm).getByRole("button", { name: "Przejmij wariant" }));
     expect(await within(confirm).findByText("Nie można: Wariant ma już innego autora.")).toBeInTheDocument();
   });
@@ -74,12 +76,12 @@ describe("taking over a draft variant (US-1)", () => {
 describe("a stale page (spec Edge Cases)", () => {
   it("tells why a discard is refused after a take-over and shows the variant's new author", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07?version=v3A", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as: PERSON_IDS.tomasz });
     await u.click(await within(await section()).findByRole("button", { name: "Odrzuć wariant" }));
     const confirm = await alertDialog("Odrzucić v3 A?");
-    await signIn("u-kamil-duda");
-    await takeOverVersion("KN-07", "3A", "draft", "u-tomasz-wrobel");
-    await signIn("u-tomasz-wrobel");
+    await signIn(PERSON_IDS.kamil);
+    await takeOverVersion(versionId("KN-07", "3A"));
+    await signIn(PERSON_IDS.tomasz);
     await u.click(within(confirm).getByRole("button", { name: "Odrzuć wariant" }));
     expect(await within(confirm).findByText("Nie można: Wariant ma już innego autora.")).toBeInTheDocument();
     // The page under the dialog has reloaded the formula.
@@ -92,12 +94,12 @@ describe("a stale page (spec Edge Cases)", () => {
 describe("a formula discarded meanwhile (spec Edge Cases)", () => {
   it("leaves for the formula list and says why", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/TN-03", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("TN-03")}`, { as: PERSON_IDS.tomasz });
     await u.click(await within(await section()).findByRole("button", { name: "Przejmij wariant" }));
     const confirm = await alertDialog("Przejąć wariant v1 A?");
-    await signIn("u-kamil-duda");
-    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
-    await signIn("u-tomasz-wrobel");
+    await signIn(PERSON_IDS.kamil);
+    await discardVersion(versionId("TN-03", "1A"));
+    await signIn(PERSON_IDS.tomasz);
     await u.click(within(confirm).getByRole("button", { name: "Przejmij wariant" }));
     expect(await screen.findByText("Receptura TN-03 została odrzucona")).toBeInTheDocument();
     expect(screen.getByText("Wariant nie jest już szkicem.")).toBeInTheDocument();
@@ -107,11 +109,11 @@ describe("a formula discarded meanwhile (spec Edge Cases)", () => {
 
 describe("copying with an inactive raw material (AC US3/5)", () => {
   it("keeps the line and warns in Skład of the copy", async () => {
-    await signIn("u-anna-kowal");
-    await setRawMaterialActive("S-012", false);
+    await signIn(PERSON_IDS.anna);
+    await setRawMaterialStatus(rawMaterialId("S-012"), "inactive");
     await signOut();
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07?version=v3B", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3B")}`, { as: PERSON_IDS.tomasz });
     await within(await section()).findByText(/^v3 B · Kamil Duda/);
     await u.click(within(await screen.findByRole("region", { name: "Wersje" })).getByRole("button", { name: "Kopiuj recepturę" }));
     const copy = await dialog("Kopiuj recepturę");
@@ -124,11 +126,11 @@ describe("copying with an inactive raw material (AC US3/5)", () => {
 
 describe("discarding a draft variant (US-2)", () => {
   it("keeps a row of the discarded variant and shows the version the page opens with", async () => {
-    await signIn("u-tomasz-wrobel");
-    await startVariant("KN-07", "2");
+    await signIn(PERSON_IDS.tomasz);
+    const v3c = await startVariant(formulaId("KN-07"), versionId("KN-07", "2"));
     await signOut();
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07?version=v3C", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${v3c.id}`, { as: PERSON_IDS.tomasz });
     await within(await section()).findByText("v3 C · autor: Tomasz Wróbel");
     await u.click(within(await section()).getByRole("button", { name: "Odrzuć wariant" }));
     const confirm = await alertDialog("Odrzucić v3 C?");
@@ -148,24 +150,24 @@ describe("discarding a draft variant (US-2)", () => {
   });
 
   it("never shows, chooses or compares a discarded variant named in an address (FR-009)", async () => {
-    await signIn("u-tomasz-wrobel");
-    await startVariant("KN-07", "2");
-    await discardVersion("KN-07", "3C", "draft", "u-tomasz-wrobel");
+    await signIn(PERSON_IDS.tomasz);
+    const v3c = await startVariant(formulaId("KN-07"), versionId("KN-07", "2"));
+    await discardVersion(v3c.id);
     await signOut();
-    const page = renderApp("/formulas/KN-07?version=v3C", { as: "u-tomasz-wrobel" });
+    const page = renderApp(`/formulas/${formulaId("KN-07")}?version=${v3c.id}`, { as: PERSON_IDS.tomasz });
     expect(await screen.findByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Historia wersji v3 C" })).not.toBeInTheDocument();
     page.unmount();
-    renderApp("/formulas/KN-07/compare?left=v3C&right=v2", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("KN-07")}/compare?left=${v3c.id}&right=${versionId("KN-07", "2")}`, { as: PERSON_IDS.tomasz });
     expect(await screen.findByText("Nie ma czego porównać")).toBeInTheDocument();
   });
 
   it("marks a discarded source in another variant's history", async () => {
-    await signIn("u-kamil-duda");
-    await startVariant("TN-03", "1A");
-    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
+    await signIn(PERSON_IDS.kamil);
+    const v1b = await startVariant(formulaId("TN-03"), versionId("TN-03", "1A"));
+    await discardVersion(versionId("TN-03", "1A"));
     await signOut();
-    renderApp("/formulas/TN-03?version=v1B", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("TN-03")}?version=${v1b.id}`, { as: PERSON_IDS.kamil });
     const history = await screen.findByRole("table", { name: "Historia wersji v1 B" });
     expect(within(history).getAllByRole("row")[1]).toHaveTextContent(/UtworzonyKamil Dudaz v1 A \(odrzucony\)$/);
     expect(rowOf(await versions(), "v1 A")).toHaveTextContent("Odrzucony");
@@ -173,7 +175,7 @@ describe("discarding a draft variant (US-2)", () => {
 
   it("discards TN-03 with its only version and leaves for the formula list", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("TN-03")}`, { as: PERSON_IDS.kamil });
     await u.click(await within(await section()).findByRole("button", { name: "Odrzuć wariant" }));
     const confirm = await alertDialog("Odrzucić v1 A?");
     expect(confirm).toHaveTextContent("Receptura TN-03 zniknie z listy, bo nie ma innej wersji. Numeru TN-03 nie będzie można użyć ponownie.");
@@ -184,11 +186,11 @@ describe("discarding a draft variant (US-2)", () => {
   });
 
   it("offers no discard of a submitted variant or of someone else's draft", async () => {
-    const view = renderApp("/formulas/KN-07?version=v3B", { as: "u-kamil-duda" });
+    const view = renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3B")}`, { as: PERSON_IDS.kamil });
     await within(await section()).findByRole("button", { name: "Wycofaj" });
     expect(screen.queryByRole("button", { name: "Odrzuć wariant" })).not.toBeInTheDocument();
     view.unmount();
-    renderApp("/formulas/KN-07?version=v3A", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as: PERSON_IDS.anna });
     await within(await section()).findByRole("button", { name: "Przejmij wariant" });
     expect(screen.queryByRole("button", { name: "Odrzuć wariant" })).not.toBeInTheDocument();
   });
@@ -197,7 +199,7 @@ describe("discarding a draft variant (US-2)", () => {
 describe("copying a formula (US-3)", () => {
   it("copies KN-07 v3 B into KN-20 and opens it", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07?version=v3B", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3B")}`, { as: PERSON_IDS.tomasz });
     await within(await section()).findByText(/^v3 B · Kamil Duda/);
     await u.click(within(await screen.findByRole("region", { name: "Wersje" })).getByRole("button", { name: "Kopiuj recepturę" }));
     const copy = await dialog("Kopiuj recepturę");
@@ -212,21 +214,22 @@ describe("copying a formula (US-3)", () => {
     expect(await within(await section()).findByText("v1 A · autor: Tomasz Wróbel")).toBeInTheDocument();
     const history = await screen.findByRole("table", { name: "Historia wersji v1 A" });
     expect(within(history).getAllByRole("row")[1]).toHaveTextContent(/SkopiowanaTomasz Wróbelz KN-07 v3 B$/);
-    const codes = async (number: string, key: string) => (await getComposition(number, key)).phases.flatMap((p) => p.lines.map((l) => [p.letter, l.rawMaterial.code, l.share]));
-    expect(await codes("KN-20", "1A")).toEqual(await codes("KN-07", "3B"));
+    const codes = async (id: string) => (await getComposition(id)).phases.flatMap((p) => p.lines.map((l) => [p.phaseLetterCode, l.rawMaterial.rawMaterialCode, l.lineSharePct]));
+    const kn20 = store.formulas.find((f) => f.formulaNum === "KN-20")!;
+    expect(await codes(kn20.versions[0]!.id)).toEqual(await codes(versionId("KN-07", "3B")));
   });
 
   it("shows a number in use or reserved at its field and keeps the dialog open", async () => {
-    await signIn("u-kamil-duda");
-    await discardVersion("TN-03", "1A", "draft", "u-kamil-duda");
+    await signIn(PERSON_IDS.kamil);
+    await discardVersion(versionId("TN-03", "1A"));
     await signOut();
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.anna });
     await u.click(await screen.findByRole("button", { name: "Kopiuj recepturę" }));
     const copy = await dialog("Kopiuj recepturę");
     await u.type(within(copy).getByLabelText("Numer nowej receptury"), "TN-03");
     await u.click(within(copy).getByRole("button", { name: "Kopiuj recepturę" }));
-    expect(await within(copy).findAllByText(`Numer TN-03 należał do receptury odrzuconej ${todayText} (odrzucenie: Kamil Duda). Podaj inny numer.`)).not.toHaveLength(0);
+    expect(await within(copy).findAllByText("Numer TN-03 jest już zajęty – numeru odrzuconej receptury też nie można użyć ponownie. Podaj inny numer.")).not.toHaveLength(0);
     expect(within(copy).getByLabelText("Numer nowej receptury")).toHaveAttribute("aria-invalid", "true");
     await u.clear(within(copy).getByLabelText("Numer nowej receptury"));
     await u.click(within(copy).getByRole("button", { name: "Kopiuj recepturę" }));
@@ -234,8 +237,8 @@ describe("copying a formula (US-3)", () => {
   });
 
   it("offers no copy to regulatory, the head of R&D or marketing", async () => {
-    for (const person of ["u-ewa-lis", "u-piotr-nowicki", "u-julia-bak"]) {
-      const view = renderApp("/formulas/KN-07", { as: person });
+    for (const person of [PERSON_IDS.ewa, PERSON_IDS.piotr, PERSON_IDS.julia]) {
+      const view = renderApp(`/formulas/${formulaId("KN-07")}`, { as: person });
       await versions();
       expect(screen.queryByRole("button", { name: "Kopiuj recepturę" })).not.toBeInTheDocument();
       view.unmount();

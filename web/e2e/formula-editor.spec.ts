@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, PERSON_IDS, rawMaterialId, versionId } from "./ids";
 
 // Dialogs are captured alone ({ region }): the page behind them is longer since US-04 and scrolls
 // by a varying amount when a dialog opens.
@@ -34,7 +35,7 @@ async function lineMenu(page: Page, line: string, item: string) {
 
 test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", async ({ page }) => {
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(composition(page, "KN-07 v3 A").locator("tbody tr")).toHaveCount(17); // 3 phases, 14 lines
   await expect(total(page)).toContainText("99,980 %");
   await expect(total(page)).toContainText("Brakuje 0,020 %");
@@ -88,7 +89,7 @@ test("US1: KN-07 v3 as the sheet, a line added, corrected, moved and removed", a
 test("US2: water q.s. closes the total and an overflow is an error", async ({ page }) => {
   test.setTimeout(60_000); // the page holds "Skład", its limits and "Partia": each capture settles longer
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await lineMenu(page, "S-001 Woda demineralizowana w fazie A", "Zmień");
   await page.getByRole("dialog").getByRole("checkbox", { name: /q\.s\./ }).click();
   await checkState(page, "q.s. ticked in the line dialog", { region: page.getByRole("dialog").locator("form") });
@@ -127,8 +128,8 @@ test("US2: water q.s. closes the total and an overflow is an error", async ({ pa
 });
 
 test("US4: phases of TN-03 removed, added back, described and refused", async ({ page }) => {
-  await signedInAs(page, "u-kamil-duda");
-  await page.goto("/formulas/TN-03");
+  await signedInAs(page, PERSON_IDS.kamil);
+  await page.goto(`/formulas/${formulaId("TN-03")}`);
   await expect(composition(page, "TN-03 v1 A")).toContainText("Faza nie ma jeszcze surowców.");
   await sectionsLoaded(page);
   await page.getByRole("button", { name: "Akcje: faza B" }).click();
@@ -165,7 +166,7 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
 
 test("US5: another person's draft is read-only and another version can be chosen", async ({ page }) => {
   await signedInAs(page, PEOPLE.regulatory);
-  await page.goto("/formulas/KN-07?version=3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`);
   await expect(composition(page, "KN-07 v3 A")).toBeVisible();
   await expect(page.getByRole("button", { name: /Akcje:/ })).toHaveCount(0);
   await expect(page.getByText("Wersję roboczą zmienia tylko jej autor (Tomasz Wróbel).")).toBeVisible();
@@ -179,7 +180,7 @@ test("US5: another person's draft is read-only and another version can be chosen
 
 test("US5: an inactive raw material is marked and its draft warned about", async ({ page }) => {
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/raw-materials/S-012");
+  await page.goto(`/raw-materials/${rawMaterialId("S-012")}`);
   await page.getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Oznacz jako nieaktywny" }).click();
   await expect(page.getByRole("button", { name: "Aktywuj" })).toBeVisible();
@@ -201,7 +202,7 @@ test("US5: an inactive raw material is marked and its draft warned about", async
 test("the composition while loading", async ({ page }) => {
   await useScenario(page, { composition: "loading" });
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("status", { name: "Wczytywanie składu" })).toBeAttached();
   await checkState(page, "composition loading");
 });
@@ -209,7 +210,7 @@ test("the composition while loading", async ({ page }) => {
 test("the composition when loading fails", async ({ page }) => {
   await useScenario(page, { composition: "error" });
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(section(page).getByText("Nie udało się wczytać składu.")).toBeVisible();
   await expect(section(page).getByRole("button", { name: "Spróbuj ponownie" })).toBeVisible();
   await checkState(page, "composition failed");
@@ -218,7 +219,7 @@ test("the composition when loading fails", async ({ page }) => {
 test("the raw material list of the line dialog while loading", async ({ page }) => {
   await useScenario(page, { rawMaterials: "loading" });
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
   await expect(composition(page, "KN-07 v3 A").locator("tbody tr")).toHaveCount(17);
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();
@@ -230,7 +231,7 @@ test("the raw material list of the line dialog while loading", async ({ page }) 
 test("the raw material list of the line dialog when it fails", async ({ page }) => {
   await useScenario(page, { rawMaterials: "error" });
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   // the composition first: a click while it still renders scrolls the page behind the dialog by a varying amount
   await expect(composition(page, "KN-07 v3 A").locator("tbody tr")).toHaveCount(17);
   await page.getByRole("button", { name: "Dodaj surowiec do fazy C" }).click();

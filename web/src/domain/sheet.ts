@@ -1,96 +1,101 @@
-import { type Batch, batchOf, type BatchUnit } from "./batch";
-import { type Composition, type PhaseLetter, toThousandths, totalOf } from "./composition";
-import { findShownVersion, type Formula, type FormulaVersion, parseVersionKey, type ProductType } from "./formula";
-import type { PersonRef } from "./user";
+import { z } from "zod";
+import { batchOf } from "./batch";
+import { type Composition, PhaseLetterSchema, RawMaterialCodeSchema } from "./composition";
+import { BatchSizeSchema, GramQuantitySchema, gramsOf, SharePercentSchema } from "./decimal";
+import { findShownVersion, type Formula, FormulaNumberSchema, type FormulaVersion, mayHaveSheet } from "./formula";
+import { ProductTypeSchema } from "./product-type";
+import { UserRefSchema } from "./user";
 
-// The formula sheet of an approved version for a batch size (FR-19; BR-17, BR-20;
-// specs/037-formula-sheet-marketing-view data-model.md › Formula sheet, research R2, R3). The
-// prototype previews it; report-service produces it after P3 (E3).
+export { mayHaveSheet } from "./formula";
 
-type Approved = FormulaVersion & { state: "approved" | "superseded"; approver: PersonRef; approvedAt: string };
+// The formula sheet of an approved version for a batch size (FR-17, FR-38; BR-17, BR-20) in the
+// shape of contracts/openapi.yaml (FormulaSheet, SheetLine): the data formula-maker hands
+// report-service. The prototype previews it.
 
-/** A sheet exists only for a version that was approved: the one in force or a superseded one (BR-20). */
-export function mayHaveSheet(version: Pick<FormulaVersion, "state"> | undefined): boolean {
-  return version?.state === "approved" || version?.state === "superseded";
+const Timestamp = z.iso.datetime({ offset: true });
+
+export const SheetLineSchema = z.object({
+  rawMaterialCode: RawMaterialCodeSchema,
+  tradeName: z.string(),
+  /** The INCI names of the raw material's composition, shown in one cell. */
+  inciNames: z.array(z.string()).min(1),
+  /** A q.s. line with its computed share. */
+  lineSharePct: SharePercentSchema,
+  qsFlag: z.boolean(),
+  /** Rounded to 0.1 g up to 10 kg and to 1 g above (BR-17). */
+  massGramQty: GramQuantitySchema,
+});
+export type SheetLine = z.infer<typeof SheetLineSchema>;
+
+export const FormulaSheetSchema = z.object({
+  formulaNum: FormulaNumberSchema,
+  formulaName: z.string(),
+  /** The version, never a letter. */
+  versionSeqNum: z.number().int().min(1),
+  productTypeCode: ProductTypeSchema,
+  batchSizeGramQty: BatchSizeSchema,
+  /** The version that replaced a superseded one and when; null for the version in force. */
+  supersededBy: z.object({ versionSeqNum: z.number().int().min(1), approvalTs: Timestamp }).nullable(),
+  phases: z.array(z.object({ phaseLetterCode: PhaseLetterSchema, phaseDesc: z.string(), lines: z.array(SheetLineSchema) })),
+  totalSharePct: SharePercentSchema,
+  totalMassGramQty: GramQuantitySchema,
+  /** The accepted deviations from an internal limit. */
+  deviations: z.array(z.object({ inciName: z.string(), ingredientTotalSharePct: SharePercentSchema, decidedBy: UserRefSchema, decisionTs: Timestamp })),
+  approvedBy: UserRefSchema,
+  approvalTs: Timestamp,
+});
+export type FormulaSheet = z.infer<typeof FormulaSheetSchema>;
+
+/** The version a sheet's address names by its id; no id is the version in force. Undefined when none is found. */
+export function sheetVersion(formula: Pick<Formula, "versions">, id: string): FormulaVersion | undefined {
+  if (!id) return formula.versions.find((v) => v.versionStatusCode === "approved");
+  return findShownVersion(formula, id);
 }
 
-const isApproved = (v: FormulaVersion): v is Approved => mayHaveSheet(v) && v.approver !== null && v.approvedAt !== null;
+/** The approved version that replaced a superseded one, and when; null for any other version. */
+export function supersededBy(formula: Pick<Formula, "versions">, version: FormulaVersion): FormulaSheet["supersededBy"] {
+  if (version.versionStatusCode !== "superseded") return null;
+  const next = formula.versions
+    .filter((v) => mayHaveSheet(v) && v.approvalTs !== null && v.versionSeqNum > version.versionSeqNum)
+    .sort((a, b) => a.versionSeqNum - b.versionSeqNum)[0];
+  return next?.approvalTs ? { versionSeqNum: next.versionSeqNum, approvalTs: next.approvalTs } : null;
+}
 
 /**
- * The version a sheet's address names: the key of a version ("2", "3B"); a key whose number has an
- * approved version under another letter is that version (an approved version has no letter on
- * the sheet); no key is the version in force. Undefined when none is found.
+ * The sheet of an approved version of a formula for a batch size in decigrams (BR-20); null for any
+ * other version. A raw material's INCI names are those of its composition.
  */
-export function sheetVersion(formula: Formula, key: string): FormulaVersion | undefined {
-  if (!key) return formula.versions.find((v) => v.state === "approved");
-  const found = findShownVersion(formula, key);
-  if (found) return found;
-  const number = parseVersionKey(key)?.version;
-  return formula.versions.find((v) => v.version === number && mayHaveSheet(v));
-}
-
-/** The approved version that replaced a superseded one, and when (research R3); null for any other version. */
-export function supersededBy(formula: Formula, version: FormulaVersion): { version: number; approvedAt: string } | null {
-  if (version.state !== "superseded") return null;
-  const next = formula.versions
-    .filter(isApproved)
-    .filter((v) => v.version > version.version)
-    .sort((a, b) => a.version - b.version)[0];
-  return next ? { version: next.version, approvedAt: next.approvedAt } : null;
-}
-
-export interface SheetLine {
-  id: string;
-  inci: string;
-  /** Thousandths of %; a q.s. line with its computed share. */
-  share: number;
-  qs: boolean;
-  /** Decigrams, rounded as in "Partia" (BR-17). */
-  mass: number;
-}
-
-export interface Sheet {
-  number: string;
-  name: string;
-  /** The version number: "v2", never a letter. */
-  version: number;
-  productType: ProductType;
-  batch: { size: number; unit: BatchUnit };
-  supersededBy: { version: number; approvedAt: string } | null;
-  phases: Array<{ letter: PhaseLetter; description: string; lines: SheetLine[] }>;
-  /** The total share in thousandths and the sum of the masses in decigrams. */
-  total: { share: number; mass: number };
-  /** The accepted deviations from an internal limit (spec FR-007). */
-  deviations: Array<{ inci: string; total: number; by: PersonRef; at: string }>;
-  approval: { by: PersonRef; at: string };
-}
-
-/** The sheet of an approved version of a formula for a batch size in decigrams; null for any other version. */
-export function sheetOf(formula: Formula, version: FormulaVersion, composition: Pick<Composition, "phases">, size: number): Sheet | null {
-  if (!isApproved(version)) return null;
-  const total = totalOf(composition);
-  const batch: Batch = batchOf(composition.phases, size, total);
+export function sheetOf(formula: Formula, version: FormulaVersion, composition: Pick<Composition, "phases" | "total">, size: number): FormulaSheet | null {
+  if (!mayHaveSheet(version) || !version.approvedBy || !version.approvalTs) return null;
+  const batch = batchOf(composition.phases, size);
   const massOf = (id: string) => batch.lines.find((l) => l.lineId === id)?.mass ?? 0;
   return {
-    number: formula.number,
-    name: formula.name,
-    version: version.version,
-    productType: version.productType,
-    batch: { size: batch.size, unit: batch.unit },
+    formulaNum: formula.formulaNum,
+    formulaName: formula.formulaName,
+    versionSeqNum: version.versionSeqNum,
+    productTypeCode: version.productTypeCode,
+    batchSizeGramQty: gramsOf(size),
     supersededBy: supersededBy(formula, version),
     phases: composition.phases.map((phase) => ({
-      letter: phase.letter,
-      description: phase.description,
+      phaseLetterCode: phase.phaseLetterCode,
+      phaseDesc: phase.phaseDesc,
       lines: phase.lines.map((line) => ({
-        id: line.id,
-        inci: line.rawMaterial.inci,
-        share: line.qs ? (total.qs?.share ?? 0) : toThousandths(line.share ?? 0),
-        qs: line.qs,
-        mass: massOf(line.id),
+        rawMaterialCode: line.rawMaterial.rawMaterialCode,
+        tradeName: line.rawMaterial.tradeName,
+        inciNames: [line.rawMaterial.inciName],
+        lineSharePct: line.lineSharePct ?? "0",
+        qsFlag: line.qsFlag,
+        massGramQty: gramsOf(massOf(line.id)),
       })),
     })),
-    total: { share: total.total, mass: batch.total },
-    deviations: version.deviations.flatMap((d) => (d.decision?.accepted ? [{ inci: d.inci, total: d.total, by: d.decision.by, at: d.decision.at }] : [])),
-    approval: { by: version.approver, at: version.approvedAt },
+    totalSharePct: composition.total.totalSharePct,
+    totalMassGramQty: gramsOf(batch.total),
+    deviations: version.deviations.flatMap((d) =>
+      d.deviationStatusCode === "accepted" && d.decidedBy && d.decisionTs
+        ? [{ inciName: d.inciName, ingredientTotalSharePct: d.ingredientTotalSharePct, decidedBy: d.decidedBy, decisionTs: d.decisionTs }]
+        : [],
+    ),
+    approvedBy: version.approvedBy,
+    approvalTs: version.approvalTs,
   };
 }

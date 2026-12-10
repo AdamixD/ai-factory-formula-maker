@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderApp } from "@/test/render";
+import { PERSON_IDS, rawMaterialId } from "@/mocks/data/ids";
 
 // The raw material catalogue (US-02 US1, US2; FR-02, FR-04, FR-20).
 
@@ -15,7 +16,7 @@ const codes = (table: HTMLElement) => within(table).getAllByRole("link").map((li
 
 describe("RawMaterialsPage", () => {
   it("lists the active raw materials by code with their data", async () => {
-    renderApp("/raw-materials", { as: "u-tomasz-wrobel" });
+    renderApp("/raw-materials", { as: PERSON_IDS.tomasz });
     const table = await loadedTable();
     await waitFor(() => expect(codes(table)).toHaveLength(17));
     for (const header of ["Kod", "Nazwa handlowa / funkcja", "INCI", "Dostawca", "Stan"]) {
@@ -35,20 +36,20 @@ describe("RawMaterialsPage", () => {
   });
 
   it("finds raw materials by name or INCI", async () => {
-    renderApp("/raw-materials?q=glycerin", { as: "u-tomasz-wrobel" });
+    renderApp("/raw-materials?q=glycerin", { as: PERSON_IDS.tomasz });
     const table = await loadedTable();
     await waitFor(() => expect(codes(table)).toEqual(["S-002", "S-003", "S-012"]));
   });
 
   it("finds raw materials by part of the code", async () => {
-    renderApp("/raw-materials?q=S-01", { as: "u-tomasz-wrobel" });
+    renderApp("/raw-materials?q=S-01", { as: PERSON_IDS.tomasz });
     const table = await loadedTable();
     await waitFor(() => expect(codes(table)).toEqual(["S-010", "S-011", "S-012", "S-013", "S-014", "S-015", "S-016", "S-017"]));
   });
 
   it("inactivates a raw material, hides it from the default list and activates it again", async () => {
     const user = userEvent.setup();
-    renderApp("/raw-materials/S-012", { as: "u-anna-kowal" });
+    renderApp(`/raw-materials/${rawMaterialId("S-012")}`, { as: PERSON_IDS.anna });
     await user.click(await screen.findByRole("button", { name: "Oznacz jako nieaktywny" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("w 4 recepturach");
@@ -72,7 +73,7 @@ describe("RawMaterialsPage", () => {
 
   it("shows the formulas that use a raw material and refuses to delete it with the reason", async () => {
     const user = userEvent.setup();
-    renderApp("/raw-materials/S-003", { as: "u-anna-kowal" });
+    renderApp(`/raw-materials/${rawMaterialId("S-003")}`, { as: PERSON_IDS.anna });
     const usage = await screen.findByRole("table", { name: "Receptury z surowcem S-003" });
     expect(within(usage).getByRole("link", { name: "BL-05" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Usuń" }));
@@ -82,7 +83,7 @@ describe("RawMaterialsPage", () => {
 
   it("clears the refusal once the senior technologist follows its advice", async () => {
     const user = userEvent.setup();
-    renderApp("/raw-materials/S-003", { as: "u-anna-kowal" });
+    renderApp(`/raw-materials/${rawMaterialId("S-003")}`, { as: PERSON_IDS.anna });
     await user.click(await screen.findByRole("button", { name: "Usuń" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nie można usunąć surowca S-003");
     await user.click(screen.getByRole("button", { name: "Oznacz jako nieaktywny" }));
@@ -92,14 +93,14 @@ describe("RawMaterialsPage", () => {
   });
 
   it("gives viewers no change actions", async () => {
-    renderApp("/raw-materials/S-017", { as: "u-piotr-nowicki" });
+    renderApp(`/raw-materials/${rawMaterialId("S-017")}`, { as: PERSON_IDS.piotr });
     expect(await screen.findByRole("heading", { level: 1, name: "S-017 D-Pantenol 75 L" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Edytuj" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Usuń" })).not.toBeInTheDocument();
   });
 
   it("refuses the catalogue to marketing", async () => {
-    renderApp("/raw-materials", { as: "u-julia-bak" });
+    renderApp("/raw-materials", { as: PERSON_IDS.julia });
     expect(await screen.findByRole("heading", { level: 1, name: "Brak dostępu" })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId } from "./ids";
 
 // US-01 US4: "Szczegóły receptury" with the version history.
 test("KN-07 with its versions, opened from the list", async ({ page }) => {
@@ -19,16 +20,16 @@ test("KN-07 with its versions, opened from the list", async ({ page }) => {
 
 test("a version approved with a deviation", async ({ page }) => {
   await signedInAs(page, PEOPLE.head);
-  await page.goto("/formulas/KR-15");
+  await page.goto(`/formulas/${formulaId("KR-15")}`);
   await expect(page.getByText("Z odstępstwem", { exact: true })).toBeVisible();
   await checkState(page, "KR-15 details");
 });
 
 test("marketing sees only approved versions and no draft-only formula", async ({ page }) => {
   await signedInAs(page, PEOPLE.marketing);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("table", { name: "Wersje receptury KN-07" }).locator("tbody tr")).toHaveCount(2);
   await checkState(page, "KN-07 details, marketing");
-  await page.goto("/formulas/TN-03");
+  await page.goto(`/formulas/${formulaId("TN-03")}`);
   await expect(page.getByText("Nie znaleziono strony")).toBeVisible();
 });

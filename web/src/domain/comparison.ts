@@ -1,10 +1,9 @@
-import { type Composition, type LineRawMaterial, type PhaseLetter, shareOf, toThousandths, totalOf } from "./composition";
+import { type Composition, type LineRawMaterial, type PhaseLetter, shareOf, sumOf } from "./composition";
 
-// The comparison of two versions or variants of a formula (US-06; FR-36; spec Clarification 4,
-// specs/029-parallel-variants research R8; T-03 marks a different total, CR-005). Lines are
-// matched by raw material: first in the same phase, then the remaining lines of the same raw
-// material in another phase; the rest are on one side only. Shares are compared in thousandths of
-// a percent (BR-03); a q.s. line by its computed share.
+// The comparison of two versions or variants of a formula (FR-36; T-03 marks a different total,
+// CR-005). Lines are matched by raw material: first in the same phase, then the remaining lines of
+// the same raw material in another phase; the rest are on one side only. Shares compare in
+// thousandths of a percent (BR-03); a q.s. line by its computed share.
 
 export type ComparisonMarker = "only-left" | "only-right" | "share" | "phase";
 
@@ -16,7 +15,7 @@ export interface ComparedSide {
 }
 
 export interface ComparisonRow {
-  rawMaterial: Pick<LineRawMaterial, "code" | "tradeName" | "inci">;
+  rawMaterial: Pick<LineRawMaterial, "id" | "rawMaterialCode" | "tradeName" | "inciName">;
   left: ComparedSide | null;
   right: ComparedSide | null;
   markers: ComparisonMarker[];
@@ -38,12 +37,8 @@ interface SideLine {
 }
 
 function linesOf(composition: Pick<Composition, "phases">): SideLine[] {
-  const total = totalOf(composition);
   return composition.phases.flatMap((phase) =>
-    phase.lines.map((line) => {
-      const share = shareOf(line, total);
-      return { rawMaterial: line.rawMaterial, side: { phase: phase.letter, share: share === null ? null : toThousandths(share), qs: line.qs } };
-    }),
+    phase.lines.map((line) => ({ rawMaterial: line.rawMaterial, side: { phase: phase.phaseLetterCode, share: shareOf(line), qs: line.qsFlag } })),
   );
 }
 
@@ -59,9 +54,11 @@ function rowOf(rawMaterial: LineRawMaterial, left: ComparedSide | null, right: C
       difference = left.share !== null && right.share !== null ? right.share - left.share : null;
     }
   }
-  const { code, tradeName, inci } = rawMaterial;
-  return { rawMaterial: { code, tradeName, inci }, left, right, markers, difference };
+  const { id, rawMaterialCode, tradeName, inciName } = rawMaterial;
+  return { rawMaterial: { id, rawMaterialCode, tradeName, inciName }, left, right, markers, difference };
 }
+
+const totalOfSide = (composition: Pick<Composition, "phases">) => sumOf(composition.phases.flatMap((p) => p.lines)).total;
 
 /** The rows of two compositions in the left side's order, then the lines only on the right. */
 export function compareCompositions(left: Pick<Composition, "phases">, right: Pick<Composition, "phases">): Comparison {
@@ -73,7 +70,7 @@ export function compareCompositions(left: Pick<Composition, "phases">, right: Pi
   for (const samePhase of [true, false]) {
     for (const line of leftLines) {
       if (partner.has(line)) continue;
-      const match = rightLines.find((r) => !taken.has(r) && r.rawMaterial.code === line.rawMaterial.code && (r.side.phase === line.side.phase) === samePhase);
+      const match = rightLines.find((r) => !taken.has(r) && r.rawMaterial.id === line.rawMaterial.id && (r.side.phase === line.side.phase) === samePhase);
       if (match) {
         partner.set(line, match);
         taken.add(match);
@@ -84,11 +81,7 @@ export function compareCompositions(left: Pick<Composition, "phases">, right: Pi
     ...leftLines.map((line) => rowOf(line.rawMaterial, line.side, partner.get(line)?.side ?? null)),
     ...rightLines.filter((line) => !taken.has(line)).map((line) => rowOf(line.rawMaterial, null, line.side)),
   ];
-  const totals = { left: totalOf(left).total, right: totalOf(right).total };
+  const totals = { left: totalOfSide(left), right: totalOfSide(right) };
   const difference = totals.right === totals.left ? null : totals.right - totals.left;
-  return {
-    rows,
-    totals: { ...totals, difference },
-    identical: difference === null && rows.every((row) => row.markers.length === 0),
-  };
+  return { rows, totals: { ...totals, difference }, identical: difference === null && rows.every((row) => row.markers.length === 0) };
 }

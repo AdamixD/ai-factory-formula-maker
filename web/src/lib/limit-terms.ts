@@ -11,7 +11,7 @@ export const KIND: Record<LimitKind, { label: string; word: string; short: strin
   internal: { label: "Wewnętrzny", word: "wewnętrzny", short: "wewn." },
 };
 
-export const PRODUCT_TYPE: Record<ProductType, string> = { "leave-on": "Leave-on", "rinse-off": "Rinse-off" };
+export const PRODUCT_TYPE: Record<ProductType, string> = { leave_on: "Leave-on", rinse_off: "Rinse-off" };
 
 export const MISSING = "brak danych";
 export const NOT_RESTRICTED = "bez ograniczeń";
@@ -22,20 +22,20 @@ export const capitalised = (text: string) => text.charAt(0).toUpperCase() + text
 
 type NumberFormat = { number(value: number, options?: Intl.NumberFormatOptions): string };
 
-/** A limit in % w/w as the department writes it: "0,800 %". */
-export const percentText = (format: NumberFormat, value: number) =>
-  `${format.number(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} %`;
+/** A limit in % w/w as the department writes it: "0,800 %" (the decimal string read only for display). */
+export const percentText = (format: NumberFormat, value: string) =>
+  `${format.number(Number(value), { minimumFractionDigits: 3, maximumFractionDigits: 3 })} %`;
 
 /** Plain text of an effective limit: the value of its column in a list row. */
 export function effectiveLimitPlain(limit: EffectiveLimit): string {
-  switch (limit.state) {
+  switch (limit.appliedLimitStateCode) {
     case "missing":
       return MISSING;
-    case "not-restricted":
+    case "not_restricted":
       return NOT_RESTRICTED;
     case "number":
-      return String(limit.value);
+      return limit.maxSharePct ?? "";
     case "text":
-      return limit.texts.map((t) => t.text).join(" ");
+      return (limit.conditions ?? []).map((t) => t.conditionDesc).join(" ");
   }
 }

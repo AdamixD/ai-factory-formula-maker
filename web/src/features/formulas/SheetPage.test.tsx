@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
+import { formulaId, PERSON_IDS, versionId } from "@/mocks/data/ids";
 
 // "Karta receptury" (US-08; FR-19; BR-17, BR-20; specs/037-formula-sheet-marketing-view spec
 // US-1, US-2).
@@ -15,7 +16,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("the sheet of an approved version (US-1)", () => {
   it("shows KN-07 v2 at 250 kg: header, INCI lines with shares and masses, totals, approval and signature", async () => {
-    renderApp("/formulas/KN-07/sheet?version=v2&batch=250kg", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}&batch=250kg`, { as: PERSON_IDS.anna });
     const article = await sheet();
     expect(within(article).getByText("Wersja").nextSibling).toHaveTextContent("v2");
     expect(within(article).getByText("Typ produktu").nextSibling).toHaveTextContent("Leave-on");
@@ -45,7 +46,7 @@ describe("the sheet of an approved version (US-1)", () => {
   });
 
   it("opens the version in force at 5 kg without a version or size in the address", async () => {
-    renderApp("/formulas/KN-07/sheet", { as: "u-ewa-lis" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet`, { as: PERSON_IDS.ewa });
     const article = await sheet();
     expect(within(article).getByText("Wersja").nextSibling).toHaveTextContent("v2");
     expect(within(article).getByText("Wielkość partii").nextSibling).toHaveTextContent("5000,0 g");
@@ -53,7 +54,7 @@ describe("the sheet of an approved version (US-1)", () => {
 
   it("follows a batch size change at once", async () => {
     const u = userEvent.setup();
-    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.anna });
     await sheet();
     const field = screen.getByLabelText("Wielkość partii");
     await u.clear(field);
@@ -68,7 +69,7 @@ describe("the sheet of an approved version (US-1)", () => {
   it("prints with the browser, only the sheet, in the light mode", async () => {
     const u = userEvent.setup();
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
-    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.anna });
     await sheet();
     await u.click(screen.getByRole("button", { name: "Drukuj" }));
     expect(print).toHaveBeenCalledOnce();
@@ -82,8 +83,8 @@ describe("the sheet of an approved version (US-1)", () => {
 
   it("shows an error with a retry when the composition cannot be loaded (spec Edge Cases)", async () => {
     const u = userEvent.setup();
-    server.use(http.get("/api/formulas/:number/versions/:version/composition", () => HttpResponse.json({ message: "down" }, { status: 503 })));
-    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });
+    server.use(http.get("/v1/formula-versions/:formulaVersionId/formula-sheet", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.anna });
     expect(await screen.findByText("Nie udało się wczytać karty receptury.")).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Drukuj" })).not.toBeInTheDocument();
@@ -97,7 +98,7 @@ describe("the sheet of an approved version (US-1)", () => {
     const root = document.createElement("div");
     root.id = "root";
     document.body.append(root);
-    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.anna });
     await sheet();
     expect(root).toHaveClass("print:hidden");
     await u.click(screen.getByRole("link", { name: "Wróć do receptury" }));
@@ -108,7 +109,7 @@ describe("the sheet of an approved version (US-1)", () => {
   });
 
   it("lists the accepted deviation of KR-15 v1", async () => {
-    renderApp("/formulas/KR-15/sheet", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KR-15")}/sheet`, { as: PERSON_IDS.anna });
     const article = await screen.findByRole("article", { name: "KR-15 Krem na noc" });
     expect(article).toHaveTextContent("Zaakceptowane odstępstwo: Phenoxyethanol 0,950 % (dr Piotr Nowicki, 18 wrz 2026)");
   });
@@ -116,18 +117,23 @@ describe("the sheet of an approved version (US-1)", () => {
 
 describe("no sheet for anything but an approved version (US-2)", () => {
   it("says on the sheet of a superseded version that it is no longer in force", async () => {
-    renderApp("/formulas/KN-07/sheet?version=v1", { as: "u-anna-kowal" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "1")}`, { as: PERSON_IDS.anna });
     expect(await sheet()).toHaveTextContent("Wersja nieobowiązująca – zastąpiona przez v2 10 lip 2026");
   });
 
-  it("takes the letter of an approved version in the address as that version", async () => {
-    renderApp("/formulas/KN-07/sheet?version=v2B", { as: "u-anna-kowal" });
+  it("takes the version in force when the address names none", async () => {
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet`, { as: PERSON_IDS.anna });
     expect(within(await sheet()).getByText("Wersja").nextSibling).toHaveTextContent("v2");
   });
 
   it("refuses a draft, an unknown version and a formula without an approved version", async () => {
-    for (const path of ["/formulas/KN-07/sheet?version=v3A", "/formulas/KN-07/sheet?version=v9", "/formulas/TN-03/sheet"]) {
-      const view = renderApp(path, { as: "u-tomasz-wrobel" });
+    const paths = [
+      `/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "3A")}`,
+      `/formulas/${formulaId("KN-07")}/sheet?version=00000003-0000-4000-8000-999999999999`,
+      `/formulas/${formulaId("TN-03")}/sheet`,
+    ];
+    for (const path of paths) {
+      const view = renderApp(path, { as: PERSON_IDS.tomasz });
       expect(await screen.findByText("Kartę receptury można przygotować tylko dla zatwierdzonej wersji")).toBeInTheDocument();
       expect(screen.queryByRole("article")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Drukuj" })).not.toBeInTheDocument();
@@ -137,12 +143,12 @@ describe("no sheet for anything but an approved version (US-2)", () => {
   });
 
   it("shows not found for an unknown formula", async () => {
-    renderApp("/formulas/XX-99/sheet", { as: "u-anna-kowal" });
+    renderApp("/formulas/00000002-0000-4000-8000-999999999999/sheet", { as: PERSON_IDS.anna });
     expect(await screen.findByText("Nie znaleziono strony")).toBeInTheDocument();
   });
 
   it("is not available to marketing", async () => {
-    renderApp("/formulas/KN-07/sheet?version=v2", { as: "u-julia-bak" });
+    renderApp(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.julia });
     expect(await screen.findByText("Ten ekran jest niedostępny dla Twojej roli")).toBeInTheDocument();
   });
 });

@@ -17,7 +17,8 @@ function scenarioOf(endpoint: string): Scenario | undefined {
 
 /**
  * The response of a scenario for this endpoint, or undefined to answer from the data:
- * "loading" never answers, "error" answers 503, "empty" answers `empty`.
+ * "loading" never answers, "error" answers a 503 problem (type, title, status and trace_id only,
+ * GR-ERR-004), "empty" answers `empty`.
  */
 export async function scenarioResponse(endpoint: string, empty: JsonBodyType): Promise<Response | undefined> {
   switch (scenarioOf(endpoint)) {
@@ -25,7 +26,10 @@ export async function scenarioResponse(endpoint: string, empty: JsonBodyType): P
       await delay("infinite");
       return undefined;
     case "error":
-      return HttpResponse.json({ message: `The ${endpoint} service did not respond` }, { status: 503 });
+      return HttpResponse.json(
+        { type: "about:blank", title: "Service Unavailable", status: 503, trace_id: null },
+        { status: 503, headers: { "Content-Type": "application/problem+json" } },
+      );
     case "empty":
       return HttpResponse.json(empty);
     default:

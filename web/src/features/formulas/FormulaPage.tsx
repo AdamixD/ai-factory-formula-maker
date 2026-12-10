@@ -3,16 +3,16 @@ import { getFormula } from "@/api/formulas";
 import { useNavigateTo, useRouteParams, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
 import { ErrorState, LoadingState, NotFound } from "@/components/blocks/states";
-import { type Formula, versionKey, versionName } from "@/domain/formula";
+import { type Formula, versionName } from "@/domain/formula";
 import { mayHaveSheet } from "@/domain/sheet";
-import { can } from "@/domain/user";
+import { isMarketingViewer } from "@/domain/user";
 import { useSession } from "@/lib/session-context";
 import { Approval } from "./Approval";
 import { Batch } from "./Batch";
 import { Composition } from "./Composition";
 import { History } from "./History";
 import { InciList } from "./InciList";
-import { formulaSearch, paramKey, versionParam } from "./search";
+import { formulaSearch } from "./search";
 import { useApproval } from "./useApproval";
 import { useComposition } from "./useComposition";
 import { chosenVersion } from "./versions";
@@ -30,23 +30,23 @@ import { VersionsTable } from "./VersionsTable";
 type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; formula: Formula | null };
 
 export function FormulaPage() {
-  const { number = "" } = useRouteParams();
+  const { formulaId = "" } = useRouteParams();
   const { user } = useSession();
   const navigateTo = useNavigateTo();
-  const withWork = user ? can(user.role, "formulas.viewWork") : false;
+  const withWork = user ? !isMarketingViewer(user) : false;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    getFormula(number).then(
+    getFormula(formulaId).then(
       (formula) => live && setLoad({ status: "ready", formula }),
       () => live && setLoad({ status: "failed" }),
     );
     return () => {
       live = false;
     };
-  }, [number, attempt]);
+  }, [formulaId, attempt]);
 
   const retry = () => {
     setLoad({ status: "loading" });
@@ -55,12 +55,12 @@ export function FormulaPage() {
   // The composition of the chosen version, shared by "Skład" and "Partia" (US-07, FR-17).
   const [search, setSearch] = useUrlState(formulaSearch);
   const formula = load.status === "ready" ? load.formula : null;
-  const chosen = formula ? chosenVersion(formula, paramKey(search.version), user?.id ?? null) : undefined;
-  const chosenKey = chosen ? versionKey(chosen) : null;
+  const chosen = formula ? chosenVersion(formula, search.version, user?.id ?? null) : undefined;
+  const chosenId = chosen?.id ?? null;
   const chosenName = chosen ? versionName(chosen) : "";
-  const composition = useComposition(number, withWork ? chosenKey : null);
+  const composition = useComposition(withWork ? chosenId : null);
   const approval = useApproval({
-    formula: formula ?? { number, name: "", versions: [] },
+    formula: formula ?? { id: formulaId, formulaNum: "", formulaName: "", formulaStatusCode: "in_use", copiedFrom: null, versions: [] },
     version: chosen,
     user,
     load: composition.load,
@@ -78,13 +78,13 @@ export function FormulaPage() {
   });
 
   if (load.status === "ready" && !load.formula) return <NotFound />;
-  // Loading keeps the page's frame: the header with the number from the address and the sections,
+  // Loading keeps the page's frame: the header and the sections,
   // so nothing jumps when the formula arrives (UX-STATE-03); a failure is one error with a retry
   // under the header (UX-STATE-04).
   return (
     <PageContainer>
       <PageHeader
-        title={formula ? `${formula.number} ${formula.name}` : number}
+        title={formula ? `${formula.formulaNum} ${formula.formulaName}` : "Receptura"}
         description="Szczegóły receptury"
       />
       {load.status === "failed" ? (
@@ -97,8 +97,8 @@ export function FormulaPage() {
               title="Skład INCI"
               description={`Składniki wersji${chosen ? ` ${chosenName}` : ""} od największego udziału, jak na opakowaniu; bez udziałów.`}
             >
-              {formula && chosenKey ? (
-                <InciList key={`${number}/${chosenKey}`} number={number} version={chosenKey} superseded={chosen?.state === "superseded"} />
+              {formula && chosenId ? (
+                <InciList key={chosenId} version={chosenId} superseded={chosen?.versionStatusCode === "superseded"} />
               ) : (
                 <LoadingState rows={2} label="Wczytywanie składu INCI" />
               )}
@@ -110,7 +110,7 @@ export function FormulaPage() {
               title="Zatwierdzanie"
               description={`Stan wersji${chosen ? ` ${chosenName}` : ""} wybranej w sekcji „Skład” lub „Wersje”, co blokuje jej zatwierdzenie i działania, które możesz wykonać.`}
             >
-              {formula ? <Approval approval={approval} user={user} /> : <LoadingState rows={2} label="Wczytywanie zatwierdzania" />}
+              {formula ? <Approval approval={approval} user={user} formula={formula} /> : <LoadingState rows={2} label="Wczytywanie zatwierdzania" />}
             </PageSection>
           ) : null}
           {withWork ? (
@@ -133,10 +133,10 @@ export function FormulaPage() {
               {formula ? (
                 <Batch
                   load={composition.load}
-                  name={chosenName}
+                  name={`${formula.formulaNum} ${chosenName}`}
                   param={search.batch}
                   onParamChange={(batch) => setSearch({ batch }, { replace: true })}
-                  sheet={chosenKey && mayHaveSheet(chosen) ? { number, version: versionParam(chosenKey) } : null}
+                  sheet={chosenId && mayHaveSheet(chosen) ? { formulaId, version: chosenId } : null}
                 />
               ) : (
                 <LoadingState rows={4} label="Wczytywanie partii" />
@@ -157,11 +157,11 @@ export function FormulaPage() {
                 formula={formula}
                 user={user}
                 withWork={withWork}
-                chosen={chosenKey}
-                onChoose={(key) => setSearch({ version: versionParam(key) })}
-                onCreated={(changed, key) => {
+                chosen={chosenId}
+                onChoose={(id) => setSearch({ version: id })}
+                onCreated={(changed, id) => {
                   setLoad({ status: "ready", formula: changed });
-                  setSearch({ version: versionParam(key) });
+                  setSearch({ version: id });
                 }}
               />
             ) : (

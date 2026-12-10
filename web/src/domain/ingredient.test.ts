@@ -1,93 +1,102 @@
 import { describe, expect, it } from "vitest";
-import { effectiveLimit, IngredientSchema, ingredientIdOf, type Limit, limitInputSchema, oldestVerification, toVerify } from "./ingredient";
+import { effectiveLimit, IngredientSchema, type Limit, oldestVerification, toVerify } from "./ingredient";
 
-// The effective limit and "to verify" (FR-28, FR-29, BR-05, BR-21; research.md R2).
+// The effective limit and "to verify" (FR-28, FR-29, BR-05, BR-21; research.md R2). The rules of
+// what regulatory enters (the limit's form, its source, the verification date, the INCI name) are
+// vectors (src/domain/invariants.test.ts).
 
-const changed = { by: null, at: "2026-12-03T08:00:00Z" };
-const limit = (partial: Partial<Limit> & Pick<Limit, "kind" | "form">): Limit => ({
-  productType: "leave-on",
-  source: "test",
-  verifiedAt: "2026-09-02",
-  changed,
+type Form = Pick<Limit, "limitFormCode" | "maxSharePct" | "conditionDesc">;
+const num = (maxSharePct: string): Form => ({ limitFormCode: "number", maxSharePct, conditionDesc: null });
+const text = (conditionDesc: string): Form => ({ limitFormCode: "text", maxSharePct: null, conditionDesc });
+const notRestricted: Form = { limitFormCode: "not_restricted", maxSharePct: null, conditionDesc: null };
+
+const limit = (kind: Limit["limitKindCode"], form: Form, partial: Partial<Limit> = {}): Limit => ({
+  limitKindCode: kind,
+  productTypeCode: "leave_on",
+  ...form,
+  sourceDesc: "test",
+  verificationDate: "2026-09-02",
+  changedBy: null,
+  lastChangeTs: "2026-12-03T08:00:00Z",
   ...partial,
 });
 
 describe("effectiveLimit", () => {
   it("is missing without a limit for the product type", () => {
-    expect(effectiveLimit([], "leave-on")).toEqual({ state: "missing" });
-    expect(effectiveLimit([limit({ kind: "legal", form: { type: "number", value: 1 }, productType: "rinse-off" })], "leave-on")).toEqual({ state: "missing" });
+    expect(effectiveLimit([], "leave_on")).toEqual({ appliedLimitStateCode: "missing", conditions: [] });
+    expect(effectiveLimit([limit("legal", num("1"), { productTypeCode: "rinse_off" })], "leave_on")).toEqual({ appliedLimitStateCode: "missing", conditions: [] });
   });
 
   it("takes the lower number and names its kind (Phenoxyethanol leave-on 0.8 internal)", () => {
-    const limits = [limit({ kind: "legal", form: { type: "number", value: 1 } }), limit({ kind: "internal", form: { type: "number", value: 0.8 } })];
-    expect(effectiveLimit(limits, "leave-on")).toEqual({ state: "number", value: 0.8, kind: "internal", withCondition: false });
+    expect(effectiveLimit([limit("legal", num("1")), limit("internal", num("0.8"))], "leave_on")).toEqual({
+      appliedLimitStateCode: "number",
+      maxSharePct: "0.8",
+      limitKindCode: "internal",
+      conditions: [],
+    });
   });
 
   it("names the legal limit when both numbers are equal", () => {
-    const limits = [limit({ kind: "internal", form: { type: "number", value: 1 } }), limit({ kind: "legal", form: { type: "number", value: 1 } })];
-    expect(effectiveLimit(limits, "leave-on")).toMatchObject({ value: 1, kind: "legal" });
+    expect(effectiveLimit([limit("internal", num("1")), limit("legal", num("1"))], "leave_on")).toMatchObject({ maxSharePct: "1", limitKindCode: "legal" });
   });
 
-  it("keeps the number and marks a text condition that must be acknowledged as well", () => {
-    const limits = [limit({ kind: "legal", form: { type: "number", value: 1 } }), limit({ kind: "internal", form: { type: "text", text: "q.s. do pH 5,0–5,5" } })];
-    expect(effectiveLimit(limits, "leave-on")).toEqual({ state: "number", value: 1, kind: "legal", withCondition: true });
+  it("keeps the number and lists a text condition that must be acknowledged as well", () => {
+    expect(effectiveLimit([limit("legal", num("1")), limit("internal", text("q.s. do pH 5,0–5,5"))], "leave_on")).toEqual({
+      appliedLimitStateCode: "number",
+      maxSharePct: "1",
+      limitKindCode: "legal",
+      conditions: [{ limitKindCode: "internal", conditionDesc: "q.s. do pH 5,0–5,5" }],
+    });
   });
 
   it("shows text conditions when there is no number, legal first", () => {
-    const limits = [limit({ kind: "internal", form: { type: "text", text: "b" } }), limit({ kind: "legal", form: { type: "text", text: "wg IFRA" } })];
-    expect(effectiveLimit(limits, "leave-on")).toEqual({ state: "text", texts: [{ kind: "legal", text: "wg IFRA" }, { kind: "internal", text: "b" }] });
+    expect(effectiveLimit([limit("internal", text("b")), limit("legal", text("wg IFRA"))], "leave_on")).toEqual({
+      appliedLimitStateCode: "text",
+      conditions: [
+        { limitKindCode: "legal", conditionDesc: "wg IFRA" },
+        { limitKindCode: "internal", conditionDesc: "b" },
+      ],
+    });
   });
 
   it("is not restricted when the only limits are not restricted", () => {
-    expect(effectiveLimit([limit({ kind: "legal", form: { type: "not-restricted" } })], "leave-on")).toEqual({ state: "not-restricted" });
+    expect(effectiveLimit([limit("legal", notRestricted)], "leave_on")).toEqual({ appliedLimitStateCode: "not_restricted", conditions: [] });
   });
 
   it("ignores a not-restricted limit next to a number", () => {
-    const limits = [limit({ kind: "legal", form: { type: "not-restricted" } }), limit({ kind: "internal", form: { type: "number", value: 2 } })];
-    expect(effectiveLimit(limits, "leave-on")).toMatchObject({ state: "number", value: 2, kind: "internal" });
+    expect(effectiveLimit([limit("legal", notRestricted), limit("internal", num("2"))], "leave_on")).toMatchObject({
+      appliedLimitStateCode: "number",
+      maxSharePct: "2",
+      limitKindCode: "internal",
+    });
   });
 });
 
 describe("verification", () => {
-  const both = (form: Limit["form"], verifiedAt: string | null) => [
-    limit({ kind: "internal", form, verifiedAt }),
-    limit({ kind: "internal", form, verifiedAt, productType: "rinse-off" }),
+  const both = (form: Form, verificationDate: string | null) => [
+    limit("internal", form, { verificationDate }),
+    limit("internal", form, { verificationDate, productTypeCode: "rinse_off" }),
   ];
 
   it("is the oldest date, or none when a limit has none", () => {
-    expect(oldestVerification([limit({ kind: "legal", form: { type: "number", value: 1 }, verifiedAt: "2026-09-02" }), limit({ kind: "internal", form: { type: "number", value: 1 }, verifiedAt: "2026-06-15" })])).toBe("2026-06-15");
-    expect(oldestVerification(both({ type: "not-restricted" }, null))).toBeNull();
+    expect(oldestVerification([limit("legal", num("1"), { verificationDate: "2026-09-02" }), limit("internal", num("1"), { verificationDate: "2026-06-15" })])).toBe("2026-06-15");
+    expect(oldestVerification(both(notRestricted, null))).toBeNull();
     expect(oldestVerification([])).toBeNull();
   });
 
   it("waits for regulatory when a product type is missing or a limit has no date", () => {
     expect(toVerify([])).toBe(true);
-    expect(toVerify([limit({ kind: "internal", form: { type: "number", value: 1 } })])).toBe(true);
-    expect(toVerify(both({ type: "not-restricted" }, null))).toBe(true);
-    expect(toVerify(both({ type: "number", value: 1 }, "2026-09-02"))).toBe(false);
+    expect(toVerify([limit("internal", num("1"))])).toBe(true);
+    expect(toVerify(both(notRestricted, null))).toBe(true);
+    expect(toVerify(both(num("1"), "2026-09-02"))).toBe(false);
   });
 });
 
-describe("schemas", () => {
+describe("IngredientSchema", () => {
   it("allows one limit per kind and product type (BR-21)", () => {
-    const twice = [limit({ kind: "legal", form: { type: "number", value: 1 } }), limit({ kind: "legal", form: { type: "number", value: 2 } })];
-    expect(IngredientSchema.safeParse({ id: "x", inci: "X", limits: twice, changed }).success).toBe(false);
-  });
-
-  it("checks a limit as regulatory enters it", () => {
-    const schema = limitInputSchema("2026-12-03");
-    const ok = { form: { type: "number", value: 0.3 }, source: "CosIng", verifiedAt: "2026-12-03" };
-    expect(schema.safeParse(ok).success).toBe(true);
-    expect(schema.safeParse({ ...ok, form: { type: "number", value: 0.0005 } }).success).toBe(false);
-    expect(schema.safeParse({ ...ok, form: { type: "number", value: 101 } }).success).toBe(false);
-    expect(schema.safeParse({ ...ok, form: { type: "number", value: 0 } }).success).toBe(false);
-    expect(schema.safeParse({ ...ok, verifiedAt: "2026-12-04" }).success).toBe(false);
-    expect(schema.safeParse({ ...ok, source: " " }).success).toBe(false);
-    expect(schema.safeParse({ ...ok, form: { type: "text", text: "" } }).success).toBe(false);
-  });
-
-  it("makes an id from an INCI name", () => {
-    expect(ingredientIdOf("Caprylic/Capric Triglyceride")).toBe("caprylic-capric-triglyceride");
-    expect(ingredientIdOf(" Żółć ")).toBe("zolc");
+    const twice = [limit("legal", num("1")), limit("legal", num("2"))];
+    const ingredient = { id: "00000007-0000-4000-8000-000000000001", inciName: "X", limits: twice, changedBy: null, lastChangeTs: "2026-12-03T08:00:00Z", rawMaterials: [] };
+    expect(IngredientSchema.safeParse(ingredient).success).toBe(false);
+    expect(IngredientSchema.safeParse({ ...ingredient, limits: twice.slice(0, 1) }).success).toBe(true);
   });
 });

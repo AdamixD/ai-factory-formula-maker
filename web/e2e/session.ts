@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { PERSON_IDS } from "./ids";
 
 /**
  * The fixed time of the product's tests: after the last sample event (KN-07 v3 B was submitted on
@@ -17,9 +18,9 @@ export async function signedInAs(page: Page, userId: string) {
 }
 
 export const PEOPLE = {
-  technologist: "u-tomasz-wrobel",
-  senior: "u-anna-kowal",
-  head: "u-piotr-nowicki",
-  regulatory: "u-ewa-lis",
-  marketing: "u-julia-bak",
+  technologist: PERSON_IDS.tomasz,
+  senior: PERSON_IDS.anna,
+  head: PERSON_IDS.piotr,
+  regulatory: PERSON_IDS.ewa,
+  marketing: PERSON_IDS.julia,
 } as const;

@@ -1,30 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { can, ROLES, type Right, UserSchema } from "./user";
+import { GROUPS, groupsOf, hasRole, initialsOf, isMarketingViewer, type Role, ROLES, ROLES_OF_GROUP } from "./user";
 
-describe("rights per role (FR-20)", () => {
-  const table: Record<Right, string[]> = {
-    "formulas.view": [...ROLES],
-    "formulas.viewWork": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],
-    "formulas.edit": ["technologist", "senior-technologist"],
-    "rawMaterials.view": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],
-    "rawMaterials.edit": ["senior-technologist"],
-    "ingredients.view": ["technologist", "senior-technologist", "head-of-rd", "regulatory"],
-    "ingredients.edit": ["regulatory"],
-    "formulas.review": ["senior-technologist", "head-of-rd"],
-    "deviations.decide": ["head-of-rd"],
+// The application roles of the directory groups (FR-20, ADR-0002) and what they allow.
+
+describe("the application roles of each directory group (ADR-0002)", () => {
+  const table: Record<Role, string[]> = {
+    "Formula.Viewer": [...GROUPS],
+    "Formula.Reader": ["technologist", "senior_technologist", "head_of_rd", "regulatory"],
+    "Formula.Author": ["technologist", "senior_technologist"],
+    "Formula.Reviewer": ["senior_technologist", "head_of_rd"],
+    "Deviation.Decider": ["head_of_rd"],
+    "RawMaterial.Reader": ["technologist", "senior_technologist", "head_of_rd", "regulatory"],
+    "RawMaterial.Editor": ["senior_technologist"],
+    "Ingredient.Reader": ["technologist", "senior_technologist", "head_of_rd", "regulatory"],
+    "Ingredient.Editor": ["regulatory"],
   };
 
-  for (const [right, roles] of Object.entries(table) as Array<[Right, string[]]>) {
-    it(`gives ${right} to ${roles.join(", ")} only`, () => {
-      expect(ROLES.filter((role) => can(role, right))).toEqual(roles);
+  for (const role of ROLES) {
+    it(`gives ${role} to ${table[role].join(", ")} only`, () => {
+      expect(GROUPS.filter((group) => hasRole({ roles: [...ROLES_OF_GROUP[group]] }, role))).toEqual(table[role]);
     });
   }
+
+  it("reads a group back from its roles, and a marketing viewer from the missing Formula.Reader", () => {
+    for (const group of GROUPS) expect(groupsOf([...ROLES_OF_GROUP[group]])).toEqual([group]);
+    expect(isMarketingViewer({ roles: ["Formula.Viewer"] })).toBe(true);
+    expect(isMarketingViewer({ roles: [...ROLES_OF_GROUP.technologist] })).toBe(false);
+  });
 });
 
-describe("UserSchema", () => {
-  it("accepts a person with Polish initials and refuses an unknown role", () => {
-    expect(UserSchema.parse({ id: "u-ewa-lis", name: "Ewa Lis", initials: "EL", role: "regulatory" }).name).toBe("Ewa Lis");
-    expect(UserSchema.parse({ id: "u-julia-bak", name: "Julia Bąk", initials: "JB", role: "marketing" }).initials).toBe("JB");
-    expect(UserSchema.safeParse({ id: "u-x", name: "X", initials: "X", role: "viewer" }).success).toBe(false);
+describe("initialsOf", () => {
+  it("takes the first letters of the last two words that start with a capital", () => {
+    expect(initialsOf("Ewa Lis")).toBe("EL");
+    expect(initialsOf("Julia Bąk")).toBe("JB");
+    expect(initialsOf("dr Piotr Nowicki")).toBe("PN");
   });
 });

@@ -7,11 +7,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type Batch as BatchOf, type BatchUnit, batchOf, batchOfParam, DEFAULT_BATCH } from "@/domain/batch";
-import { type Composition, fromThousandths, type Phase, shareOf, type Total as TotalOf, totalOf } from "@/domain/composition";
+import { type Composition, type Phase, shareOf } from "@/domain/composition";
+import { thousandthsOf } from "@/domain/decimal";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { DefinitionRow } from "@/lib/definition";
 import { SizeField } from "./BatchSize";
-import { type Format, massText, phaseName, shareText } from "./labels";
+import { type Format, massText, phaseName, thousandthsText } from "./labels";
 import type { CompositionLoad } from "./useComposition";
 
 // "Partia" of a formula's page (US-07; FR-17; specs/018-batch-scaling research R5): the chosen
@@ -26,7 +27,7 @@ function differenceText(format: Format, difference: number, unit: BatchUnit): st
   return difference < 0 ? `−${text}` : difference > 0 ? `+${text}` : text;
 }
 
-function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: BatchOf; total: TotalOf; format: Format }) {
+function PhaseRows({ phase, batch, format }: { phase: Phase; batch: BatchOf; format: Format }) {
   return (
     <TableBody>
       <TableRow className="bg-muted/50 hover:bg-muted/50">
@@ -36,16 +37,16 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
       </TableRow>
       {phase.lines.map((line) => {
         const scaled = batch.lines.find((l) => l.lineId === line.id);
-        const share = shareOf(line, total);
+        const share = shareOf(line);
         return (
           <TableRow key={line.id}>
             <TableCell className="whitespace-normal">
-              <span className="font-mono font-medium">{line.rawMaterial.code}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
+              <span className="font-mono font-medium">{line.rawMaterial.rawMaterialCode}</span> <span className="font-medium">{line.rawMaterial.tradeName}</span>
             </TableCell>
             <TableCell className="text-right">
               <span className="inline-flex items-center justify-end gap-2 tabular-nums">
-                {line.qs ? <StatusBadge label="q.s." tone="info" /> : null}
-                {share === null ? "–" : shareText(format, share)}
+                {line.qsFlag ? <StatusBadge label="q.s." tone="info" /> : null}
+                {share === null ? "–" : thousandthsText(format, share)}
               </span>
             </TableCell>
             <TableCell className="text-right tabular-nums">{scaled?.mass == null ? "–" : massText(format, scaled.mass, batch.unit)}</TableCell>
@@ -56,10 +57,10 @@ function PhaseRows({ phase, batch, total, format }: { phase: Phase; batch: Batch
   );
 }
 
-function BatchTable({ composition, total, batch, name }: { composition: Composition; total: TotalOf; batch: BatchOf; name: string }) {
+function BatchTable({ composition, batch, name }: { composition: Composition; batch: BatchOf; name: string }) {
   const format = useFormat();
   return (
-    <Table aria-label={`Partia receptury ${composition.number} ${name}`}>
+    <Table aria-label={`Partia receptury ${name}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Surowiec</TableHead>
@@ -68,7 +69,7 @@ function BatchTable({ composition, total, batch, name }: { composition: Composit
         </TableRow>
       </TableHeader>
       {composition.phases.map((phase) => (
-        <PhaseRows key={phase.letter} phase={phase} batch={batch} total={total} format={format} />
+        <PhaseRows key={phase.id} phase={phase} batch={batch} format={format} />
       ))}
       <TableFooter>
         <TableRow>
@@ -95,16 +96,16 @@ function Summary({ batch }: { batch: BatchOf }) {
   );
 }
 
-/** The sheet of the chosen version: its formula and the address form of its key ("v2"), or null when it is not approved. */
-export type SheetTarget = { number: string; version: string } | null;
+/** The sheet of the chosen version: its formula's id and its own, or null when it is not approved. */
+export type SheetTarget = { formulaId: string; version: string } | null;
 
 function SheetAction({ sheet, param }: { sheet: SheetTarget; param: string }) {
   if (!sheet) return <p className="text-muted-foreground">Kartę receptury można przygotować tylko dla zatwierdzonej wersji.</p>;
   return (
     <div>
       <Link
-        to="/formulas/$number/sheet"
-        params={{ number: sheet.number }}
+        to="/formulas/$formulaId/sheet"
+        params={{ formulaId: sheet.formulaId }}
         search={{ version: sheet.version, batch: param }}
         className={buttonVariants({ variant: "outline" })}
       >
@@ -115,7 +116,7 @@ function SheetAction({ sheet, param }: { sheet: SheetTarget; param: string }) {
   );
 }
 
-/** `name`: the chosen version's name, such as "v3 A" (US-06); `sheet`: its formula sheet (US-08). */
+/** `name`: the formula number and the chosen version's name, such as "KN-07 v3 A" (US-06); `sheet`: its formula sheet (US-08). */
 export function Batch({
   load,
   name,
@@ -132,8 +133,8 @@ export function Batch({
   const format = useFormat();
   const size = (batchOfParam(param) ?? DEFAULT_BATCH).size;
   const composition = load.status === "ready" ? load.composition : null;
-  const total = useMemo(() => (composition ? totalOf(composition) : null), [composition]);
-  const batch = useMemo(() => (composition && total ? batchOf(composition.phases, size, total) : null), [composition, size, total]);
+  const total = composition?.total ?? null;
+  const batch = useMemo(() => (composition ? batchOf(composition.phases, size) : null), [composition, size]);
   const hasLines = composition?.phases.some((p) => p.lines.length > 0) ?? false;
   return (
     <div className="grid gap-4">
@@ -151,7 +152,7 @@ export function Batch({
           {total.status === "overflow" ? (
             <Alert variant="destructive">
               <CircleAlertIcon />
-              <AlertTitle>Pozostałe składniki przekraczają 100 % o {shareText(format, fromThousandths(total.difference))} %</AlertTitle>
+              <AlertTitle>Pozostałe składniki przekraczają 100 % o {thousandthsText(format, thousandthsOf(total.differenceSharePct))} %</AlertTitle>
               <AlertDescription>Woda q.s. nie ma masy, więc masy nie dają pełnej partii.</AlertDescription>
             </Alert>
           ) : total.status !== "within" ? (
@@ -162,15 +163,15 @@ export function Batch({
                 <span className="flex flex-wrap items-center gap-2">
                   {/* amber like the total of "Skład" (spec FR-005); the catalogue's Alert has no warning variant */}
                   <StatusBadge
-                    label={`${total.status === "missing" ? "Brakuje" : "Nadmiar"} ${shareText(format, fromThousandths(total.difference))} %`}
+                    label={`${total.status === "missing" ? "Brakuje" : "Nadmiar"} ${thousandthsText(format, thousandthsOf(total.differenceSharePct))} %`}
                     tone="warning"
                   />
-                  <span>Suma składu {shareText(format, fromThousandths(total.total))} %; masy policzono z udziałów.</span>
+                  <span>Suma składu {thousandthsText(format, thousandthsOf(total.totalSharePct))} %; masy policzono z udziałów.</span>
                 </span>
               </AlertDescription>
             </Alert>
           ) : null}
-          <BatchTable composition={composition} total={total} batch={batch} name={name} />
+          <BatchTable composition={composition} batch={batch} name={name} />
           <Summary batch={batch} />
         </>
       )}

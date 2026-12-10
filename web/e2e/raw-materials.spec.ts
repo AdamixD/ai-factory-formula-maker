@@ -1,6 +1,7 @@
 import { useScenario } from "./scenario";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { rawMaterialId } from "./ids";
 
 // US-02 US1 (FR-02, FR-04, FR-20): browse the raw material catalogue.
 const codes = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Surowce" }).locator("tbody tr td:first-child");
@@ -64,7 +65,7 @@ test("the list when loading fails", async ({ page }) => {
 
 test("the details when loading fails", async ({ page }) => {
   await useScenario(page, { rawMaterial: "error" });
-  await page.goto("/raw-materials/S-011");
+  await page.goto(`/raw-materials/${rawMaterialId("S-011")}`);
   await expect(page.getByText("Nie udało się wczytać surowca.")).toBeVisible();
   await checkState(page, "details error");
 });

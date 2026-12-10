@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, versionId } from "./ids";
 
 // US-08 (#37) the formula sheet and the marketing view (FR-19, FR-31; BR-19, BR-20): KN-07 has
 // v2 in force (Anna Kowal, 10 Jul 2026), v1 superseded and the variants v3 A and v3 B at work;
@@ -19,7 +20,7 @@ const noToasts = (page: Page) => expect(page.locator('[data-slot="toast"]')).toH
 test("US1: Anna Kowal opens and prints the sheet of KN-07 v2 at 250 kg", async ({ page }) => {
   test.setTimeout(120_000);
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/formulas/KN-07?version=v2&batch=250kg");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "2")}&batch=250kg`);
   await expect(batch(page).getByRole("link", { name: "Karta receptury" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "Partia of an approved version with the sheet", { region: batch(page) });
 
@@ -52,7 +53,7 @@ test("US1: Anna Kowal opens and prints the sheet of KN-07 v2 at 250 kg", async (
 
 test("US1: the sheet of KR-15 v1 lists its accepted deviation", async ({ page }) => {
   await signedInAs(page, PEOPLE.regulatory);
-  await page.goto("/formulas/KR-15/sheet");
+  await page.goto(`/formulas/${formulaId("KR-15")}/sheet`);
   const kr15 = sheet(page, "KR-15 Krem na noc");
   await expect(kr15).toContainText("Zaakceptowane odstępstwo: Phenoxyethanol 0,950 % (dr Piotr Nowicki, 18 wrz 2026)", { timeout: 15_000 });
   await checkState(page, "sheet of KR-15 v1 with its deviation", { region: kr15 });
@@ -61,19 +62,19 @@ test("US1: the sheet of KR-15 v1 lists its accepted deviation", async ({ page })
 test("US2: a superseded version says so, a variant at work has no sheet", async ({ page }) => {
   test.setTimeout(90_000);
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/formulas/KN-07/sheet?version=v1");
+  await page.goto(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "1")}`);
   await expect(sheet(page)).toContainText("Wersja nieobowiązująca – zastąpiona przez v2 10 lip 2026", { timeout: 15_000 });
   await checkState(page, "sheet of the superseded KN-07 v1", { region: sheet(page).locator("header") });
 
-  await page.goto("/formulas/KN-07/sheet?version=v3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}/sheet?version=${versionId("KN-07", "3A")}`);
   await expect(empty(page)).toContainText("Kartę receptury można przygotować tylko dla zatwierdzonej wersji", { timeout: 15_000 });
   await checkState(page, "sheet refused for a draft", { region: empty(page) });
 
-  await page.goto("/formulas/XX-99/sheet");
+  await page.goto("/formulas/00000002-0000-4000-8000-999999999999/sheet");
   await expect(empty(page)).toContainText("Nie znaleziono strony", { timeout: 15_000 });
   await checkState(page, "sheet of an unknown formula", { region: empty(page) });
 
-  await page.goto("/formulas/KN-07?version=v3A");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`);
   await expect(batch(page)).toContainText("Kartę receptury można przygotować tylko dla zatwierdzonej wersji.", { timeout: 15_000 });
   await expect(batch(page).getByRole("link", { name: "Karta receptury" })).toHaveCount(0);
 });
@@ -82,7 +83,7 @@ test("US3: Julia Bąk copies the INCI list of KN-07", async ({ page, context }) 
   test.setTimeout(90_000);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signedInAs(page, PEOPLE.marketing);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(inci(page)).toContainText("Aqua, Caprylic/Capric Triglyceride, Glycerin, Niacinamide", { timeout: 15_000 });
   await expect(inci(page)).not.toContainText("%");
   await checkState(page, "INCI list of KN-07 v2 for marketing", { region: inci(page) });
@@ -100,11 +101,11 @@ test("US3: Julia Bąk copies the INCI list of KN-07", async ({ page, context }) 
   await expect(inci(page).getByRole("alert")).toContainText("Nie udało się skopiować składu INCI. Zaznacz tekst i skopiuj go ręcznie.");
   await checkState(page, "INCI list after a failed copy", { region: inci(page) });
 
-  await page.goto("/formulas/KN-07?version=v1");
+  await page.goto(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "1")}`);
   await expect(inci(page)).toContainText("Wersja nieobowiązująca", { timeout: 15_000 });
   await checkState(page, "INCI list of the superseded KN-07 v1 for marketing", { region: inci(page) });
 
-  await page.goto("/formulas/KN-07/sheet");
+  await page.goto(`/formulas/${formulaId("KN-07")}/sheet`);
   await expect(page.getByRole("heading", { level: 1, name: "Brak dostępu" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "sheet not for marketing", { region: empty(page) });
 });

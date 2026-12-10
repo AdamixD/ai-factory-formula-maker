@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { refusalOf } from "@/api/client";
 import { createIngredient, getIngredient, renameIngredient } from "@/api/ingredients";
 import { FormInput, FormPage, FormPageLoading, FormSection, type SubmitResult } from "@/components/blocks/form-page";
 import { useNavigateTo, useRouteParams } from "@/components/blocks/navigation";
 import { PageContainer, PageHeader } from "@/components/blocks/page";
 import { ErrorState, NotFound } from "@/components/blocks/states";
 import { toast } from "@/components/ui/toast";
-import { type IngredientDetails, type IngredientInput, IngredientInputSchema } from "@/domain/ingredient";
+import { type Ingredient, type IngredientInput, IngredientInputSchema } from "@/domain/ingredient";
+import { fieldTexts, refusalText } from "@/lib/refusals";
 
 // Add an ingredient or correct its INCI name (US-02 US4; FR-28, BR-23). A new ingredient starts
 // with every limit missing; a name can change only while no raw material consists of it.
 
-type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: IngredientDetails | null };
+type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: Ingredient | null };
 
 export function IngredientForm() {
-  const { id } = useRouteParams();
+  const { ingredientId: id } = useRouteParams();
   const navigateTo = useNavigateTo();
   const [load, setLoad] = useState<Load>(id ? { status: "loading" } : { status: "ready", ingredient: null });
   const [attempt, setAttempt] = useState(0);
-  const saved = useRef<IngredientDetails | null>(null);
+  const saved = useRef<Ingredient | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -39,9 +39,10 @@ export function IngredientForm() {
     try {
       saved.current = id ? await renameIngredient(id, values) : await createIngredient(values);
     } catch (error) {
-      const refusal = refusalOf(error);
-      if (refusal?.field && refusal.message) return { fieldErrors: { [refusal.field]: refusal.message } };
-      if (refusal?.message) return { formError: refusal.message };
+      const fields = fieldTexts(error);
+      if (Object.keys(fields).length > 0) return { fieldErrors: fields };
+      const refused = refusalText(error, { "ingredient-in-use": "Składnik jest w składzie surowców, więc jego nazwy nie można zmienić." });
+      if (refused) return { fieldErrors: { inciName: refused } };
       throw error;
     }
   }
@@ -49,7 +50,7 @@ export function IngredientForm() {
   function onSuccess() {
     const result = saved.current;
     if (!result) return;
-    toast.add({ title: id ? `Zmieniono nazwę na ${result.inci}` : `Dodano składnik ${result.inci}`, type: "success" });
+    toast.add({ title: id ? `Zmieniono nazwę na ${result.inciName}` : `Dodano składnik ${result.inciName}`, type: "success" });
     navigateTo(`/ingredients/${encodeURIComponent(result.id)}`);
   }
 
@@ -72,14 +73,14 @@ export function IngredientForm() {
       ) : (
         <FormPage
           schema={IngredientInputSchema}
-          defaultValues={{ inci: ingredient?.inci ?? "" }}
+          defaultValues={{ inciName: ingredient?.inciName ?? "" }}
           onSubmit={onSubmit}
           onSuccess={onSuccess}
           submitLabel={id ? "Zapisz nazwę" : "Dodaj składnik"}
           cancelTo="/ingredients"
         >
           <FormSection title="Składnik" description="Nazwa INCI tak, jak ją zapisuje dział regulatory.">
-            <FormInput name="inci" label="Nazwa INCI" description="Np. Panthenol. Nazwa nie może powtarzać istniejącej (bez względu na wielkość liter)." />
+            <FormInput name="inciName" label="Nazwa INCI" description="Np. Panthenol. Nazwa nie może powtarzać istniejącej (bez względu na wielkość liter)." />
           </FormSection>
         </FormPage>
       )}

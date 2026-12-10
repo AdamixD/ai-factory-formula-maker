@@ -1,32 +1,57 @@
 import { HttpResponse } from "msw";
 import type { z } from "zod";
-import type { Change } from "@/domain/change";
-import { can, type Right, type User } from "@/domain/user";
-import { sessionUser, unauthorised } from "./session";
+import { type CurrentUser, hasRole, type Role } from "@/domain/user";
+import { sessionUser } from "./session";
 
-// What every mock handler answers as a real API would: 401 without a session, 403 without the
-// right, 400 `{ field, message }` for invalid input, 409 `{ field?, message }` when a rule refuses
-// the change, 404 for an unknown record.
+// What every mock handler answers as the API of contracts/openapi.yaml would: RFC 9457 problem
+// documents (GR-ERR-003) with core's Problem – 401 without a session, 403 without the operation's
+// application role or when a rule about who acted refuses (BR-09), 404 for an unknown record, 409
+// with the refusal's `code` when a rule over stored state refuses, 422 with one `errors[]` entry
+// (`pointer`, `code`) per invalid field. A code is the vector's error code when an invariant
+// refuses (section Invariants of the contract).
 
-export const changeBy = (user: User): Change => ({ by: { id: user.id, name: user.name }, at: new Date().toISOString() });
+const TITLES: Record<number, string> = { 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 422: "Unprocessable Content", 503: "Service Unavailable" };
 
-export const invalid = (field: string, message: string) => HttpResponse.json({ field, message }, { status: 400 });
-export const refused = (message: string, field?: string) => HttpResponse.json(field ? { field, message } : { message }, { status: 409 });
-export const notFound = (what: string) => HttpResponse.json({ message: `No such ${what}` }, { status: 404 });
-export const forbidden = (message = "Not allowed for this role") => HttpResponse.json({ message }, { status: 403 });
+export type ProblemError = { pointer: string; code: string; detail: string };
 
-/** The signed-in person with `right`, or the response that refuses the request. */
-export function authorise(right: Right): User | Response {
+/** A problem document; a 5xx carries only type, title, status and trace_id (GR-ERR-004). */
+export function problem(status: number, extra: { detail?: string; code?: string; errors?: ProblemError[] } = {}): Response {
+  const body = { type: "about:blank", title: TITLES[status] ?? "Error", status, ...(status >= 500 ? { trace_id: null } : extra) };
+  return HttpResponse.json(body, { status, headers: { "Content-Type": "application/problem+json" } });
+}
+
+export const unauthorised = () => problem(401, { detail: "Sign in first." });
+export const forbidden = (detail = "The caller lacks the operation's application role.") => problem(403, { detail });
+export const notFound = (what: string) => problem(404, { detail: `No such ${what}.` });
+
+/** A rule over stored state refuses the step: 409 with the refusal's code (contract Conflict). */
+export const refused = (code: string, detail: string) => problem(409, { code, detail });
+
+/** Invalid fields: 422 with one entry per field (contract ValidationFailed). */
+export const invalid = (...errors: ProblemError[]) => problem(422, { detail: "The request is not valid.", errors });
+
+/** The signed-in user with the operation's application role, or the response that refuses the request. */
+export function authorise(role: Role): CurrentUser | Response {
   const user = sessionUser();
   if (!user) return unauthorised();
-  if (!can(user.role, right)) return forbidden();
+  if (!hasRole(user, role)) return forbidden();
   return user;
 }
 
-/** The parsed body, or a 400 naming the first invalid field. */
+/**
+ * The parsed body, or a 422 naming every invalid field: its JSON Pointer and the vector's error code
+ * of a refine (`params.code`), otherwise Zod's issue code, as the backend gives Pydantic's error type.
+ */
 export async function parse<T>(request: Request, schema: z.ZodType<T>): Promise<T | Response> {
   const result = schema.safeParse(await request.json().catch(() => undefined));
   if (result.success) return result.data;
-  const issue = result.error.issues[0];
-  return invalid(issue?.path.map(String).join(".") || "body", issue?.message ?? "Invalid input");
+  return invalid(
+    ...result.error.issues.map((issue) => {
+      const own: unknown = issue.code === "custom" ? issue.params?.code : undefined;
+      return { pointer: `/${issue.path.map(String).join("/")}`.replace(/\/$/, ""), code: typeof own === "string" ? own : issue.code, detail: issue.message };
+    }),
+  );
 }
+
+/** Now, as the API stamps a change. */
+export const now = () => new Date().toISOString();

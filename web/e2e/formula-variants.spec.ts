@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PEOPLE, signedInAs } from "./session";
 import { checkState, expect, test } from "./state";
+import { formulaId, PERSON_IDS, versionId } from "./ids";
 
 // US-06 (#29) parallel variants and the comparison of two variants (FR-32, FR-36): KN-07 has v2
 // in force, v3 A (draft, Tomasz Wróbel) and v3 B (submitted, Kamil Duda). Every state captures its
@@ -29,7 +30,7 @@ async function compare(page: Page, first: string, second: string) {
 test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({ page }) => {
   test.setTimeout(240_000); // nine states; the pinned container runs it under emulation
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await expect(page.getByRole("table", { name: "Skład receptury KN-07 v3 A" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "KN-07 versions with two variants", { region: versions(page) });
 
@@ -96,21 +97,21 @@ test("US1 and US3: a new variant from v2, then v3 A and v3 B compared", async ({
 
 test("US3: Porównanie of an unknown version, and none for marketing", async ({ page }) => {
   await signedInAs(page, PEOPLE.senior);
-  await page.goto("/formulas/KN-07/compare?left=v3A&right=v9Z");
+  await page.goto(`/formulas/${formulaId("KN-07")}/compare?left=${versionId("KN-07", "3A")}&right=00000003-0000-4000-8000-999999999999`);
   const empty = page.locator('[data-slot="empty"]');
   await expect(empty).toContainText("Nie ma czego porównać", { timeout: 15_000 });
   await checkState(page, "comparison of an unknown version", { region: empty });
 
   await signedInAs(page, PEOPLE.marketing);
-  await page.goto("/formulas/KN-07/compare?left=v1&right=v2");
+  await page.goto(`/formulas/${formulaId("KN-07")}/compare?left=${versionId("KN-07", "1")}&right=${versionId("KN-07", "2")}`);
   await expect(page.getByRole("heading", { level: 1, name: "Brak dostępu" })).toBeVisible({ timeout: 15_000 });
   await checkState(page, "comparison not for marketing", { region: empty });
 });
 
 test("US1: TN-03 starts a variant from a chosen open variant, and stops at Z", async ({ page }) => {
   test.setTimeout(120_000);
-  await signedInAs(page, "u-kamil-duda");
-  await page.goto("/formulas/TN-03");
+  await signedInAs(page, PERSON_IDS.kamil);
+  await page.goto(`/formulas/${formulaId("TN-03")}`);
   await versions(page).getByRole("button", { name: "Nowy wariant" }).click({ timeout: 15_000 });
   const create = page.getByRole("dialog", { name: "Utworzyć wariant v1 B?" });
   await expect(create.getByLabel("Kopia wariantu")).toContainText("v1 A · Szkic · Kamil Duda");
@@ -141,7 +142,7 @@ test("US2: approving v3 B closes v3 A as not selected", async ({ page }) => {
   test.setTimeout(180_000);
   // Tomasz Wróbel asks for a deviation on v3 A first, so its request expires with the variant (AC US2/3).
   await signedInAs(page, PEOPLE.technologist);
-  await page.goto("/formulas/KN-07");
+  await page.goto(`/formulas/${formulaId("KN-07")}`);
   await limits(page).getByRole("button", { name: "Poproś o odstępstwo: Phenoxyethanol" }).click({ timeout: 15_000 });
   const request = page.getByRole("dialog", { name: "Odstępstwo: Phenoxyethanol", exact: true });
   await request.getByLabel("Uzasadnienie").fill("Konserwacja przy pH 6,0 wymaga 0,90 %.");

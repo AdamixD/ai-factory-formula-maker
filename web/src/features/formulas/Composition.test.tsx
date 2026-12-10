@@ -2,18 +2,19 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
-import { setRawMaterialActive } from "@/api/raw-materials";
+import { setRawMaterialStatus } from "@/api/raw-materials";
 import { signIn } from "@/api/session";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
+import { formulaId, PERSON_IDS, rawMaterialId, versionId } from "@/mocks/data/ids";
 
 // "Skład" of a formula's page (US-03 US1, US2, US4, US5; FR-04, FR-07, FR-08, FR-09).
 
 const user = () => userEvent.setup();
 
-async function openKn07(as = "u-tomasz-wrobel") {
+async function openKn07(as = PERSON_IDS.tomasz) {
   // Others open the latest-changed variant (v3 B, US-06), so the address names v3 A.
-  renderApp(as === "u-tomasz-wrobel" ? "/formulas/KN-07" : "/formulas/KN-07?version=3A", { as });
+  renderApp(as === PERSON_IDS.tomasz ? `/formulas/${formulaId("KN-07")}` : `/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "3A")}`, { as });
   return screen.findByRole("table", { name: "Skład receptury KN-07 v3 A" });
 }
 
@@ -177,7 +178,7 @@ describe("phase dialog form (UX-FORM-02, UX-FORM-10)", () => {
 
 describe("failures and moves (US1)", () => {
   it("reports a failed change by toast and leaves the composition as it was", async () => {
-    server.use(http.post("/api/formulas/:number/versions/:version/composition/lines/:id/move", () => HttpResponse.json({ message: "down" }, { status: 503 })));
+    server.use(http.post("/v1/formula-lines/:formulaLineId/move", () => HttpResponse.json({ message: "down" }, { status: 503 })));
     const u = user();
     const table = await openKn07();
     await menu(u, "Akcje: S-012 Sensiva SC 50 w fazie C", "Przesuń w górę");
@@ -200,8 +201,8 @@ describe("failures and moves (US1)", () => {
   });
 
   it("does not offer an inactive raw material in the add dialog (FR-04)", async () => {
-    await signIn("u-anna-kowal");
-    await setRawMaterialActive("S-017", false);
+    await signIn(PERSON_IDS.anna);
+    await setRawMaterialStatus(rawMaterialId("S-017"), "inactive");
     const u = user();
     await openKn07();
     await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
@@ -214,7 +215,7 @@ describe("failures and moves (US1)", () => {
   it("offers a retry when the raw material catalogue does not load", async () => {
     let calls = 0;
     server.use(
-      http.get("/api/raw-materials", () => {
+      http.get("/v1/raw-materials", () => {
         calls += 1;
         return calls === 1 ? HttpResponse.json({ message: "down" }, { status: 503 }) : undefined;
       }),
@@ -252,7 +253,7 @@ describe("water q.s. (US2)", () => {
 
   it("unmarks q.s.: the share field takes the computed share and the share stays typed", async () => {
     const u = user();
-    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("TN-03")}`, { as: PERSON_IDS.kamil });
     const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     await menu(u, "Akcje: S-001 Woda demineralizowana w fazie A", "Zmień");
     const dialog = await screen.findByRole("dialog", { name: "Zmień S-001 Woda demineralizowana" });
@@ -268,7 +269,7 @@ describe("water q.s. (US2)", () => {
 
   it("leaves the share empty when q.s. is unmarked while the other lines exceed 100 %", async () => {
     const u = user();
-    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("TN-03")}`, { as: PERSON_IDS.kamil });
     await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     await menu(u, "Akcje: S-013 Kwas salicylowy w fazie A", "Zmień");
     let dialog = await screen.findByRole("dialog", { name: "Zmień S-013 Kwas salicylowy" });
@@ -284,7 +285,7 @@ describe("water q.s. (US2)", () => {
 
   it("offers q.s. only for water and refuses a second q.s. line", async () => {
     const u = user();
-    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("TN-03")}`, { as: PERSON_IDS.kamil });
     await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     await u.click(screen.getByRole("button", { name: "Dodaj surowiec do fazy C" }));
     const dialog = await screen.findByRole("dialog", { name: "Dodaj surowiec do fazy C" });
@@ -300,7 +301,7 @@ describe("water q.s. (US2)", () => {
 describe("phases (US4)", () => {
   it("removes an empty phase, adds it back with its description and refuses a phase with lines", async () => {
     const u = user();
-    renderApp("/formulas/TN-03", { as: "u-kamil-duda" });
+    renderApp(`/formulas/${formulaId("TN-03")}`, { as: PERSON_IDS.kamil });
     const table = await screen.findByRole("table", { name: "Skład receptury TN-03 v1 A" });
     expect(within(table).getByText("Faza nie ma jeszcze surowców.")).toBeInTheDocument();
     await menu(u, "Akcje: faza B", "Usuń fazę");
@@ -320,7 +321,7 @@ describe("phases (US4)", () => {
 describe("the only phase (US4)", () => {
   it("offers no removal of the only phase", async () => {
     const u = user();
-    renderApp("/formulas/new", { as: "u-kamil-duda" });
+    renderApp("/formulas/new", { as: PERSON_IDS.kamil });
     await u.type(await screen.findByLabelText("Numer receptury"), "TS-1");
     await u.type(screen.getByLabelText("Nazwa"), "Test");
     await u.click(screen.getByRole("radio", { name: /leave-on/ }));
@@ -338,7 +339,7 @@ describe("the only phase (US4)", () => {
 
 describe("read-only and inactive raw materials (US5)", () => {
   it("shows another technologist's draft without actions to a senior technologist", async () => {
-    await openKn07("u-anna-kowal");
+    await openKn07(PERSON_IDS.anna);
     expect(screen.queryByRole("button", { name: /Akcje:/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Dodaj surowiec/ })).not.toBeInTheDocument();
     expect(screen.getByText("Wersję roboczą zmienia tylko jej autor (Tomasz Wróbel).")).toBeInTheDocument();
@@ -346,7 +347,7 @@ describe("read-only and inactive raw materials (US5)", () => {
 
   it("shows another person's draft without actions and lets them choose another version", async () => {
     const u = user();
-    await openKn07("u-ewa-lis");
+    await openKn07(PERSON_IDS.ewa);
     expect(screen.queryByRole("button", { name: /Dodaj surowiec/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Akcje:/ })).not.toBeInTheDocument();
     expect(screen.getByText("Wersję roboczą zmienia tylko jej autor (Tomasz Wróbel).")).toBeInTheDocument();
@@ -359,14 +360,14 @@ describe("read-only and inactive raw materials (US5)", () => {
   });
 
   it("shows the author's approved version read-only", async () => {
-    renderApp("/formulas/KN-07?version=2", { as: "u-tomasz-wrobel" });
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.tomasz });
     await screen.findByRole("table", { name: "Skład receptury KN-07 v2" });
     expect(screen.queryByRole("button", { name: /Akcje:/ })).not.toBeInTheDocument();
   });
 
   it("warns the author of a draft with an inactive raw material until its line is removed (FR-04)", async () => {
-    await signIn("u-anna-kowal");
-    await setRawMaterialActive("S-012", false);
+    await signIn(PERSON_IDS.anna);
+    await setRawMaterialStatus(rawMaterialId("S-012"), "inactive");
     const u = user();
     const table = await openKn07();
     expect(rowOf(table, "S-012 Sensiva SC 50")).toHaveTextContent("Nieaktywny");
@@ -377,16 +378,16 @@ describe("read-only and inactive raw materials (US5)", () => {
   });
 
   it("marks an inactive raw material in an approved version without the warning", async () => {
-    await signIn("u-anna-kowal");
-    await setRawMaterialActive("S-012", false);
-    renderApp("/formulas/KN-07?version=2", { as: "u-ewa-lis" });
+    await signIn(PERSON_IDS.anna);
+    await setRawMaterialStatus(rawMaterialId("S-012"), "inactive");
+    renderApp(`/formulas/${formulaId("KN-07")}?version=${versionId("KN-07", "2")}`, { as: PERSON_IDS.ewa });
     const table = await screen.findByRole("table", { name: "Skład receptury KN-07 v2" });
     expect(rowOf(table, "S-012")).toHaveTextContent("Nieaktywny");
     expect(screen.queryByText("Skład zawiera surowiec nieaktywny")).not.toBeInTheDocument();
   });
 
   it("hides the composition from marketing", async () => {
-    renderApp("/formulas/KN-07", { as: "u-julia-bak" });
+    renderApp(`/formulas/${formulaId("KN-07")}`, { as: PERSON_IDS.julia });
     await screen.findByRole("table", { name: "Wersje receptury KN-07" });
     expect(screen.queryByRole("heading", { name: "Skład" })).not.toBeInTheDocument();
   });

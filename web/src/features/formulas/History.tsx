@@ -1,7 +1,6 @@
 import { useFormat } from "@/components/blocks/i18n";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { ApprovalEvent } from "@/domain/approval";
-import { fromThousandths } from "@/domain/composition";
+import type { VersionEvent } from "@/domain/approval";
 import { type Formula, type FormulaVersion, variantNote, versionName } from "@/domain/formula";
 import { percentText } from "@/lib/limit-terms";
 import { EVENT_LABEL, selectedName, sourceName } from "./labels";
@@ -12,50 +11,51 @@ import { EVENT_LABEL, selectedName, sourceName } from "./labels";
 // expiry of its pending deviation requests then (US-06, specs/029-parallel-variants research R3); a
 // take-over, a discard and the start of a copy (US-09, specs/034-copy-take-over-discard research R3).
 
-function Details({ event, formula }: { event: ApprovalEvent; formula: Formula }) {
+function Details({ event, formula }: { event: VersionEvent; formula: Formula }) {
   const format = useFormat();
-  switch (event.type) {
+  const total = event.ingredientTotalSharePct ? <span className="tabular-nums">{percentText(format, event.ingredientTotalSharePct)}</span> : null;
+  switch (event.versionEventTypeCode) {
     case "returned":
-      return <span className="whitespace-pre-line">{event.comment}</span>;
-    case "deviation-requested":
+      return <span className="whitespace-pre-line">{event.commentDesc}</span>;
+    case "deviation_requested":
       return (
         <span className="grid">
           <span>
-            {event.inci} <span className="tabular-nums">{percentText(format, fromThousandths(event.total))}</span>
+            {event.inciName} {total}
           </span>
-          <span className="whitespace-pre-line text-muted-foreground">{event.justification}</span>
+          <span className="whitespace-pre-line text-muted-foreground">{event.commentDesc}</span>
         </span>
       );
-    case "deviation-accepted":
+    case "deviation_accepted":
       return (
         <span>
-          {event.inci} <span className="tabular-nums">{percentText(format, fromThousandths(event.total))}</span>
+          {event.inciName} {total}
         </span>
       );
-    case "deviation-rejected":
+    case "deviation_rejected":
       return (
         <span className="grid">
-          <span>{event.inci}</span>
-          <span className="whitespace-pre-line text-muted-foreground">{event.comment}</span>
+          <span>{event.inciName}</span>
+          <span className="whitespace-pre-line text-muted-foreground">{event.commentDesc}</span>
         </span>
       );
     case "created":
-      return <span>z {sourceName(event.from, formula)}</span>;
-    case "not-selected":
-      return <span>zatwierdzono {selectedName(event.selected)}</span>;
-    case "deviation-expired":
-      return <span>{event.inci} – wariant niewybrany</span>;
+      return event.relatedFormulaVersion ? <span>z {sourceName(event.relatedFormulaVersion, formula)}</span> : <span className="text-muted-foreground">–</span>;
+    case "not_selected":
+      return event.relatedFormulaVersion ? <span>zatwierdzono {selectedName(event.relatedFormulaVersion, formula)}</span> : <span className="text-muted-foreground">–</span>;
+    case "deviation_expired":
+      return <span>{event.inciName} – wariant niewybrany</span>;
     // Names are never declined (US-09 research R4): the person follows a colon.
-    case "taken-over":
-      return <span>poprzedni autor: {event.from.name}</span>;
+    case "taken_over":
+      return <span>poprzedni autor: {event.previousAuthor?.userName}</span>;
     case "copied":
       return (
         <span>
-          z {event.formula} {event.version}
+          z {event.relatedFormulaVersion?.formulaNum} {event.relatedFormulaVersion?.versionName}
         </span>
       );
     case "approved":
-      return event.acknowledged.length > 0 ? <span>Potwierdzone ostrzeżenia: {event.acknowledged.join(", ")}</span> : <span className="text-muted-foreground">–</span>;
+      return (event.acknowledged ?? []).length > 0 ? <span>Potwierdzone ostrzeżenia: {(event.acknowledged ?? []).join(", ")}</span> : <span className="text-muted-foreground">–</span>;
     default:
       return <span className="text-muted-foreground">–</span>;
   }
@@ -81,9 +81,9 @@ export function History({ version, formula }: { version: FormulaVersion; formula
         {version.history.map((event, index) => (
           // History entries are never changed or removed, so the index is a stable key.
           <TableRow key={index}>
-            <TableCell className="text-muted-foreground tabular-nums">{format.date(event.at, "medium")}</TableCell>
-            <TableCell>{EVENT_LABEL[event.type]}</TableCell>
-            <TableCell>{event.by.name}</TableCell>
+            <TableCell className="text-muted-foreground tabular-nums">{format.date(event.eventTs, "medium")}</TableCell>
+            <TableCell>{EVENT_LABEL[event.versionEventTypeCode]}</TableCell>
+            <TableCell>{event.performedBy.userName}</TableCell>
             <TableCell className="whitespace-normal">
               <Details event={event} formula={formula} />
             </TableCell>

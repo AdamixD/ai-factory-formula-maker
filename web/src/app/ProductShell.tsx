@@ -6,20 +6,20 @@ import { AppShell } from "@/components/blocks/app-shell";
 import { useCurrentPath, useNavigateTo } from "@/components/blocks/navigation";
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
-import { can, type User } from "@/domain/user";
-import { ROLE_LABEL } from "@/lib/roles";
+import { type CurrentUser, hasRole, initialsOf, isMarketingViewer, type SamplePerson } from "@/domain/user";
+import { GROUP_LABEL, roleLabelOf } from "@/lib/roles";
 import { useSession } from "@/lib/session-context";
-import { formulaNumberOf, navFor, rightFor } from "./screens";
+import { formulaIdOf, navFor, roleFor } from "./screens";
 
 // The product's shell (US-01, FR-20): the menu holds only the screens the signed-in role may
 // view. The person and the role are shown where the shell block keeps the account, in the
 // sidebar footer, with a menu that switches to another sample person and signs out (the product
 // owner's decision after review round 2: the company standard, not a second copy top right).
 
-type People = { status: "loading" } | { status: "failed" } | { status: "ready"; users: User[] };
+type People = { status: "loading" } | { status: "failed" } | { status: "ready"; users: SamplePerson[] };
 
 /** What the account menu does: switch to another sample person, sign out. */
-function useAccount(user: User) {
+function useAccount(user: CurrentUser) {
   const { signIn, signOut } = useSession();
   const path = useCurrentPath();
   const navigateTo = useNavigateTo();
@@ -42,16 +42,16 @@ function useAccount(user: User) {
     setAttempt((n) => n + 1);
   }, []);
 
-  async function switchTo(person: User) {
+  async function switchTo(person: SamplePerson) {
     try {
       const next = await signIn(person.id);
       // Stay on the page when the new person may see it, otherwise open the formula list.
-      const right = rightFor(path);
-      let stays = right ? can(next.role, right) : true;
-      const formula = formulaNumberOf(path);
-      if (stays && formula && !can(next.role, "formulas.viewWork")) stays = (await getFormula(formula)) !== null;
+      const role = roleFor(path);
+      let stays = role ? hasRole(next, role) : true;
+      const formula = formulaIdOf(path);
+      if (stays && formula && isMarketingViewer(next)) stays = (await getFormula(formula)) !== null;
       if (!stays) navigateTo("/formulas");
-      toast.add({ title: `Zalogowano jako ${next.name}`, type: "success" });
+      toast.add({ title: `Zalogowano jako ${next.userName}`, type: "success" });
     } catch {
       toast.add({ title: "Nie udało się przełączyć osoby. Spróbuj ponownie.", type: "error" });
     }
@@ -91,7 +91,7 @@ function AccountMenuItems({ account }: { account: Account }) {
         {account.others.map((person) => (
           <DropdownMenuItem key={person.id} onClick={() => void account.switchTo(person)}>
             <UserRoundIcon />
-            {person.name} – {ROLE_LABEL[person.role]}
+            {person.userName} – {GROUP_LABEL[person.group]}
           </DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
@@ -106,14 +106,14 @@ function AccountMenuItems({ account }: { account: Account }) {
   );
 }
 
-export function ProductShell({ user, children }: { user: User; children: ReactNode }) {
+export function ProductShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const account = useAccount(user);
   return (
     <AppShell
       appName="formula-maker"
       context={{ name: "Lumena Cosmetics", description: "Receptury R&D", icon: FlaskConicalIcon }}
-      nav={navFor(user.role)}
-      account={{ name: user.name, email: ROLE_LABEL[user.role], initials: user.initials, menu: <AccountMenuItems account={account} /> }}
+      nav={navFor(user)}
+      account={{ name: user.userName, email: roleLabelOf(user.roles), initials: initialsOf(user.userName), menu: <AccountMenuItems account={account} /> }}
     >
       {children}
     </AppShell>

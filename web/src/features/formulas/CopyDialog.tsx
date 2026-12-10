@@ -17,7 +17,10 @@ import { ErrorSummary, FieldMessage, type SummaryItem } from "./FieldMessage";
 // discarded formula is refused at its field (BR-12). The dialog behaves as the editor's dialog
 // forms (UX-FORM-02, UX-FORM-10).
 
-const CopyInputSchema = FormulaInputSchema.pick({ number: true, name: true });
+const CopyInputSchema = FormulaInputSchema.pick({ formulaNum: true, formulaName: true });
+
+/** The dialog's fields by the API's (contract FormulaInput). */
+const FIELDS: Record<string, Fields> = { formulaNum: "number", formulaName: "name" };
 type Fields = "number" | "name";
 
 export interface CopyRequest {
@@ -59,12 +62,12 @@ export function CopyDialog({ request, onClose }: { request: CopyRequest | null; 
     event.preventDefault();
     if (!request) return;
     setFormError(null);
-    const result = CopyInputSchema.safeParse({ number, name });
+    const result = CopyInputSchema.safeParse({ formulaNum: number, formulaName: name });
     if (!result.success) {
       const found: Partial<Record<Fields, string>> = {};
       for (const issue of result.error.issues) {
-        const field = issue.path[0] as Fields;
-        found[field] ??= issue.message;
+        const field = FIELDS[String(issue.path[0])];
+        if (field) found[field] ??= issue.message;
       }
       setErrors(found);
       focusSummary(`${id}-summary`);
@@ -72,7 +75,7 @@ export function CopyDialog({ request, onClose }: { request: CopyRequest | null; 
     }
     setErrors({});
     setPending(true);
-    const answer = await request.onCopy(result.data);
+    const answer = await request.onCopy({ number: result.data.formulaNum, name: result.data.formulaName });
     setPending(false);
     if ("opened" in answer) {
       flushSync(onClose);

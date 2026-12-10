@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { refusalOf } from "@/api/client";
 import { getIngredient, limitImpact, removeLimit, setLimit } from "@/api/ingredients";
 import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import { FormInput, FormPage, FormPageLoading, FormRadioGroup, FormSection, type SubmitResult, useFormValue } from "@/components/blocks/form-page";
@@ -11,7 +10,9 @@ import { ErrorState, NotFound } from "@/components/blocks/states";
 import { toast } from "@/components/ui/toast";
 import { today } from "@/domain/change";
 import { ProductTypeSchema } from "@/domain/formula";
-import { type IngredientDetails, type Limit, LimitFormSchema, LimitKindSchema, LimitSourceSchema, LimitValueSchema, verificationDateSchema } from "@/domain/ingredient";
+import { decimalText, PositiveSharePercentSchema, thousandthsOf } from "@/domain/decimal";
+import { type Ingredient, type Limit, type LimitForm as Form, LimitFormSchema, LimitKindSchema, LimitSourceSchema, sameSlot, verificationDateSchema } from "@/domain/ingredient";
+import { fieldTexts, refusalText } from "@/lib/refusals";
 import { KIND, percentText, PRODUCT_TYPE } from "@/lib/limit-terms";
 import { FORM_TYPE, type FormType } from "./labels";
 
@@ -31,7 +32,7 @@ function refusal(schema: z.ZodType, value: unknown): string | undefined {
 function schemaFor(todayIso: string) {
   return z
     .object({
-      type: z.enum(["number", "text", "not-restricted", "missing"]),
+      type: z.enum(["number", "text", "not_restricted", "missing"]),
       value: z.string().trim(),
       text: z.string(),
       source: z.string(),
@@ -40,10 +41,10 @@ function schemaFor(todayIso: string) {
     .superRefine((values, ctx) => {
       const issue = (path: string, message: string | undefined) => message && ctx.addIssue({ code: "custom", path: [path], message });
       if (values.type === "number") {
-        const valid = NUMBER.test(values.value) && LimitValueSchema.safeParse(Number(values.value.replace(",", "."))).success;
+        const valid = NUMBER.test(values.value) && PositiveSharePercentSchema.safeParse(decimalText(values.value)).success;
         issue("value", valid ? undefined : "Podaj liczbę większą od 0 i nie większą niż 100, do 3 miejsc po przecinku, np. 0,800");
       }
-      if (values.type === "text") issue("text", refusal(LimitFormSchema, { type: "text", text: values.text }));
+      if (values.type === "text") issue("text", refusal(LimitFormSchema, { limitFormCode: "text", conditionDesc: values.text }));
       if (values.type === "missing") return;
       issue("source", refusal(LimitSourceSchema, values.source));
       issue("verifiedAt", refusal(verificationDateSchema(todayIso), values.verifiedAt));
@@ -51,15 +52,18 @@ function schemaFor(todayIso: string) {
 }
 type Values = z.infer<ReturnType<typeof schemaFor>>;
 
-type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: IngredientDetails | null };
+type Load = { status: "loading" } | { status: "failed" } | { status: "ready"; ingredient: Ingredient | null };
 
 function defaultsOf(limit: Limit | undefined, todayIso: string): Values {
-  const format = (value: number) => value.toFixed(3).replace(".", ",");
+  const format = (value: string) => {
+    const thousandths = thousandthsOf(value);
+    return `${Math.floor(thousandths / 1000)},${String(thousandths % 1000).padStart(3, "0")}`;
+  };
   return {
-    type: limit ? limit.form.type : "number",
-    value: limit?.form.type === "number" ? format(limit.form.value) : "",
-    text: limit?.form.type === "text" ? limit.form.text : "",
-    source: limit?.source ?? "",
+    type: limit ? limit.limitFormCode : "number",
+    value: limit?.limitFormCode === "number" && limit.maxSharePct ? format(limit.maxSharePct) : "",
+    text: limit?.limitFormCode === "text" ? (limit.conditionDesc ?? "") : "",
+    source: limit?.sourceDesc ?? "",
     verifiedAt: todayIso,
   };
 }
@@ -95,14 +99,14 @@ export function LimitForm() {
   const params = useRouteParams();
   const kind = LimitKindSchema.safeParse(params.kind);
   const productType = ProductTypeSchema.safeParse(params.productType);
-  const id = params.id ?? "";
+  const id = params.ingredientId ?? "";
   const navigateTo = useNavigateTo();
   const format = useFormat();
   const todayIso = today();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   /** The lower limit asked about, with the approved formulas it would flag (null when they could not be read). */
-  const [asking, setAsking] = useState<{ from: number; to: number; affected: string[] | null } | null>(null);
+  const [asking, setAsking] = useState<{ from: string; to: string; affected: string[] | null } | null>(null);
   const answer = useRef<((yes: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -118,18 +122,18 @@ export function LimitForm() {
 
   if (!kind.success || !productType.success || (load.status === "ready" && !load.ingredient)) return <NotFound />;
   const ingredient = load.status === "ready" ? load.ingredient : null;
-  const current = ingredient?.limits.find((l) => l.kind === kind.data && l.productType === productType.data);
+  const current = kind.success && productType.success ? ingredient?.limits.find((l) => sameSlot(l, { limitKindCode: kind.data, productTypeCode: productType.data })) : undefined;
   const name = `${KIND[kind.data].label.toLowerCase()} ${PRODUCT_TYPE[productType.data]}`;
 
   /**
    * Asks before saving a lower number, naming the approved formulas it would make not compliant
    * with the current limit (US-04, spec FR-013); resolves with the answer.
    */
-  async function askLower(from: number, to: number): Promise<boolean> {
+  async function askLower(from: string, to: string): Promise<boolean> {
     let affected: string[] | null = null;
     if (kind.success && productType.success) {
-      affected = await limitImpact(id, kind.data, productType.data, { type: "number", value: to }).then(
-        (versions) => versions.map((v) => `${v.number} v${v.version}`),
+      affected = await limitImpact(id, kind.data, productType.data, { limitFormCode: "number", maxSharePct: to, conditionDesc: null }).then(
+        (versions) => versions.map((v) => `${v.formulaNum} v${v.versionSeqNum}`),
         () => null,
       );
     }
@@ -152,21 +156,25 @@ export function LimitForm() {
         await removeLimit(id, kind.data, productType.data);
         return;
       }
-      const form =
+      const form: Form =
         values.type === "number"
-          ? { type: "number" as const, value: Number(values.value.replace(",", ".")) }
+          ? { limitFormCode: "number", maxSharePct: decimalText(values.value), conditionDesc: null }
           : values.type === "text"
-            ? { type: "text" as const, text: values.text }
-            : { type: "not-restricted" as const };
-      if (form.type === "number" && current?.form.type === "number" && form.value < current.form.value) {
-        const yes = await askLower(current.form.value, form.value);
+            ? { limitFormCode: "text", maxSharePct: null, conditionDesc: values.text.trim() }
+            : { limitFormCode: "not_restricted", maxSharePct: null, conditionDesc: null };
+      const lower = form.maxSharePct && current?.limitFormCode === "number" && current.maxSharePct && thousandthsOf(form.maxSharePct) < thousandthsOf(current.maxSharePct);
+      if (lower && form.maxSharePct && current?.maxSharePct) {
+        const yes = await askLower(current.maxSharePct, form.maxSharePct);
         if (!yes) return { formError: "Limit nie został zapisany." };
       }
-      await setLimit(id, kind.data, productType.data, { form, source: values.source, verifiedAt: values.verifiedAt });
+      await setLimit(id, kind.data, productType.data, { ...form, sourceDesc: values.source, verificationDate: values.verifiedAt });
     } catch (error) {
-      const refusal = refusalOf(error);
-      if (refusal?.field && refusal.message) return { fieldErrors: { [refusal.field === "form.value" ? "value" : refusal.field]: refusal.message } };
-      if (refusal?.message) return { formError: refusal.message };
+      // The API's fields by the form's names: the value, the condition, the source and the date.
+      const names: Record<string, string> = { maxSharePct: "value", conditionDesc: "text", sourceDesc: "source", verificationDate: "verifiedAt" };
+      const fields = Object.fromEntries(Object.entries(fieldTexts(error)).map(([field, text]) => [names[field] ?? field, text]));
+      if (Object.keys(fields).length > 0) return { fieldErrors: fields };
+      const refused = refusalText(error);
+      if (refused) return { formError: refused };
       throw error;
     }
   }
@@ -178,7 +186,7 @@ export function LimitForm() {
 
   return (
     <PageContainer width="narrow">
-      <PageHeader title={ingredient ? `${ingredient.inci}: limit ${name}` : `Limit ${name}`} description="Limit zmienia tylko dział regulatory. Zatwierdzone receptury pozostają bez zmian." />
+      <PageHeader title={ingredient ? `${ingredient.inciName}: limit ${name}` : `Limit ${name}`} description="Limit zmienia tylko dział regulatory. Zatwierdzone receptury pozostają bez zmian." />
       {load.status === "loading" ? (
         <FormPageLoading sections={2} label="Wczytywanie limitu" />
       ) : load.status === "failed" ? (

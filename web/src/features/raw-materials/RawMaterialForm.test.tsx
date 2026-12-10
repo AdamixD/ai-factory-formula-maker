@@ -2,13 +2,14 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderApp } from "@/test/render";
+import { PERSON_IDS, rawMaterialId } from "@/mocks/data/ids";
 
 // Adding and editing a raw material (US-02 US2; FR-30, BR-15, BR-22); no price (CR-002).
 
 describe("RawMaterialForm", () => {
   it("refuses empty fields and has no price field", async () => {
     const user = userEvent.setup();
-    renderApp("/raw-materials/new", { as: "u-anna-kowal" });
+    renderApp("/raw-materials/new", { as: PERSON_IDS.anna });
     await user.click(await screen.findByRole("button", { name: "Dodaj surowiec" }));
     expect(await screen.findAllByText("Podaj nazwę handlową")).not.toHaveLength(0);
     expect(screen.queryByLabelText(/Cena/)).not.toBeInTheDocument();
@@ -18,7 +19,7 @@ describe("RawMaterialForm", () => {
 
   it("adds a raw material with the next code and opens it", async () => {
     const user = userEvent.setup();
-    renderApp("/raw-materials/new", { as: "u-anna-kowal" });
+    renderApp("/raw-materials/new", { as: PERSON_IDS.anna });
     await user.type(await screen.findByLabelText("Nazwa handlowa"), "Alantoina Pharma");
     await user.type(screen.getByLabelText("Funkcja"), "składnik łagodzący");
     await user.type(screen.getByLabelText("Dostawca"), "BioActiva");
@@ -33,7 +34,7 @@ describe("RawMaterialForm", () => {
 
   it("shows the ingredient of a used raw material as text and saves a new supplier", async () => {
     const user = userEvent.setup();
-    renderApp("/raw-materials/S-011/edit", { as: "u-anna-kowal" });
+    renderApp(`/raw-materials/${rawMaterialId("S-011")}/edit`, { as: PERSON_IDS.anna });
     expect(await screen.findByText(/jego składu nie można zmienić/)).toBeInTheDocument();
     expect(screen.getByText("Phenoxyethanol")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Składnik INCI" })).not.toBeInTheDocument();
@@ -51,7 +52,7 @@ describe("RawMaterialForm", () => {
   });
 
   it("is not open to a technologist", async () => {
-    renderApp("/raw-materials/new", { as: "u-tomasz-wrobel" });
+    renderApp("/raw-materials/new", { as: PERSON_IDS.tomasz });
     expect(await screen.findByRole("heading", { level: 1, name: "Brak dostępu" })).toBeInTheDocument();
   });
 });

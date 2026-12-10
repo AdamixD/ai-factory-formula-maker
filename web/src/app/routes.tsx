@@ -12,7 +12,7 @@ import {
 import { Fragment, type ReactNode, useContext, useEffect, useState } from "react";
 import { routeSearch, useCurrentPath } from "@/components/blocks/navigation";
 import { ErrorState, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
-import { can, type Right } from "@/domain/user";
+import { hasRole, type Role } from "@/domain/user";
 import { ComparisonPage } from "@/features/formulas/ComparisonPage";
 import { FormulaPage } from "@/features/formulas/FormulaPage";
 import { FormulasPage } from "@/features/formulas/FormulasPage";
@@ -82,10 +82,10 @@ function Frame() {
   return <ProductFrame />;
 }
 
-/** A screen only roles with `right` may view (FR-20); others see "Brak dostępu". */
-function RequireRight({ right, children }: { right: Right; children: ReactNode }) {
+/** A screen only a user with `role` may view (FR-20); others see "Brak dostępu". */
+function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   const { user } = useSession();
-  return user && can(user.role, right) ? children : <NoAccess />;
+  return hasRole(user, role) ? children : <NoAccess />;
 }
 
 const root = createRootRoute({ component: Frame, notFoundComponent: NotFound });
@@ -98,9 +98,9 @@ const formulaList = createRoute({
   path: "/",
   ...routeSearch(formulasSearch),
   component: () => (
-    <RequireRight right={SCREENS.formulas.right}>
+    <RequireRole role={SCREENS.formulas.role}>
       <FormulasPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const formulaNew = createRoute({
@@ -108,20 +108,20 @@ const formulaNew = createRoute({
   path: "new",
   staticData: { title: "Nowa receptura" },
   component: () => (
-    <RequireRight right="formulas.edit">
+    <RequireRole role="Formula.Author">
       <NewFormulaPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
-const formula = createRoute({ getParentRoute: () => formulas, path: "$number", staticData: { title: "Szczegóły receptury" } });
+const formula = createRoute({ getParentRoute: () => formulas, path: "$formulaId", staticData: { title: "Szczegóły receptury" } });
 const formulaDetails = createRoute({
   getParentRoute: () => formula,
   path: "/",
   ...routeSearch(formulaSearch),
   component: () => (
-    <RequireRight right={SCREENS.formulas.right}>
+    <RequireRole role={SCREENS.formulas.role}>
       <FormulaPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 // "Porównanie" of two versions or variants (US-06, FR-33): not for marketing, like the work in progress.
@@ -131,9 +131,9 @@ const formulaCompare = createRoute({
   staticData: { title: "Porównanie" },
   ...routeSearch(comparisonSearch),
   component: () => (
-    <RequireRight right="formulas.viewWork">
+    <RequireRole role="Formula.Reader">
       <ComparisonPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 // "Karta receptury" of an approved version for a batch size (US-08, FR-19): not for marketing (BR-19).
@@ -143,9 +143,9 @@ const formulaSheet = createRoute({
   staticData: { title: "Karta receptury" },
   ...routeSearch(sheetSearch),
   component: () => (
-    <RequireRight right="formulas.viewWork">
+    <RequireRole role="Formula.Reader">
       <SheetPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const rawMaterials = createRoute({ getParentRoute: () => root, path: "raw-materials", staticData: { title: SCREENS.rawMaterials.title } });
@@ -154,9 +154,9 @@ const rawMaterialList = createRoute({
   path: "/",
   ...routeSearch(rawMaterialsSearch),
   component: () => (
-    <RequireRight right={SCREENS.rawMaterials.right}>
+    <RequireRole role={SCREENS.rawMaterials.role}>
       <RawMaterialsPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const rawMaterialNew = createRoute({
@@ -164,19 +164,19 @@ const rawMaterialNew = createRoute({
   path: "new",
   staticData: { title: "Dodaj surowiec" },
   component: () => (
-    <RequireRight right="rawMaterials.edit">
+    <RequireRole role="RawMaterial.Editor">
       <RawMaterialForm />
-    </RequireRight>
+    </RequireRole>
   ),
 });
-const rawMaterial = createRoute({ getParentRoute: () => rawMaterials, path: "$code", staticData: { title: "Szczegóły surowca" } });
+const rawMaterial = createRoute({ getParentRoute: () => rawMaterials, path: "$rawMaterialId", staticData: { title: "Szczegóły surowca" } });
 const rawMaterialDetails = createRoute({
   getParentRoute: () => rawMaterial,
   path: "/",
   component: () => (
-    <RequireRight right={SCREENS.rawMaterials.right}>
+    <RequireRole role={SCREENS.rawMaterials.role}>
       <RawMaterialPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const rawMaterialEdit = createRoute({
@@ -184,9 +184,9 @@ const rawMaterialEdit = createRoute({
   path: "edit",
   staticData: { title: "Edytuj" },
   component: () => (
-    <RequireRight right="rawMaterials.edit">
+    <RequireRole role="RawMaterial.Editor">
       <RawMaterialForm />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const ingredients = createRoute({ getParentRoute: () => root, path: "ingredients", staticData: { title: SCREENS.ingredients.title } });
@@ -195,9 +195,9 @@ const ingredientList = createRoute({
   path: "/",
   ...routeSearch(ingredientsSearch),
   component: () => (
-    <RequireRight right={SCREENS.ingredients.right}>
+    <RequireRole role={SCREENS.ingredients.role}>
       <IngredientsPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const ingredientNew = createRoute({
@@ -205,19 +205,19 @@ const ingredientNew = createRoute({
   path: "new",
   staticData: { title: "Dodaj składnik" },
   component: () => (
-    <RequireRight right="ingredients.edit">
+    <RequireRole role="Ingredient.Editor">
       <IngredientForm />
-    </RequireRight>
+    </RequireRole>
   ),
 });
-const ingredient = createRoute({ getParentRoute: () => ingredients, path: "$id", staticData: { title: "Szczegóły składnika" } });
+const ingredient = createRoute({ getParentRoute: () => ingredients, path: "$ingredientId", staticData: { title: "Szczegóły składnika" } });
 const ingredientDetails = createRoute({
   getParentRoute: () => ingredient,
   path: "/",
   component: () => (
-    <RequireRight right={SCREENS.ingredients.right}>
+    <RequireRole role={SCREENS.ingredients.role}>
       <IngredientPage />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const ingredientEdit = createRoute({
@@ -225,9 +225,9 @@ const ingredientEdit = createRoute({
   path: "edit",
   staticData: { title: "Zmień nazwę" },
   component: () => (
-    <RequireRight right="ingredients.edit">
+    <RequireRole role="Ingredient.Editor">
       <IngredientForm />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const limitEdit = createRoute({
@@ -235,9 +235,9 @@ const limitEdit = createRoute({
   path: "limits/$kind/$productType",
   staticData: { title: "Edytuj limit" },
   component: () => (
-    <RequireRight right="ingredients.edit">
+    <RequireRole role="Ingredient.Editor">
       <LimitForm />
-    </RequireRight>
+    </RequireRole>
   ),
 });
 const catalogue = createRoute({

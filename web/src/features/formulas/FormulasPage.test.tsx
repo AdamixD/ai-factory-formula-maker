@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderApp } from "@/test/render";
+import { PERSON_IDS } from "@/mocks/data/ids";
 
 const rowOf = (table: HTMLElement, number: string) => {
   const row = within(table).getByRole("link", { name: number }).closest("tr");
@@ -17,7 +18,7 @@ async function loadedTable() {
 // The formula list (US-01 US1, US3; FR-05, FR-21, FR-25).
 describe("FormulasPage", () => {
   it("shows a technologist all eight formulas with the version in force and in progress", async () => {
-    renderApp("/formulas", { as: "u-tomasz-wrobel" });
+    renderApp("/formulas", { as: PERSON_IDS.tomasz });
     const table = await loadedTable();
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(9)); // header and eight rows, the skeleton gone
     for (const header of ["Numer", "Nazwa", "Typ produktu", "Wersja obowiązująca", "W toku", "Autor", "Ostatnia zmiana"]) {
@@ -36,7 +37,7 @@ describe("FormulasPage", () => {
   });
 
   it("shows marketing only the seven approved formulas, without the work in progress and authors", async () => {
-    renderApp("/formulas", { as: "u-julia-bak" });
+    renderApp("/formulas", { as: PERSON_IDS.julia });
     const table = await loadedTable();
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(8));
     expect(within(table).queryByRole("link", { name: "TN-03" })).not.toBeInTheDocument();
@@ -48,25 +49,25 @@ describe("FormulasPage", () => {
   });
 
   it("restores the search and the filters from the address", async () => {
-    renderApp('/formulas?work=%5B%22submitted%22%5D', { as: "u-anna-kowal" });
+    renderApp('/formulas?work=%5B%22submitted%22%5D', { as: PERSON_IDS.anna });
     const table = await loadedTable();
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["KN-07", "ŻM-04"]);
   });
 
   it("filters by the compliance flag", async () => {
-    renderApp('/formulas?current=%5B%22not-compliant%22%5D', { as: "u-ewa-lis" });
+    renderApp('/formulas?current=%5B%22not-compliant%22%5D', { as: PERSON_IDS.ewa });
     const table = await loadedTable();
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["BL-05"]);
   });
 
   it("searches by part of the number", async () => {
-    renderApp("/formulas?q=kn", { as: "u-ewa-lis" });
+    renderApp("/formulas?q=kn", { as: PERSON_IDS.ewa });
     const table = await loadedTable();
     expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["KN-07"]);
   });
 
   it("searches by part of the name, ignoring case", async () => {
-    renderApp("/formulas?q=SZAMPON", { as: "u-ewa-lis" });
+    renderApp("/formulas?q=SZAMPON", { as: PERSON_IDS.ewa });
     const table = await loadedTable();
     await waitFor(() => expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(["SZ-02"]));
   });
@@ -78,7 +79,7 @@ describe("FormulasPage", () => {
     ["current", "compliant", ["KN-07", "KR-15", "ML-09", "SR-11", "SZ-02", "ŻM-04"]],
     ["current", "none", ["TN-03"]],
   ])("filters %s by %s", async (filter, value, expected) => {
-    renderApp(`/formulas?${filter}=${encodeURIComponent(JSON.stringify([value]))}`, { as: "u-anna-kowal" });
+    renderApp(`/formulas?${filter}=${encodeURIComponent(JSON.stringify([value]))}`, { as: PERSON_IDS.anna });
     const table = await loadedTable();
     await waitFor(() => expect(within(table).getAllByRole("link").map((link) => link.textContent)).toEqual(expected));
   });

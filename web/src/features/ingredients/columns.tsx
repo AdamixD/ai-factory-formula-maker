@@ -24,7 +24,7 @@ export interface IngredientRow {
 export function rowOf(summary: IngredientSummary): IngredientRow {
   return {
     id: summary.id,
-    inci: summary.inci,
+    inci: summary.inciName,
     leaveOn: effectiveLimitPlain(summary.leaveOn),
     rinseOff: effectiveLimitPlain(summary.rinseOff),
     verify: summary.toVerify ? "to-verify" : "verified",
@@ -37,7 +37,7 @@ const limitCell = (limit: (row: IngredientRow) => EffectiveLimit) => (row: Ingre
 
 export const ingredientColumns: DataColumn<IngredientRow>[] = [
   withCell(textColumn<IngredientRow>("inci", "INCI", { variant: "strong", hideable: false }), (row) => (
-    <Link to="/ingredients/$id" params={{ id: row.id }} className="font-medium text-foreground underline-offset-4 hover:underline">
+    <Link to="/ingredients/$ingredientId" params={{ ingredientId: row.id }} className="font-medium text-foreground underline-offset-4 hover:underline">
       {row.inci}
     </Link>
   )),

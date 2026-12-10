@@ -13,15 +13,16 @@ import { FieldMessage } from "./FieldMessage";
 // label and the message only, not the options (they are choices, not the problem).
 
 export interface PickableRawMaterial {
-  code: string;
+  id: string;
+  rawMaterialCode: string;
   tradeName: string;
-  inci: string;
-  function: string;
+  inciName: string;
+  functionDesc: string;
 }
 
 const matches = (rawMaterial: PickableRawMaterial, query: string) => {
   const q = query.trim().toLowerCase();
-  return q === "" || [rawMaterial.code, rawMaterial.tradeName, rawMaterial.inci].some((text) => text.toLowerCase().includes(q));
+  return q === "" || [rawMaterial.rawMaterialCode, rawMaterial.tradeName, rawMaterial.inciName].some((text) => text.toLowerCase().includes(q));
 };
 
 export function RawMaterialPicker({
@@ -40,13 +41,14 @@ export function RawMaterialPicker({
   /** Loading shows skeletons (UX-STATE-03); failed shows no list (the dialog explains it, UX-STATE-04). */
   state?: "loading" | "failed" | "ready";
   value: string;
-  onChange: (code: string) => void;
+  /** The picked raw material's id. */
+  onChange: (id: string) => void;
   error?: string;
   /** The search field, for the dialog's initial focus. */
   searchRef?: Ref<HTMLInputElement>;
 }) {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => rawMaterials.filter((r) => matches(r, query) || r.code === value), [rawMaterials, query, value]);
+  const shown = useMemo(() => rawMaterials.filter((r) => matches(r, query) || r.id === value), [rawMaterials, query, value]);
   return (
     <Field>
       <FieldLabel id={`${id}-label`} htmlFor={id} className={error ? "text-destructive" : undefined}>
@@ -83,18 +85,18 @@ export function RawMaterialPicker({
             aria-labelledby={`${id}-label`}
             aria-describedby={error ? `${id}-error` : undefined}
             value={value}
-            onValueChange={(code) => onChange(String(code))}
+            onValueChange={(picked) => onChange(String(picked))}
             className="gap-0 p-1"
           >
             {shown.map((rawMaterial) => (
-              <Field key={rawMaterial.code} orientation="horizontal" className="rounded-sm px-2 py-1.5 hover:bg-muted">
-                <RadioGroupItem value={rawMaterial.code} id={`${id}-${rawMaterial.code}`} />
-                <FieldLabel htmlFor={`${id}-${rawMaterial.code}`} className="grid gap-0 font-normal">
+              <Field key={rawMaterial.id} orientation="horizontal" className="rounded-sm px-2 py-1.5 hover:bg-muted">
+                <RadioGroupItem value={rawMaterial.id} id={`${id}-${rawMaterial.rawMaterialCode}`} />
+                <FieldLabel htmlFor={`${id}-${rawMaterial.rawMaterialCode}`} className="grid gap-0 font-normal">
                   <span>
-                    <span className="font-mono font-medium">{rawMaterial.code}</span> {rawMaterial.tradeName}
+                    <span className="font-mono font-medium">{rawMaterial.rawMaterialCode}</span> {rawMaterial.tradeName}
                   </span>
                   <span className="text-muted-foreground">
-                    {rawMaterial.inci} · {rawMaterial.function}
+                    {rawMaterial.inciName} · {rawMaterial.functionDesc}
                   </span>
                 </FieldLabel>
               </Field>

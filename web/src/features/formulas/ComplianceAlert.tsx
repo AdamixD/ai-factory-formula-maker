@@ -1,7 +1,7 @@
 import { CircleAlertIcon } from "lucide-react";
 import { useFormat } from "@/components/blocks/i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { fromThousandths } from "@/domain/composition";
+import { percentOf } from "@/domain/decimal";
 import type { EffectiveLimit } from "@/domain/ingredient";
 import type { ComplianceIssue } from "@/domain/limit-check";
 import { KIND, MISSING, NOT_RESTRICTED, percentText } from "@/lib/limit-terms";
@@ -15,14 +15,14 @@ type Format = ReturnType<typeof useFormat>;
 
 /** "przy limicie 2,000 %", "przy: brak danych", "przy warunku „wg IFRA”", "przy: bez ograniczeń" (spec Clarifications). */
 function appliedText(format: Format, applied: EffectiveLimit): string {
-  switch (applied.state) {
+  switch (applied.appliedLimitStateCode) {
     case "number":
-      return `przy limicie ${percentText(format, applied.value)}`;
+      return `przy limicie ${percentText(format, applied.maxSharePct ?? "0")}`;
     case "text":
-      return `przy warunku ${applied.texts.map((t) => `„${t.text}”`).join(" i ")}`;
+      return `przy warunku ${(applied.conditions ?? []).map((t) => `„${t.conditionDesc}”`).join(" i ")}`;
     case "missing":
       return `przy: ${MISSING}`;
-    case "not-restricted":
+    case "not_restricted":
       return `przy: ${NOT_RESTRICTED}`;
   }
 }
@@ -37,9 +37,9 @@ export function ComplianceAlert({ issues }: { issues: readonly ComplianceIssue[]
       <AlertDescription>
         <ul className="grid gap-1">
           {issues.map((issue) => (
-            <li key={issue.inci}>
-              {issue.inci} {percentText(format, fromThousandths(issue.total))} – zatwierdzono {appliedText(format, issue.applied)}, aktualny limit{" "}
-              {KIND[issue.current.kind].word} {percentText(format, fromThousandths(issue.current.value))}.
+            <li key={issue.inciName}>
+              {issue.inciName} {percentText(format, percentOf(issue.total))} – zatwierdzono {appliedText(format, issue.applied)}, aktualny limit{" "}
+              {KIND[issue.current.kind].word} {percentText(format, percentOf(issue.current.value))}.
             </li>
           ))}
         </ul>

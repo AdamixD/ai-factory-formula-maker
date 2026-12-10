@@ -13,25 +13,26 @@ import { KIND, MISSING, NOT_RESTRICTED, percentText, WITH_CONDITION } from "./li
 export function EffectiveLimitText({ limit }: { limit: EffectiveLimit }) {
   const format = useFormat();
   const kind = (k: LimitKind) => KIND[k].short;
-  switch (limit.state) {
+  const conditions = limit.conditions ?? [];
+  switch (limit.appliedLimitStateCode) {
     case "missing":
       return <StatusBadge label={MISSING} tone="warning" />;
-    case "not-restricted":
+    case "not_restricted":
       return <span className="text-muted-foreground">{NOT_RESTRICTED}</span>;
     case "number":
       return (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="tabular-nums">{percentText(format, limit.value)}</span>
-          <span className="text-muted-foreground">{kind(limit.kind)}</span>
-          {limit.withCondition ? <StatusBadge label={WITH_CONDITION} tone="info" /> : null}
+          <span className="tabular-nums">{percentText(format, limit.maxSharePct ?? "0")}</span>
+          {limit.limitKindCode ? <span className="text-muted-foreground">{kind(limit.limitKindCode)}</span> : null}
+          {conditions.length > 0 ? <StatusBadge label={WITH_CONDITION} tone="info" /> : null}
         </span>
       );
     case "text":
       return (
         <span className="grid gap-1">
-          {limit.texts.map((t) => (
-            <span key={t.kind}>
-              {t.text} <span className="text-muted-foreground">{kind(t.kind)}</span>
+          {conditions.map((t) => (
+            <span key={t.limitKindCode}>
+              {t.conditionDesc} <span className="text-muted-foreground">{kind(t.limitKindCode)}</span>
             </span>
           ))}
         </span>
@@ -46,7 +47,7 @@ export function EffectiveLimitText({ limit }: { limit: EffectiveLimit }) {
 export function LimitFormText({ form }: { form: LimitForm | null }) {
   const format = useFormat();
   if (!form) return <span className="text-muted-foreground">–</span>;
-  if (form.type === "number") return <span className="tabular-nums">{percentText(format, form.value)}</span>;
-  if (form.type === "text") return <span>{form.text}</span>;
+  if (form.limitFormCode === "number") return <span className="tabular-nums">{percentText(format, form.maxSharePct ?? "0")}</span>;
+  if (form.limitFormCode === "text") return <span>{form.conditionDesc}</span>;
   return <span className="text-muted-foreground">{NOT_RESTRICTED}</span>;
 }

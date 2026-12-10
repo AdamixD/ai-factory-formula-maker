@@ -6,6 +6,7 @@ import { listFormulas } from "@/api/formulas";
 import { getIngredient, listIngredients } from "@/api/ingredients";
 import { server } from "@/mocks/node";
 import { renderApp } from "@/test/render";
+import { ingredientId, PERSON_IDS } from "@/mocks/data/ids";
 
 // Regulatory keeps the limits and the dictionary (US-02 US4; FR-28, BR-21, BR-23).
 
@@ -14,7 +15,7 @@ const limitRow = (inci: string, index: number) => within(screen.getByRole("table
 describe("LimitForm", () => {
   it("records a missing limit as a number with its source", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/ethylhexylglycerin/limits/internal/leave-on", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Ethylhexylglycerin")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
     await user.type(value, "0,3");
     await user.type(screen.getByLabelText("Źródło"), "PR-RD-04 pkt 5.1");
@@ -25,7 +26,7 @@ describe("LimitForm", () => {
 
   it("refuses a value with four decimals, no source and a date in the future", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/ethylhexylglycerin/limits/internal/leave-on", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Ethylhexylglycerin")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     await user.type(await screen.findByLabelText("Maksymalne stężenie (% w/w)"), "0,0005");
     const date = screen.getByLabelText("Data weryfikacji");
     await user.clear(date);
@@ -38,7 +39,7 @@ describe("LimitForm", () => {
 
   it("asks before lowering a limit and saves it only on yes", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/phenoxyethanol/limits/internal/leave-on", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Phenoxyethanol")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
     await user.clear(value);
     await user.type(value, "0,7");
@@ -51,13 +52,13 @@ describe("LimitForm", () => {
     await screen.findByRole("heading", { level: 1, name: "Phenoxyethanol" });
     expect(limitRow("Phenoxyethanol", 1)).toHaveTextContent("0,700 %");
     // the formulas the confirmation named now carry the flag on the list (AC US4/4)
-    const flagged = (await listFormulas()).filter((f) => f.current?.notCompliant).map((f) => f.number);
+    const flagged = (await listFormulas()).filter((f) => f.current?.notCompliantFlag).map((f) => f.formulaNum);
     expect(flagged.sort()).toEqual(["BL-05", "KN-07", "KR-15"]);
   });
 
   it("names an already flagged formula, says when none is affected and when the formulas cannot be read (US-04)", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/xanthan-gum/limits/internal/leave-on", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Xanthan Gum")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
     await user.clear(value);
     await user.type(value, "1,4");
@@ -71,7 +72,7 @@ describe("LimitForm", () => {
     dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Niezgodne z aktualnym limitem będą: BL-05 v1.");
     await user.click(within(dialog).getByRole("button", { name: "Anuluj" }));
-    server.use(http.post("/api/ingredients/:id/limits/:kind/:productType/impact", () => HttpResponse.json({}, { status: 500 })));
+    server.use(http.post("/v1/ingredients/:ingredientId/limits/:limitKindCode/:productTypeCode/impact", () => HttpResponse.json({}, { status: 500 })));
     await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
     dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Nie udało się sprawdzić, których zatwierdzonych receptur dotyczy zmiana");
@@ -79,7 +80,7 @@ describe("LimitForm", () => {
 
   it("says when a lower limit makes no approved formula not compliant (US-04)", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/glycerin/limits/internal/leave-on", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Glycerin")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
     await user.clear(value);
     await user.type(value, "10");
@@ -89,20 +90,20 @@ describe("LimitForm", () => {
 
   it("keeps the limit when the lowering is cancelled", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/phenoxyethanol/limits/internal/leave-on", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Phenoxyethanol")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
     await user.clear(value);
     await user.type(value, "0,7");
     await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Anuluj" }));
     expect((await screen.findAllByText("Limit nie został zapisany.")).length).toBeGreaterThan(0);
-    const ingredient = await getIngredient("phenoxyethanol");
-    expect(ingredient?.limits.find((l) => l.kind === "internal" && l.productType === "leave-on")?.form).toEqual({ type: "number", value: 0.8 });
+    const ingredient = await getIngredient(ingredientId("Phenoxyethanol"));
+    expect(ingredient?.limits.find((l) => l.limitKindCode === "internal" && l.productTypeCode === "leave_on")).toMatchObject({ limitFormCode: "number", maxSharePct: "0.8" });
   });
 
   it("removes a limit with \"Brak danych\" without asking for a source", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/glycerin/limits/internal/rinse-off", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Glycerin")}/limits/internal/rinse_off`, { as: PERSON_IDS.ewa });
     await user.click(await screen.findByRole("radio", { name: /Brak danych/ }));
     expect(screen.queryByLabelText("Źródło")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Zapisz limit" }));
@@ -114,7 +115,7 @@ describe("LimitForm", () => {
 
   it("confirms a limit as current without changing it", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/aqua", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Aqua")}`, { as: PERSON_IDS.ewa });
     expect(await screen.findAllByText("niezweryfikowany")).toHaveLength(2);
     for (const name of ["prawny Leave-on", "prawny Rinse-off"]) {
       await user.click(screen.getByRole("button", { name: `Akcje: limit ${name}` }));
@@ -123,12 +124,12 @@ describe("LimitForm", () => {
     await waitFor(() => expect(screen.queryByText("niezweryfikowany")).not.toBeInTheDocument());
     expect(limitRow("Aqua", 0)).toHaveTextContent("bez ograniczeńdecyzja PO 2026-12-03");
     // Aqua leaves "Do weryfikacji" once both its limits have a date
-    expect((await listIngredients()).find((i) => i.inci === "Aqua")?.toVerify).toBe(false);
+    expect((await listIngredients()).find((i) => i.inciName === "Aqua")?.toVerify).toBe(false);
   });
 
   it("adds an ingredient with missing limits and refuses an existing name", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/new", { as: "u-ewa-lis" });
+    renderApp("/ingredients/new", { as: PERSON_IDS.ewa });
     await user.type(await screen.findByLabelText("Nazwa INCI"), "glycerin");
     await user.click(screen.getByRole("button", { name: "Dodaj składnik" }));
     expect((await screen.findAllByText("Ten składnik jest już w słowniku")).length).toBeGreaterThan(0);
@@ -141,7 +142,7 @@ describe("LimitForm", () => {
 
   it("refuses to rename or delete an ingredient a raw material consists of, with the reason", async () => {
     const user = userEvent.setup();
-    renderApp("/ingredients/glycerin", { as: "u-ewa-lis" });
+    renderApp(`/ingredients/${ingredientId("Glycerin")}`, { as: PERSON_IDS.ewa });
     await user.click(await screen.findByRole("button", { name: "Zmień nazwę" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nie można zmienić nazwy składnika");
     await user.click(screen.getByRole("button", { name: "Usuń" }));

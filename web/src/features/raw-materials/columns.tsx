@@ -8,6 +8,7 @@ import { type RawMaterialState, STATE } from "./labels";
 // trade name's cell.
 
 export interface RawMaterialRow {
+  id: string;
   code: string;
   tradeName: string;
   inci: string;
@@ -18,18 +19,19 @@ export interface RawMaterialRow {
 
 export function rowOf(summary: RawMaterialSummary): RawMaterialRow {
   return {
-    code: summary.code,
+    id: summary.id,
+    code: summary.rawMaterialCode,
     tradeName: summary.tradeName,
-    inci: summary.inci,
-    function: summary.function,
-    supplier: summary.supplier,
-    state: summary.active ? "active" : "inactive",
+    inci: summary.inciName,
+    function: summary.functionDesc,
+    supplier: summary.supplierName,
+    state: summary.rawMaterialStatusCode,
   };
 }
 
 export const rawMaterialColumns: DataColumn<RawMaterialRow>[] = [
   withCell(textColumn<RawMaterialRow>("code", "Kod", { variant: "mono", hideable: false }), (row) => (
-    <Link to="/raw-materials/$code" params={{ code: row.code }} className="font-mono font-medium text-foreground underline-offset-4 hover:underline">
+    <Link to="/raw-materials/$rawMaterialId" params={{ rawMaterialId: row.id }} className="font-mono font-medium text-foreground underline-offset-4 hover:underline">
       {row.code}
     </Link>
   )),
