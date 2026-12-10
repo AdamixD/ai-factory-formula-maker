@@ -2,9 +2,10 @@
 
 ## R1 – The initial load as a data migration (Q1, Q3, Q10)
 
-- **Decision**: migration `0003_initial_load` writes the load in plain SQL (no import of the
-  application's models, which change in later stories): the System user's key is read by its
-  subject `system`; every loaded row of `raw_material`, `composition`, `ingredient`,
+- **Decision**: migration `0003_initial_load` writes the load as static SQL statements with bound
+  values (no import of the application's models, which change in later stories, and no statement
+  that reads a result, so the offline SQL that Squawk lints is the same load): the System user is
+  joined by its subject `system`; every loaded row of `raw_material`, `composition`, `ingredient`,
   `ingredient_limit` and `limit_change` has `changed_by` (where the table has it) and both audit
   users equal to it, and `last_change_ts`, `change_ts` and the audit times equal to the
   transaction's `now()`. Identifiers come from the tables' defaults (`gen_random_uuid()`). The
@@ -135,6 +136,10 @@ day the procedure took effect (prototype R5).
   table, column, type, key or constraint changes, so no model change in core ADR-0039's sense) and
   the package `docs/generated/data-model/`. `docs/domain-model.md`: the four relationship notes say
   "the System user for the initial load (FR-03, T-11)".
+  The objects the canon nested inline in `RawMaterial` – the items of `composition` and of
+  `usedIn` – become named components (`RawMaterialComposition`, `RawMaterialUsage`) with the same
+  shape, because Pydantic emits every nested model as a component and gate 1 compares component
+  names (US-10 research R13).
 - **Rationale**: the PO proxy's Q10; the comment changes follow the generator.
 
 ## R8 – Status changes (Q8)
