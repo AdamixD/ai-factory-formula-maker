@@ -136,7 +136,11 @@ test("US4: phases of TN-03 removed, added back, described and refused", async ({
   await page.getByRole("menuitem", { name: "Usuń fazę" }).click();
   await expect(composition(page, "TN-03 v1 A").getByRole("rowheader", { name: /Faza B/ })).toHaveCount(0);
   await expect(page.getByText("Usunięto fazę B")).toBeVisible();
-  await checkState(page, "TN-03 without phase B");
+  // the composition table without the toast, not the page: the page's scroll after the menu click
+  // differed between CI runs (run 48543781931), and the whole section is taller than the viewport
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
+  await page.mouse.move(0, 0);
+  await checkState(page, "TN-03 without phase B", { region: composition(page, "TN-03 v1 A") });
 
   await page.getByRole("button", { name: "Dodaj fazę B" }).click();
   const dialog = page.getByRole("dialog", { name: "Opis fazy B" });
