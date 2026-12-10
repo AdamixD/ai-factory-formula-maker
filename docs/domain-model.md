@@ -81,7 +81,7 @@ erDiagram
 | raw material | consists of | ingredient | is part of | 1..n | 0..n | FR-30 |
 | ingredient | has | limit | applies to | 0..n | 1 | FR-28 |
 | ingredient | has the history of | limit change | is a change of a limit of | 0..n | 1 | FR-39 (CR-008) |
-| user | makes | limit change | is made by | 0..n | 0..1 | FR-39 (CR-008); none for the initial load (FR-03) |
+| user | makes | limit change | is made by | 0..n | 0..1 | FR-39 (CR-008); the System user for the initial load (FR-03, T-11) |
 | formula version | records | applied limit | is recorded with | 0..n | 1 | FR-13 |
 | ingredient | is subject of | applied limit | concerns | 0..n | 1 | FR-13 |
 | formula version | is marked with | compliance flag | marks | 0..1 | 1 | FR-37 (CR-006) |
@@ -107,9 +107,9 @@ erDiagram
 | ingredient | is subject of | version event | concerns (a deviation event) | 0..n | 0..1 | FR-15, NFR-02 |
 | formula version | is referred to by | version event | refers to (the source of a variant or copy, the variant approved instead, the superseding version) | 0..n | 0..1 | FR-22, FR-32, BR-25, NFR-02 |
 | user | is replaced as author in | version event | replaces the author (a take-over) | 0..n | 0..1 | FR-23, BR-26 |
-| user | last changed | raw material | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none for the initial load |
-| user | last changed | ingredient | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none for the initial load |
-| user | last changed | limit | was last changed by | 0..n | 0..1 | FR-03, NFR-02; none for the initial load |
+| user | last changed | raw material | was last changed by | 0..n | 0..1 | FR-03, NFR-02; the System user for the initial load (T-11) |
+| user | last changed | ingredient | was last changed by | 0..n | 0..1 | FR-03, NFR-02; the System user for the initial load (T-11) |
+| user | last changed | limit | was last changed by | 0..n | 0..1 | FR-03, NFR-02; the System user for the initial load (T-11) |
 
 Read a row as: each formula has 1..n formula versions; each formula version belongs to 1 formula.
 

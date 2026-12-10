@@ -2181,7 +2181,7 @@
           "rule": null,
           "constraints": [],
           "data_class": "–",
-          "definition": "The senior technologist who last changed the raw material; null after the initial load.",
+          "definition": "The senior technologist who last changed the raw material; the System user for the initial load.",
           "origin": "NFR-02; FR-03",
           "audit": false,
           "generated": null
@@ -2548,7 +2548,7 @@
           "rule": null,
           "constraints": [],
           "data_class": "–",
-          "definition": "The regulatory user who last changed the ingredient or its limits; null after the initial load.",
+          "definition": "The regulatory user who last changed the ingredient or its limits; the System user for the initial load.",
           "origin": "NFR-02; FR-03; BR-18",
           "audit": false,
           "generated": null
@@ -2876,7 +2876,7 @@
           "rule": null,
           "constraints": [],
           "data_class": "–",
-          "definition": "The regulatory user who last changed or verified the limit; null after the initial load.",
+          "definition": "The regulatory user who last changed or verified the limit; the System user for the initial load.",
           "origin": "NFR-02; FR-03; BR-18",
           "audit": false,
           "generated": null
@@ -3295,7 +3295,7 @@
           "rule": null,
           "constraints": [],
           "data_class": "–",
-          "definition": "The regulatory user who made the change; null for the initial load.",
+          "definition": "The regulatory user who made the change; the System user for the initial load.",
           "origin": "FR-39; FR-03; BR-18",
           "audit": false,
           "generated": null
