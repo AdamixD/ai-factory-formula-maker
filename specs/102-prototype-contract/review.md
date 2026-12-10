@@ -46,8 +46,26 @@ The ui axis reviewed the whole branch (`0f6b3f9..f40ef89`, its first review, wit
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | open |
-| R3-2 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | open |
-| R3-3 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:184 | ui-patterns (redundant text) | While a raw material's page loads or fails, the h1 and the description under it both read "Surowiec" (baseline `raw-materials.spec.ts` "details error"); FR-010 sets only the title, so the description could say what the page is, as the ingredient page does. | open |
+| R3-1 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | carried: R4-2 |
+| R3-2 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | carried: R4-3 |
+| R3-3 | P3 | ui | web/src/features/raw-materials/RawMaterialPage.tsx:184 | ui-patterns (redundant text) | While a raw material's page loads or fails, the h1 and the description under it both read "Surowiec" (baseline `raw-materials.spec.ts` "details error"); FR-010 sets only the title, so the description could say what the page is, as the ingredient page does. | overridden: keep "Surowiec" in both header and description while the raw material page loads or fails – accepted text, no change (product owner through the coordinator, 2026-12-10) |
+
+Verdict: pass with remarks
+
+## Round 4 – 2026-12-10 – `7acd771`
+
+Kind: technical – ci: CI `Web` (run 48543781931) failed on the page capture "TN-03 without phase B" of `web/e2e/formula-editor.spec.ts`, whose page scroll after a menu click differed between CI runs; the state now captures the composition table.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | standards | web/e2e/formula-editor.spec.ts:141 | – | The new wait for the toasts to leave repeats the file's helper `closeToasts(page)` (lines 17–20), which the same test calls further down. | open |
+| R4-2 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | open |
+| R4-3 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | open |
 
 Verdict: pass with remarks
