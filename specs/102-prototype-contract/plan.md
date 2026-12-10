@@ -40,7 +40,7 @@ their tests
 | Principle | Check | Result |
 |---|---|---|
 | I. Spec-Driven | full path on `feat/102-prototype-contract`, issue #102, spec with Sources | pass |
-| II. Specs history, `docs/` living | `docs/roadmap.md` (T-08 done) and `docs/structure.md` (the prototype's registry, ids and refusals) change in this pull request | pass |
+| II. Specs history, `docs/` living | `docs/roadmap.md` (T-08 done), `docs/structure.md` and `docs/tech.md` (the prototype on the contract, its registry, ids and refusals) change in this pull request | pass |
 | III. Stable identifiers | no new ID; cited FR rows unchanged | pass |
 | IV. Sources | no source material touched | pass |
 | V. Stages and gates | roadmap row through `af-roadmap` rules; P5 gate unaffected | pass |

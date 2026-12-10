@@ -39,6 +39,6 @@ are the rule tests (spec FR-007). The checks are quickstart.md.
 ## Phase 5: Polish
 
 - [x] T016 Fix the deferred findings #15 R2-2, #21 R2-3, #32 R3-3, #35 R3-2 and R3-4 (spec FR-009)
-- [x] T017 Update `docs/structure.md` for the registry, the sample ids and the refusal words
+- [x] T017 Update `docs/structure.md` and `docs/tech.md` for the contract shapes, the registry, the sample ids and the refusal words
 - [x] T018 Run quickstart.md steps 1–3
 - [x] T019 Mark T-08 done in `docs/roadmap.md` (spec FR-012)
