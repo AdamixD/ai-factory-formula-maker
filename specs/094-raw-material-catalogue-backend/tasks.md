@@ -18,7 +18,7 @@ user stories in priority order, then polish. Done in the first commit: the roadm
 
 - [x] T002 Correct the four `changed_by_user_account_key` definitions in `docs/data-model.md` and regenerate `docs/generated/schema.sql` and `docs/generated/data-model/` with `af-derive-model` (Q10, research R7)
 - [x] T003 [P] Correct the four relationship notes in `docs/domain-model.md` (Q10)
-- [x] T004 Move `contracts/openapi.yaml` to 0.3.4: markers, 409 on `createRawMaterial`, the 409 codes in the descriptions, `x-invariants: [raw-material-text]` on the three texts of `RawMaterialInput`, "System for the initial load", "Changes from 0.3.3" (research R7)
+- [x] T004 Move `contracts/openapi.yaml` to 0.3.4: markers, 409 on `createRawMaterial`, the 409 codes in the descriptions, `x-invariants: [raw-material-text]` on the three texts of `RawMaterialInput`, "System for the initial load", the named components `RawMaterialComposition` and `RawMaterialUsage`, the description of `setRawMaterialStatus`, "Changes from 0.3.3" (research R7)
 - [x] T005 [P] Write `tests/vectors/raw-material-text.json` (Q4, research R6)
 - [x] T006 Write `api/migrations/versions/0003_initial_load.py`: the load of research R2 signed by System, the sequence `raw_material_code_seq` from 17, the four column comments; downgrade (research R1, R3)
 - [x] T007 Restart the code sequence in the tests' reset and add helpers for formulas and lines in `api/tests/api_support.py`

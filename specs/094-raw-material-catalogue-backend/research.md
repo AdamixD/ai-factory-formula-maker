@@ -106,7 +106,8 @@ day the procedure took effect (prototype R5).
   inserts `composition`, whose foreign key key-share-locks the ingredient; a concurrent deletion of
   the ingredient (US-10, `FOR UPDATE` and its in-use check) is serialised with it; if the deletion
   wins, the insert fails on `fk_ingredient_composition` and the service answers 409
-  `ingredient-unknown`.
+  `ingredient-unknown` (pg8000 raises a foreign key violation as `ProgrammingError`, so the
+  service matches the constraint on any driver error; review R1-4).
 
 ## R6 – Refusals and the behaviour gate (Q4, Q5, Q6)
 
