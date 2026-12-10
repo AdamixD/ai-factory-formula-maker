@@ -125,7 +125,7 @@ def twice_in_phase(lines: Iterable[tuple[str, Hashable]]) -> bool:
 # ---------------------------------------------------------------- the limit check (FR-10, FR-29)
 
 
-class Warning(StrEnum):
+class LimitWarning(StrEnum):
     MISSING = "missing"
     TEXT = "text"
 
@@ -146,7 +146,7 @@ class Check:
     total: Decimal
     limit: Effective
     exceeded: Exceeded | None
-    warning: Warning | None
+    warning: LimitWarning | None
 
     @property
     def severity(self) -> int:
@@ -183,9 +183,9 @@ def judge(
     ):
         exceeded = Exceeded(limit.limit_kind_code, limit.max_share_pct, total - limit.max_share_pct)
     if limit.state == AppliedLimitState.MISSING:
-        warning: Warning | None = Warning.MISSING
+        warning: LimitWarning | None = LimitWarning.MISSING
     elif limit.conditions:
-        warning = Warning.TEXT
+        warning = LimitWarning.TEXT
     else:
         warning = None
     return Check(ingredient_key, inci_name, total, limit, exceeded, warning)
