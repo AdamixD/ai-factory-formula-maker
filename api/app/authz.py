@@ -8,6 +8,7 @@ before it returns or changes an object, and a refusal answers 403 (`Forbidden`).
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from http import HTTPStatus
 
 from app.core.auth import Principal
@@ -21,9 +22,24 @@ class Forbidden(DomainError):
         )
 
 
+CHANGE_DRAFT = "change-draft"
+
+
+@dataclass(frozen=True)
+class DraftAuthor:
+    """A formula version as the rule `change-draft` reads it: the subject of its author."""
+
+    author_subject: str
+
+
 def authorize(principal: Principal, action: str, resource: object) -> bool:
-    """True when `principal` may do `action` on `resource`; deny by default."""
-    del principal, action, resource
+    """True when `principal` may do `action` on `resource`; deny by default.
+
+    `change-draft` on a `DraftAuthor`: only the draft's author changes its composition, phases and
+    product type (US-12 Q1, BR-09); another author takes it over instead (US-13).
+    """
+    if action == CHANGE_DRAFT and isinstance(resource, DraftAuthor):
+        return principal.subject == resource.author_subject
     return False
 
 

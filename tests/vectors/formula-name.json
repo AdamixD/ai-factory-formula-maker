@@ -1,0 +1,11 @@
+{
+  "invariant": "formula-name",
+  "description": "A formula's name is not blank: a name of whitespace only counts as missing; outer whitespace is trimmed.",
+  "rules": ["FR-06"],
+  "cases": [
+    {"name": "a name", "input": "Krem nawilżający", "valid": true},
+    {"name": "a name with outer spaces", "input": "  Serum z niacynamidem ", "valid": true},
+    {"name": "one space", "input": " ", "valid": false, "errorCode": "formula-name-blank"},
+    {"name": "a tab and a newline", "input": "\t\n", "valid": false, "errorCode": "formula-name-blank"}
+  ]
+}
