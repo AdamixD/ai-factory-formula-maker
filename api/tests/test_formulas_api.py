@@ -209,8 +209,8 @@ def test_a_variant_copies_the_version_in_force(api: Api, rm: dict[str, str]) -> 
     assert event["versionEventTypeCode"] == "created"
     assert event["relatedFormulaVersion"] == {"id": source, "formulaNum": "KN-07", "versionName": "v1"}
     assert lines_of(composition(api, found["id"])) == [
-        ("a", "S-002", "5.000", False),
-        ("a", "S-001", "95.000", True),
+        ("a", "S-002", "5", False),
+        ("a", "S-001", "95", True),
     ]
 
 
@@ -231,7 +231,7 @@ def test_without_a_version_in_force_a_variant_comes_from_an_open_one(api: Api, r
     assert (v1b["versionSeqNum"], v1b["variantLetterCode"]) == (1, "B")
     v1c = variant(api, "KN-08", v1b["id"]).json()
     assert v1c["variantLetterCode"] == "C"
-    assert lines_of(composition(api, v1c["id"])) == [("b", "S-007", "3.000", False)]
+    assert lines_of(composition(api, v1c["id"])) == [("b", "S-007", "3", False)]
 
 
 def test_letters_are_never_reused_and_end_at_z(api: Api, rm: dict[str, str]) -> None:
@@ -417,3 +417,40 @@ def test_marketing_sees_only_approved_work(api: Api, rm: dict[str, str]) -> None
     assert (only_drafts.status_code, code_of(only_drafts)) == (404, "formula-not-found")
     composition_read = api.call("GET", f"/v1/formula-versions/{source}/composition", **MARKETING)
     assert composition_read.status_code == 403
+
+
+def test_marketing_never_receives_a_version_in_work(api: Api) -> None:
+    """Q9 note, SC-004: approved and superseded versions only, whatever else the formula holds."""
+    api.formula(
+        "KN-20",
+        [
+            (1, "A", "superseded", []),
+            (2, "B", "approved", []),
+            (2, "A", "not_selected", []),
+            (3, "A", "submitted", []),
+            (3, "B", "discarded", []),
+            (3, "C", "draft", []),
+        ],
+    )
+    execute(
+        api,
+        "UPDATE formula_version SET approved_by_user_account_key = 1, approval_ts = now() "
+        "WHERE version_status_code IN ('approved', 'superseded')",
+    )
+    [row] = api.call("GET", "/v1/formulas", **MARKETING).json()
+    assert (row["current"]["versionSeqNum"], row["inProgress"], row["author"], row["deviationPending"]) == (
+        2,
+        None,
+        None,
+        False,
+    )
+    formula = api.call("GET", f"/v1/formulas/{row['id']}", **MARKETING).json()
+    assert [
+        (v["versionSeqNum"], v["variantLetterCode"], v["versionStatusCode"]) for v in formula["versions"]
+    ] == [
+        (2, None, "approved"),
+        (1, None, "superseded"),
+    ]
+    assert all(v["editors"] == [] and v["history"] == [] for v in formula["versions"])
+    reader = api.call("GET", f"/v1/formulas/{row['id']}", **READER).json()
+    assert len(reader["versions"]) == 6

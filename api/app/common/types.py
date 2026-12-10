@@ -18,8 +18,11 @@ from decimal import Decimal
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
-from pydantic import BeforeValidator, GetCoreSchemaHandler, ValidationInfo
+from pydantic import BeforeValidator, GetCoreSchemaHandler, GetJsonSchemaHandler, ValidationInfo
+from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema, PydanticCustomError, core_schema
+
+from app.core.decimals import PERCENT3_PATTERN, DecimalString
 
 COMPANY_ZONE = ZoneInfo("Europe/Warsaw")
 
@@ -65,24 +68,16 @@ class NamedPattern:
 
 
 @dataclass(frozen=True)
-class NamedDecimal:
-    """A fixed-precision decimal string that the canon names as a component of its own
-    (`SharePercent`, `ShareSum`; GR-API-001): a `Decimal` inside, its canon's pattern outside."""
+class NamedDecimal(DecimalString):
+    """Core's `DecimalString` (GR-API-001, ADR-0051) for a decimal the canon names as a component
+    of its own (`SharePercent`, `ShareSum`; US-12): the same parsing and serialisation (the value
+    as stored, without trailing zeros), with the component's name and description."""
 
-    name: str
-    pattern: str
-    description: str
-
-    def parse(self, value: object) -> Decimal:
-        if isinstance(value, Decimal):
-            value = format(value.normalize() if value.is_finite() else value, "f")
-        if not isinstance(value, str) or not re.fullmatch(self.pattern, value):
-            raise PydanticCustomError(
-                "decimal_string_pattern", "must match {pattern}", {"pattern": self.pattern}
-            )
-        return Decimal(value)
+    name: str = ""
+    description: str = ""
 
     def __get_pydantic_core_schema__(self, source: type[Any], handler: GetCoreSchemaHandler) -> CoreSchema:
+        # `ref` makes it the canon's named component (as `PositiveShare` of US-10, research R13).
         return core_schema.no_info_plain_validator_function(
             self.parse,
             ref=self.name,
@@ -91,26 +86,29 @@ class NamedDecimal:
                 metadata={"pydantic_js_updates": {"format": "decimal", "description": self.description}},
             ),
             serialization=core_schema.plain_serializer_function_ser_schema(
-                lambda value: format(value.quantize(THOUSANDTH), "f"), return_schema=core_schema.str_schema()
+                lambda value: format(value, "f"), return_schema=core_schema.str_schema()
             ),
         )
 
+    def __get_pydantic_json_schema__(
+        self, schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        return handler(schema)
 
-THOUSANDTH = Decimal("0.001")
 
 SharePercent = Annotated[
     Decimal,
     NamedDecimal(
-        "SharePercent",
-        r"^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$",
-        "A share, limit or ingredient total in % w/w from 0 to 100 with up to three decimal places.",
+        PERCENT3_PATTERN,
+        name="SharePercent",
+        description="A share, limit or ingredient total in % w/w from 0 to 100 with up to three decimal places.",
     ),
 ]
 ShareSum = Annotated[
     Decimal,
     NamedDecimal(
-        "ShareSum",
         r"^[0-9]{1,4}(\.[0-9]{1,3})?$",
-        "A sum or difference of shares in % w/w with up to three decimal places (BR-01, BR-03).",
+        name="ShareSum",
+        description="A sum or difference of shares in % w/w with up to three decimal places (BR-01, BR-03).",
     ),
 ]

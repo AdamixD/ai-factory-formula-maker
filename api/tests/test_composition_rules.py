@@ -10,6 +10,7 @@ import pytest
 
 from app.compliance.rules import Line, ingredient_totals
 from app.compositions.rules import (
+    Check,
     LimitWarning,
     QsLine,
     ShareLine,
@@ -145,7 +146,7 @@ DICTIONARY: dict[str, list[Limit]] = {
 KEYS = {name: key for key, name in enumerate(DICTIONARY, start=1)}
 
 
-def check(inci: str, total: str, product_type: str = "leave_on"):  # type: ignore[no-untyped-def]
+def check(inci: str, total: str, product_type: str = "leave_on") -> Check:
     return judge(KEYS[inci], inci, D(total), DICTIONARY[inci], product_type)
 
 

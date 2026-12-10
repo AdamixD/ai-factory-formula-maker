@@ -85,10 +85,11 @@ api/
 │   ├── routes.py                    + formulas, compositions
 │   ├── authz.py                     + change-draft (R5)
 │   ├── invariants.py                + six entries (R11)
+│   ├── common/types.py              + NamedDecimal, SharePercent, ShareSum (the canon's named decimals)
 │   ├── formulas/                    models (US-10), versions (US-11), rules, schemas, repository, service, router
 │   └── compositions/                rules, schemas, repository, service, router (new)
 └── tests/
-    ├── api_support.py               helpers for versions in any state, deviations, events
+    ├── formula_support.py           a catalogue with limits and helpers for the formula tests
     ├── test_composition_rules.py    total, q.s., limit check vs the prototype (US1, US2)
     ├── test_formulas_api.py         create, list, read, marketing view, variants, product type (US1, US3, US4, US5)
     ├── test_compositions_api.py     phases, lines, order, q.s., check, refusals (US1, US2, US5)

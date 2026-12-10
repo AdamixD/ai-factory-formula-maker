@@ -50,11 +50,9 @@ def by_uid(session: Session, uid: uuid.UUID, *, lock: bool = False) -> Formula |
     return session.execute(query).scalar_one_or_none()
 
 
-def holders_of(session: Session, formula_num: str) -> list[str]:
-    """The numbers of the formulas, in use or discarded, that hold `formula_num` (BR-12)."""
-    return list(
-        session.execute(select(Formula.formula_num).where(Formula.formula_num == formula_num)).scalars()
-    )
+def numbers(session: Session) -> list[str]:
+    """The numbers of every formula, in use or discarded: none is ever given again (BR-12)."""
+    return list(session.execute(select(Formula.formula_num)).scalars())
 
 
 def in_use(session: Session) -> list[Formula]:

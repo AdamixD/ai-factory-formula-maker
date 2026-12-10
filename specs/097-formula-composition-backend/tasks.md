@@ -23,7 +23,7 @@ stories in priority order, then polish. Done in the first commit: the roadmap (`
 - [x] T006 Write the canon's schemas in `api/app/formulas/schemas.py` and `api/app/compositions/schemas.py`, with `FormulaName` and `FormulaLineInput`'s `line-share` refusals (research R10, R11)
 - [x] T007 Add the rule `change-draft` to `api/app/authz.py` with its tests in `api/tests/test_authz.py` (Q1, research R5)
 - [x] T008 Add the six registry entries to `api/app/invariants.py` (research R11)
-- [x] T009 Add seed helpers for versions in any state, phases, lines, deviations and events to `api/tests/api_support.py`
+- [x] T009 Add a catalogue with limits and helpers for the formula tests in `api/tests/formula_support.py` (versions in other states through `api/tests/api_support.py`'s seeds and SQL)
 
 ## Phase 3: User Story 1 – create a formula and compose its draft (P1)
 

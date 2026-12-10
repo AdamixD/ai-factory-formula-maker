@@ -24,7 +24,7 @@ from app.accounts.service import AccountService
 from app.compliance.service import ComplianceService
 from app.compositions import repository as compositions
 from app.compositions.rules import NEW_PHASES
-from app.compositions.service import ensure_changeable, touch
+from app.compositions.service import ensure_changeable, not_found, touch
 from app.core.audit import AuditedSession
 from app.core.auth import Principal, current_principal
 from app.core.problems import DomainError
@@ -100,7 +100,7 @@ class FormulaService:
     def create(self, data: schemas.FormulaInput) -> schemas.Formula:
         """Draft v1 A with phases A, B, C, its author as editor and `created` (FR-06, Q8)."""
         account = self.accounts.ensure(signed_in=False)
-        if rules.number_taken(data.formula_num, repository.holders_of(self.session, data.formula_num)):
+        if rules.number_taken(data.formula_num, repository.numbers(self.session)):
             raise number_taken()
         formula = Formula(
             formula_num=data.formula_num, formula_name=data.formula_name, formula_status_code="in_use"
@@ -157,7 +157,7 @@ class FormulaService:
         self.accounts.ensure(signed_in=False)
         version = compositions.version_by_uid(self.session, uid, lock=True)
         if version is None:
-            raise DomainError("formula-version-not-found", "No such formula version.", HTTPStatus.NOT_FOUND)
+            raise not_found("formula-version")
         ensure_changeable(self.session, self.principal, version)
         if version.product_type_code != data.product_type_code:
             version.product_type_code = data.product_type_code

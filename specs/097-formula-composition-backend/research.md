@@ -68,10 +68,10 @@ alternatives considered.
 - **Decision**: every change of a draft locks its `formula_version` row (`FOR UPDATE`) before it
   reads the lines; `startVariant` locks the `formula` row, so two variants of one formula get two
   letters; `createFormula` relies on the alternate key `ak1_formula` (unique violation →
-  409 `formula-number-taken`). A raw material deleted meanwhile fails the line's foreign key
-  `fk_raw_material_formula_line` (pg8000 raises SQLSTATE 23503 as `ProgrammingError`, US-11 handoff)
-  → 409 `raw-material-unknown`; the raw material's row is read `FOR KEY SHARE` before its status is
-  checked, so a concurrent status change waits (US-11 R5).
+  409 `formula-number-taken`). The raw material of a new or changed line is read `FOR KEY SHARE`
+  before its status is checked: a concurrent status change or deletion waits for the line's
+  transaction (US-11 R5), and a deletion then fails on the line (409 `raw-material-in-use`), so the
+  line's foreign key never fails here (review R1-3).
 - **Rationale**: drafts are edited by one author, but two tabs or a retry must not lose a line
   or break BR-24 by a race.
 

@@ -13,7 +13,6 @@ from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app import authz
@@ -35,10 +34,6 @@ DRAFT = "draft"
 DISCARDED = "discarded"
 
 
-def refusal(code: str, detail: str) -> DomainError:
-    return DomainError(code, detail)
-
-
 def not_found(what: str) -> DomainError:
     return DomainError(f"{what}-not-found", f"No such {what.replace('-', ' ')}.", HTTPStatus.NOT_FOUND)
 
@@ -48,7 +43,9 @@ def ensure_changeable(session: Session, principal: Principal, version: FormulaVe
     author = accounts.get(session, version.author_user_account_key)
     authz.ensure(principal, authz.CHANGE_DRAFT, authz.DraftAuthor(author.subject_id))
     if version.version_status_code != DRAFT:
-        raise refusal("version-not-draft", "Only a draft is changed; this version is not a draft any more.")
+        raise DomainError(
+            "version-not-draft", "Only a draft is changed; this version is not a draft any more."
+        )
 
 
 def touch(session: Session, version: FormulaVersion) -> None:
@@ -83,7 +80,7 @@ class CompositionService:
             p.phase_letter_code for p in repository.phases_of(self.session, version.formula_version_key)
         )
         if letter is None:
-            raise refusal("phase-limit-reached", "A version has at most five phases, A to E.")
+            raise DomainError("phase-limit-reached", "A version has at most five phases, A to E.")
         self.session.add(
             Phase(
                 formula_version_key=version.formula_version_key,
@@ -101,11 +98,11 @@ class CompositionService:
     def delete_phase(self, phase_uid: uuid.UUID) -> schemas.Composition:
         phase, version = self.phase_of(phase_uid)
         if repository.line_count(self.session, phase.phase_key) > 0:
-            raise refusal(
+            raise DomainError(
                 "phase-not-empty", "Only an empty phase is removed; remove or move its lines first."
             )
         if len(repository.phases_of(self.session, version.formula_version_key)) == 1:
-            raise refusal("phase-last", "A version keeps at least one phase.")
+            raise DomainError("phase-last", "A version keeps at least one phase.")
         repository.delete_phase(self.session, phase)
         return self.finish(version)
 
@@ -195,7 +192,7 @@ class CompositionService:
         for phase in repository.phases_of(self.session, version.formula_version_key):
             if phase.phase_letter_code == letter:
                 return phase
-        raise refusal("phase-unknown", "The version has no such phase; it may have been removed.")
+        raise DomainError("phase-unknown", "The version has no such phase; it may have been removed.")
 
     def usable_raw_material(self, uid: uuid.UUID) -> RawMaterial:
         """A raw material for a new line: it exists and is active (BR-14, Q3)."""
@@ -203,7 +200,7 @@ class CompositionService:
         if raw_material is None:
             raise raw_material_unknown()
         if raw_material.raw_material_status_code != RawMaterialStatus.ACTIVE:
-            raise refusal(
+            raise DomainError(
                 "raw-material-inactive", "An inactive raw material is not chosen for a line (BR-14)."
             )
         return raw_material
@@ -231,30 +228,22 @@ class CompositionService:
         ]
         lines.append((phase.phase_key, raw_material.raw_material_key, qs))
         if rules.twice_in_phase((str(p), rm) for p, rm, _ in lines):
-            raise refusal(
+            raise DomainError(
                 "raw-material-twice-in-phase", "A raw material appears at most once in a phase (BR-24)."
             )
         parts = repository.parts_of(self.session, [rm for _, rm, _ in lines])
         code = rules.qs_refusal(rules.QsLine(tuple(p.inci_name for p in parts[rm]), q) for _, rm, q in lines)
         if code == "qs-line-not-water":
-            raise refusal(code, "Only a water (Aqua) line may be q.s. (BR-02).")
+            raise DomainError(code, "Only a water (Aqua) line may be q.s. (BR-02).")
         if code == "qs-line-second":
-            raise refusal(code, "A version has at most one q.s. line; unmark the other one first (BR-02).")
+            raise DomainError(
+                code, "A version has at most one q.s. line; unmark the other one first (BR-02)."
+            )
 
     def finish(self, version: FormulaVersion) -> schemas.Composition:
-        """Record the change and commit; a raw material deleted meanwhile is a 409 (R6).
-
-        pg8000 raises a foreign key violation (SQLSTATE 23503) as `ProgrammingError`, so the
-        constraint is matched on any driver error and others are raised.
-        """
+        """Record the change and commit. A raw material of the change cannot vanish meanwhile: its
+        row is share-locked when it is read (research R6)."""
         touch(self.session, version)
-        try:
-            self.session.flush()
-        except DBAPIError as exc:
-            self.session.rollback()
-            if "fk_raw_material_formula_line" in str(exc.orig):
-                raise raw_material_unknown() from exc
-            raise
         self.session.commit()
         return self.composition(version)
 
@@ -263,7 +252,7 @@ class CompositionService:
 
 
 def raw_material_unknown() -> DomainError:
-    return refusal(
+    return DomainError(
         "raw-material-unknown", "The raw material is not in the catalogue; it may have been deleted."
     )
 

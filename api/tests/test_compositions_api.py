@@ -61,9 +61,9 @@ def test_a_new_draft_has_phases_a_b_c_and_misses_100(api: Api, draft: str) -> No
         ("c", "chłodzenia (cool-down)", []),
     ]
     assert found["total"] == {
-        "totalSharePct": "0.000",
+        "totalSharePct": "0",
         "status": "missing",
-        "differenceSharePct": "100.000",
+        "differenceSharePct": "100",
         "qsSharePct": None,
     }
     assert (found["checks"], found["appliedLimits"]) == ([], None)
@@ -77,12 +77,12 @@ def test_lines_go_to_the_end_of_their_phase_and_the_total_follows(
     added(api, draft, line("b", rm["S-007"], "3"))
     found = added(api, draft, line("a", rm["S-004"], "0.5"))
     assert lines_of(found) == [
-        ("a", "S-002", "5.000", False),
-        ("a", "S-004", "0.500", False),
-        ("b", "S-007", "3.000", False),
+        ("a", "S-002", "5", False),
+        ("a", "S-004", "0.5", False),
+        ("b", "S-007", "3", False),
     ]
-    assert found["total"]["totalSharePct"] == "8.500"
-    assert found["total"]["differenceSharePct"] == "91.500"
+    assert found["total"]["totalSharePct"] == "8.5"
+    assert found["total"]["differenceSharePct"] == "91.5"
     assert found["phases"][0]["lines"][0]["rawMaterial"] == {
         "id": rm["S-002"],
         "rawMaterialCode": "S-002",
@@ -98,19 +98,19 @@ def test_water_qs_closes_the_total_and_overflows_above_100(api: Api, draft: str,
     added(api, draft, line("b", rm["S-007"], "3"))
     found = added(api, draft, line("a", rm["S-001"], None, qs=True))
     assert found["total"] == {
-        "totalSharePct": "100.000",
+        "totalSharePct": "100",
         "status": "within",
-        "differenceSharePct": "0.000",
-        "qsSharePct": "92.000",
+        "differenceSharePct": "0",
+        "qsSharePct": "92",
     }
-    assert ("a", "S-001", "92.000", True) in lines_of(found)
+    assert ("a", "S-001", "92", True) in lines_of(found)
     found = api.call(
         "PUT", f"/v1/formula-lines/{line_id(found, 'S-002')}", line("a", rm["S-002"], "98"), **TECH
     ).json()
     assert found["total"] == {
-        "totalSharePct": "101.000",
+        "totalSharePct": "101",
         "status": "overflow",
-        "differenceSharePct": "1.000",
+        "differenceSharePct": "1",
         "qsSharePct": None,
     }
     assert ("a", "S-001", None, True) in lines_of(found)
@@ -122,7 +122,7 @@ def test_only_one_water_line_is_qs(api: Api, draft: str, rm: dict[str, str]) -> 
     response = add(api, draft, line("c", rm["S-001"], None, qs=True))
     assert (response.status_code, code_of(response)) == (409, "qs-line-second")
     found = added(api, draft, line("c", rm["S-001"], "2"))
-    assert lines_of(found) == [("a", "S-001", "98.000", True), ("c", "S-001", "2.000", False)]
+    assert lines_of(found) == [("a", "S-001", "98", True), ("c", "S-001", "2", False)]
 
 
 def test_a_raw_material_once_per_phase(api: Api, draft: str, rm: dict[str, str]) -> None:
@@ -211,7 +211,7 @@ def test_an_inactive_raw_material_is_not_chosen_but_kept(api: Api, draft: str, r
     assert (response.status_code, code_of(response)) == (409, "raw-material-inactive")
     kept = line_id(found, "S-004")
     found = api.call("PUT", f"/v1/formula-lines/{kept}", line("c", rm["S-004"], "0.6"), **TECH).json()
-    assert lines_of(found) == [("c", "S-004", "0.600", False)]
+    assert lines_of(found) == [("c", "S-004", "0.6", False)]
     assert found["phases"][2]["lines"][0]["rawMaterial"]["rawMaterialStatusCode"] == "inactive"
     swap = api.call("PUT", f"/v1/formula-lines/{kept}", line("c", rm["S-002"], "0.6"), **TECH)
     assert (swap.status_code, code_of(swap)) == (409, "raw-material-inactive")
@@ -243,7 +243,7 @@ def test_a_change_records_when_the_version_last_changed(api: Api, draft: str, rm
 def test_the_check_names_the_limit_exceeded(api: Api, draft: str, rm: dict[str, str]) -> None:
     found = added(api, draft, line("c", rm["S-004"], "0.9"))
     phenoxyethanol = check_of(found, "Phenoxyethanol")
-    assert phenoxyethanol["ingredientTotalSharePct"] == "0.900"
+    assert phenoxyethanol["ingredientTotalSharePct"] == "0.9"
     assert phenoxyethanol["limit"] == {
         "appliedLimitStateCode": "number",
         "maxSharePct": "0.8",
@@ -253,7 +253,7 @@ def test_the_check_names_the_limit_exceeded(api: Api, draft: str, rm: dict[str, 
     assert phenoxyethanol["exceeded"] == {
         "limitKindCode": "internal",
         "maxSharePct": "0.8",
-        "excessSharePct": "0.100",
+        "excessSharePct": "0.1",
     }
     assert phenoxyethanol["limitWarningCode"] is None
     found = api.call(
@@ -262,7 +262,7 @@ def test_the_check_names_the_limit_exceeded(api: Api, draft: str, rm: dict[str, 
     assert check_of(found, "Phenoxyethanol")["exceeded"] == {
         "limitKindCode": "legal",
         "maxSharePct": "1",
-        "excessSharePct": "0.200",
+        "excessSharePct": "0.2",
     }
 
 
@@ -283,8 +283,8 @@ def test_warnings_order_and_sums(api: Api, draft: str, rm: dict[str, str]) -> No
         "Aqua",
         "Glycerin",
     ]
-    assert check_of(found, "Glycerin")["ingredientTotalSharePct"] == "5.000"
-    assert check_of(found, "Aqua")["ingredientTotalSharePct"] == "93.400"
+    assert check_of(found, "Glycerin")["ingredientTotalSharePct"] == "5"
+    assert check_of(found, "Aqua")["ingredientTotalSharePct"] == "93.4"
     assert check_of(found, "Aqua")["limitWarningCode"] is None
     assert check_of(found, "Ethylhexylglycerin")["limitWarningCode"] == "missing"
     assert check_of(found, "Ethylhexylglycerin")["limit"]["appliedLimitStateCode"] == "missing"
@@ -360,18 +360,27 @@ def test_only_the_author_changes_a_draft(api: Api, draft: str, rm: dict[str, str
     assert composition(api, draft) == found
 
 
-def test_a_version_that_is_not_a_draft_is_not_changed(api: Api, draft: str, rm: dict[str, str]) -> None:
+@pytest.mark.parametrize("status", ["submitted", "approved", "superseded", "not_selected", "discarded"])
+def test_a_version_that_is_not_a_draft_is_not_changed(
+    api: Api, draft: str, rm: dict[str, str], status: str
+) -> None:
     found = added(api, draft, line("a", rm["S-002"], "1"))
     execute(
         api,
-        "UPDATE formula_version SET version_status_code = 'submitted' WHERE formula_version_uid = :u",
+        "UPDATE formula_version SET version_status_code = :s WHERE formula_version_uid = :u",
+        s=status,
         u=draft,
     )
+    item = line_id(found, "S-002")
     for method, path, body in [
         ("PATCH", f"/v1/formula-versions/{draft}", {"productTypeCode": "rinse_off"}),
         ("POST", f"/v1/formula-versions/{draft}/phases", {"phaseDesc": ""}),
-        ("PUT", f"/v1/formula-lines/{line_id(found, 'S-002')}", line("a", rm["S-002"], "2")),
+        ("PATCH", f"/v1/phases/{phase_id(found, 'a')}", {"phaseDesc": "x"}),
         ("DELETE", f"/v1/phases/{phase_id(found, 'b')}", None),
+        ("POST", f"/v1/formula-versions/{draft}/formula-lines", line("b", rm["S-007"], "1")),
+        ("PUT", f"/v1/formula-lines/{item}", line("a", rm["S-002"], "2")),
+        ("POST", f"/v1/formula-lines/{item}/move", {"direction": "down"}),
+        ("DELETE", f"/v1/formula-lines/{item}", None),
     ]:
         response = api.call(method, path, body, **TECH)
         assert (response.status_code, code_of(response)) == (409, "version-not-draft"), (method, path)
