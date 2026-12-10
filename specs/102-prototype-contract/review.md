@@ -64,8 +64,25 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P3 | standards | web/e2e/formula-editor.spec.ts:141 | – | The new wait for the toasts to leave repeats the file's helper `closeToasts(page)` (lines 17–20), which the same test calls further down. | open |
-| R4-2 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | open |
-| R4-3 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | open |
+| R4-1 | P3 | standards | web/e2e/formula-editor.spec.ts:141 | – | The new wait for the toasts to leave repeats the file's helper `closeToasts(page)` (lines 17–20), which the same test calls further down. | deferred: #104 |
+| R4-2 | P3 | standards | web/src/domain/formula.ts:9 | – | The ID update left requirement lists out of order ("FR-05, FR-06, FR-31, FR-27, FR-32, FR-37"), also in `domain/formula.test.ts:7`, `mocks/handlers/formulas.ts:30`, `features/formulas/Composition.tsx:36` and `features/formulas/LimitCheck.test.tsx:11`. | deferred: #104 |
+| R4-3 | P3 | standards | web/src/lib/approval-terms.ts:9 | – | `decimalOfShare` fills the ingredient limit form but lives in the module of the approval words; `lib/limit-terms.ts` is the module the dictionary and the limit check share; `decimalOfThousandths` is exported but used only in its file. | deferred: #104 |
+
+Verdict: pass with remarks
+
+## Round 5 – 2026-12-10 – `1454cbf`
+
+Kind: technical – ci: CI `Web` (run 48553092050) failed on the page capture "warning gone after the line is removed" of `web/e2e/formula-editor.spec.ts`, the second page capture whose scroll after a menu step differed between CI runs; the steps now wait for the page's sections, and the three states taken after a step capture the composition table.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P2 | ui | web/e2e/formula-editor.spec.ts:89 | axis-ui §4 | The state "total within the tolerance" now captures only the composition table, without the total ("Suma składu") it is named after; the text assertion still checks it. The section (`section(page)`) would show it but is taller than the viewport, and its capture differed in its last pixel row between two container passes. | deferred: #104 |
+| R5-2 | P2 | ui | web/e2e/formula-editor.spec.ts:211 | axis-ui §4 | The state "warning gone after the line is removed" captures the composition table, without the area of the warning "Skład zawiera surowiec nieaktywny" above it; the assertion checks its absence (the old page capture did not show it either). | deferred: #104 |
 
 Verdict: pass with remarks
