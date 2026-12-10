@@ -32,11 +32,11 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | contract | contracts/openapi.yaml:370 | core ADR-0050, core #447 | (R1-1) `addPhase`, `addFormulaLine` and `updateFormulaLine` declare `x-invariants` on the operation and list 409 codes no vector names (`version-not-draft`, `phase-unknown`, `raw-material-unknown`, `raw-material-inactive`), against gate 3's binding (`conflict_failure`): a 409 to a schema-valid request on such an operation must carry one of its vectors' codes. | open |
-| R2-2 | P2 | spec | api/tests/test_formulas_api.py:251 | AC US3/5 | (R1-5, the not-a-draft half fixed) No test names a not-selected or a discarded version as a variant source. | open |
-| R2-3 | P3 | standards | api/app/formulas/service.py:39 | – | (R1-6) Version status strings are defined in several modules instead of `schemas.VersionStatus`. | open |
-| R2-4 | P3 | standards | api/app/formulas/service.py:316 | – | (R1-8) `cast(Any, …)` turns off type checking for three Literal fields. | open |
-| R2-5 | P3 | standards | api/app/formulas/repository.py:53 | – | `numbers()` reads every formula number on each `create` to test one; a query on the one number (or EXISTS) would do. | open |
-| R2-6 | P3 | standards | api/app/common/types.py:93 | – | `NamedDecimal.__get_pydantic_json_schema__` only returns `handler(schema)` to undo the parent's forced schema, without a comment saying so; the serialiser repeats the parent's. | open |
+| R2-1 | P2 | contract | contracts/openapi.yaml:370 | core ADR-0050, core #447 | (R1-1) `addPhase`, `addFormulaLine` and `updateFormulaLine` declare `x-invariants` on the operation and list 409 codes no vector names (`version-not-draft`, `phase-unknown`, `raw-material-unknown`, `raw-material-inactive`), against gate 3's binding (`conflict_failure`): a 409 to a schema-valid request on such an operation must carry one of its vectors' codes. | deferred: #98 |
+| R2-2 | P2 | spec | api/tests/test_formulas_api.py:251 | AC US3/5 | (R1-5, the not-a-draft half fixed) No test names a not-selected or a discarded version as a variant source. | deferred: #98 |
+| R2-3 | P3 | standards | api/app/formulas/service.py:39 | – | (R1-6) Version status strings are defined in several modules instead of `schemas.VersionStatus`. | deferred: #98 |
+| R2-4 | P3 | standards | api/app/formulas/service.py:316 | – | (R1-8) `cast(Any, …)` turns off type checking for three Literal fields. | deferred: #98 |
+| R2-5 | P3 | standards | api/app/formulas/repository.py:53 | – | `numbers()` reads every formula number on each `create` to test one; a query on the one number (or EXISTS) would do. | deferred: #98 |
+| R2-6 | P3 | standards | api/app/common/types.py:93 | – | `NamedDecimal.__get_pydantic_json_schema__` only returns `handler(schema)` to undo the parent's forced schema, without a comment saying so; the serialiser repeats the parent's. | deferred: #98 |
 
 Verdict: pass with remarks
