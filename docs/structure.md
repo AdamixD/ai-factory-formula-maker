@@ -93,7 +93,10 @@ web/
     │                        dictionary and the limit check of a formula share them)
     ├── mocks/               MSW: handlers/<feature>.ts on the contract's operations,
     │                        handlers/http.ts (problem documents: 401, 403, 404, 409 with a code,
-    │                        422 with errors[]), handlers.ts, browser.ts, node.ts, store.ts (the
+    │                        422 with errors[]; `provisional` marks a 409 code of an operation
+    │                        planned for US-13/US-14 that the contract does not name yet – a
+    │                        proposal for US-13, never a contract code), handlers.ts, browser.ts,
+    │                        node.ts, store.ts (the
     │                        in-memory data every handler reads and changes: formulas with their
     │                        compositions and applied limits, raw materials, ingredients; the
     │                        compliance flag computed on read), data/ (sample data; ids.ts the
