@@ -27,6 +27,14 @@ export const notFound = (what: string) => problem(404, { detail: `No such ${what
 /** A rule over stored state refuses the step: 409 with the refusal's code (contract Conflict). */
 export const refused = (code: string, detail: string) => problem(409, { code, detail });
 
+/**
+ * PROVISIONAL: a 409 of an operation still planned for US-13 or US-14 whose code the contract does
+ * not name yet. The code is the prototype's proposal for US-13's grilling, never a contract code:
+ * the contract decides it there (core Bug #486 adds `x-preconditions` for such state refusals;
+ * specs/102-prototype-contract research R6).
+ */
+export const provisional = (code: string, detail: string) => refused(code, detail);
+
 /** Invalid fields: 422 with one entry per field (contract ValidationFailed). */
 export const invalid = (...errors: ProblemError[]) => problem(422, { detail: "The request is not valid.", errors });
 

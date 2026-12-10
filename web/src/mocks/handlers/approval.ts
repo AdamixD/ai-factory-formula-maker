@@ -18,7 +18,7 @@ import { type Formula, type FormulaVersion, isOpen, versionName } from "@/domain
 import type { UserRef } from "@/domain/user";
 import { closedByApproval } from "@/domain/variant";
 import { appliedLimitsNow, changeVersions, checkOf, compositionOf, newId, store, versionById } from "../store";
-import { authorise, forbidden, notFound, now, parse, refused } from "./http";
+import { authorise, forbidden, notFound, now, parse, provisional, refused } from "./http";
 
 // The approval of a formula version as contracts/openapi.yaml has it (FR-12…FR-15, FR-29, FR-32;
 // submitFormulaVersion, withdrawFormulaVersion, approveFormulaVersion, returnFormulaVersion,
@@ -26,7 +26,8 @@ import { authorise, forbidden, notFound, now, parse, refused } from "./http";
 // step the version's current state does not allow answers 409, so nobody acts on a stale page.
 // Approving one variant supersedes the version in force and closes the other variants of its
 // version as not selected (BR-25). The 409 codes of these planned operations (x-planned: US-13)
-// other than the vector's are the prototype's proposal for US-13 (specs/<T-08>/spec.md).
+// other than the vector's are provisional (`provisional`, ./http.ts): the prototype's proposal for
+// US-13's grilling, never contract codes (specs/102-prototype-contract research R6).
 
 const ApprovalInputSchema = z.object({ acknowledgedIngredientIds: z.array(z.uuid()) });
 const CommentInputSchema = z.object({ commentDesc: CommentSchema });
@@ -46,7 +47,7 @@ const withEvent = (v: FormulaVersion, event: VersionEvent): FormulaVersion => ({
 
 const found = (params: Record<string, unknown>) => versionById(String(params.formulaVersionId));
 
-const notSubmitted = () => refused("version-not-submitted", "The version is not submitted.");
+const notSubmitted = () => provisional("version-not-submitted", "The version is not submitted.");
 
 export const approvalHandlers = [
   // submit and withdraw (FR-12, BR-01)
@@ -56,7 +57,7 @@ export const approvalHandlers = [
     const target = found(params);
     if (!target) return notFound("formula version");
     if (!mayAuthor(user, target.version)) return forbidden("Only the author submits a version.");
-    if (target.version.versionStatusCode !== "draft") return refused("version-not-draft", "The version is not a draft.");
+    if (target.version.versionStatusCode !== "draft") return provisional("version-not-draft", "The version is not a draft.");
     const composition = compositionOf(target.version);
     if (!composition) return notFound("formula version");
     const refusal = submissionRefusal(composition.total);
@@ -84,10 +85,10 @@ export const approvalHandlers = [
     if (target.version.versionStatusCode !== "submitted") return notSubmitted();
     if (!mayReview(user, target.version)) return forbidden("A reviewer who edited the version does not approve it.");
     const checks = checkOf(target.version);
-    if (approvalBlocks(checks, target.version.deviations).length > 0) return refused("limit-exceeded", "A limit is exceeded without an accepted deviation.");
+    if (approvalBlocks(checks, target.version.deviations).length > 0) return provisional("limit-exceeded", "A limit is exceeded without an accepted deviation.");
     const warnings = warningsToAcknowledge(checks);
     if (warnings.some((w) => !input.acknowledgedIngredientIds.includes(w.ingredientId))) {
-      return refused("warning-not-acknowledged", "Every warning of the version is acknowledged.");
+      return provisional("warning-not-acknowledged", "Every warning of the version is acknowledged.");
     }
     const at = now();
     const by = ref(user);
@@ -145,13 +146,13 @@ export const approvalHandlers = [
     const input = await parse(request, DeviationInputSchema);
     if (input instanceof Response) return input;
     if (!mayAuthor(user, target.version)) return forbidden("Only the author requests a deviation.");
-    if (!isOpen(target.version)) return refused("version-not-open", "The version is neither a draft nor submitted.");
+    if (!isOpen(target.version)) return provisional("version-not-open", "The version is neither a draft nor submitted.");
     const check = checkOf(target.version).find((c) => c.ingredientId === input.ingredientId);
-    if (!check) return refused("ingredient-not-in-version", "The version holds no such ingredient.");
+    if (!check) return provisional("ingredient-not-in-version", "The version holds no such ingredient.");
     const refusal = deviationRequestRefusal(check, target.version.deviations);
-    if (refusal === "legal") return refused("deviation-legal-limit", "A legal limit has no deviation.");
-    if (refusal === "not-over") return refused("deviation-not-needed", "The ingredient is within its internal limit.");
-    if (refusal === "pending") return refused("deviation-pending", "A request for the ingredient waits for a decision.");
+    if (refusal === "legal") return provisional("deviation-legal-limit", "A legal limit has no deviation.");
+    if (refusal === "not-over") return provisional("deviation-not-needed", "The ingredient is within its internal limit.");
+    if (refusal === "pending") return provisional("deviation-pending", "A request for the ingredient waits for a decision.");
     const at = now();
     const deviation: Deviation = {
       id: newId(),
@@ -195,9 +196,9 @@ export const approvalHandlers = [
     if (!target?.deviation || target.formula.formulaStatusCode !== "in_use") return notFound("deviation");
     const input = await parse(request, DeviationDecisionInputSchema);
     if (input instanceof Response) return input;
-    if (!isOpen(target.version)) return refused("version-not-open", "The version is neither a draft nor submitted.");
+    if (!isOpen(target.version)) return provisional("version-not-open", "The version is neither a draft nor submitted.");
     if (!mayDecideDeviation(user, target.version)) return forbidden("A head of R&D who edited the version does not decide its deviations.");
-    if (target.deviation.deviationStatusCode !== "requested") return refused("deviation-not-requested", "The deviation waits for no decision.");
+    if (target.deviation.deviationStatusCode !== "requested") return provisional("deviation-not-requested", "The deviation waits for no decision.");
     const comment = input.decisionCommentDesc?.trim() || null;
     const at = now();
     const by = ref(user);

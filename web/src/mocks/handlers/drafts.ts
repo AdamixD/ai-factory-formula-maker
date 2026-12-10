@@ -5,13 +5,14 @@ import { FormulaInputSchema, type FormulaVersion, versionName } from "@/domain/f
 import type { UserRef } from "@/domain/user";
 import { changeVersions, store, versionById, withFlags } from "../store";
 import { addFormula, copiedPhases, numberRefusal } from "./formulas";
-import { authorise, forbidden, notFound, now, parse, refused } from "./http";
+import { authorise, forbidden, notFound, now, parse, provisional } from "./http";
 
 // Taking over, discarding and copying a draft as contracts/openapi.yaml has them (FR-22, FR-23,
 // FR-35; BR-12, BR-26; takeOverFormulaVersion, discardFormulaVersion, copyFormulaVersion). A step
 // the version's current state or author does not allow answers 409 or 403, so nobody acts on a
 // stale page; a version whose formula was discarded meanwhile is not found. The 409 codes of these
-// planned operations (x-planned: US-13) other than the vector's are the prototype's proposal for US-13.
+// planned operations (x-planned: US-13) other than the vector's are provisional (`provisional`,
+// ./http.ts): the prototype's proposal for US-13's grilling, never contract codes.
 
 const ref = (user: UserRef): UserRef => ({ id: user.id, userName: user.userName });
 const withEvent = (v: FormulaVersion, event: VersionEvent): FormulaVersion => ({ ...v, history: [...v.history, event] });
@@ -31,8 +32,8 @@ export const draftHandlers = [
     const found = versionById(String(params.formulaVersionId));
     if (!found) return notFound("formula version");
     const { formula, version } = found;
-    if (version.versionStatusCode !== "draft") return refused("version-not-draft", "The version is not a draft.");
-    if (version.author.id === user.id) return refused("version-own", "The caller is the draft's author already.");
+    if (version.versionStatusCode !== "draft") return provisional("version-not-draft", "The version is not a draft.");
+    if (version.author.id === user.id) return provisional("version-own", "The caller is the draft's author already.");
     const taker = ref(user);
     const at = now();
     const changed = changeVersions(formula.id, (versions) =>
@@ -61,7 +62,7 @@ export const draftHandlers = [
     const found = versionById(String(params.formulaVersionId));
     if (!found) return notFound("formula version");
     const { formula, version } = found;
-    if (version.versionStatusCode !== "draft") return refused("version-not-draft", "The version is not a draft.");
+    if (version.versionStatusCode !== "draft") return provisional("version-not-draft", "The version is not a draft.");
     if (!mayDiscard(user, version)) return forbidden("Only the draft's author discards it.");
     const at = now();
     store.compositions.delete(version.id);
@@ -83,7 +84,7 @@ export const draftHandlers = [
     if (!found) return notFound("formula version");
     const input = await parse(request, FormulaInputSchema);
     if (input instanceof Response) return input;
-    if (!mayCopy(user, found.version)) return refused("version-discarded", "A discarded variant is not copied.");
+    if (!mayCopy(user, found.version)) return provisional("version-discarded", "A discarded variant is not copied.");
     const taken = numberRefusal(input.formulaNum);
     if (taken) return taken;
     // Deviations and acknowledgements belong to the source's composition.

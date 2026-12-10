@@ -56,8 +56,12 @@ product decision is in the spec's Clarifications; these are the technical ones.
 
 ## R6 – Codes of the operations planned for US-13
 
-The contract names no 409 codes yet for the approval operations (x-planned US-13). The mock answers
-these, as the prototype's proposal for US-13's feature grilling (the contract does not change):
+The contract names no 409 codes yet for the approval operations (x-planned US-13) and the outputs
+(x-planned US-14). The mock answers these **provisional** codes, the prototype's proposal for US-13's
+feature grilling – never contract codes: the contract decides them in US-13, where core Bug #486 adds
+`x-preconditions` for such state refusals (product owner 2026-12-10). T-08 changes no contract and adds
+no extension. The mock's handlers say so where they answer them (`PROVISIONAL` in
+`web/src/mocks/handlers/http.ts`).
 
 | Operation | Code | When |
 |---|---|---|
