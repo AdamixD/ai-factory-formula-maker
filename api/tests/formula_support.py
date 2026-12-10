@@ -94,16 +94,19 @@ def lines_of(found: dict[str, Any]) -> list[tuple[str, str, str | None, bool]]:
 
 
 def line_id(found: dict[str, Any], code: str, phase: str | None = None) -> str:
-    return next(
-        item["id"]
-        for p in found["phases"]
-        for item in p["lines"]
-        if item["rawMaterial"]["rawMaterialCode"] == code and (phase is None or p["phaseLetterCode"] == phase)
+    return str(
+        next(
+            item["id"]
+            for p in found["phases"]
+            for item in p["lines"]
+            if item["rawMaterial"]["rawMaterialCode"] == code
+            and (phase is None or p["phaseLetterCode"] == phase)
+        )
     )
 
 
 def phase_id(found: dict[str, Any], letter: str) -> str:
-    return next(p["id"] for p in found["phases"] if p["phaseLetterCode"] == letter)
+    return str(next(p["id"] for p in found["phases"] if p["phaseLetterCode"] == letter))
 
 
 def check_of(found: dict[str, Any], inci: str) -> dict[str, Any]:
@@ -114,7 +117,8 @@ def code_of(response: Any) -> str | None:
     body = response.json()
     if body.get("errors"):
         return str(body["errors"][0]["code"])
-    return body.get("code")
+    code = body.get("code")
+    return str(code) if code is not None else None
 
 
 def version_key(api: Api, uid: str) -> int:
