@@ -1,0 +1,21 @@
+# Review record: 102-prototype-contract
+
+## Round 1 – 2026-12-10 – `9d1f82c`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R1-1 | P1 | spec | web/e2e/__screenshots__/ | SC-003, FR-010 | The range changes the screen texts of captured states ("formula loading", "formula error", "existing number", "reserved number refused", "copy refused for a number in use") but no baseline under `web/e2e/__screenshots__/`; SC-003, the Independent Test of US3 and quickstart step 4 expect exactly these baselines to change, and no task updates them while every task is ticked. | open |
+| R1-2 | P1 | spec | web/e2e/formula-drafts.spec.ts:6 | FR-009 | #35 R3-4 is not fixed in this changed file: its header still cites the deprecated FR-24 for the discard instead of FR-35. | open |
+| R1-3 | P1 | spec | web/src/lib/refusals.ts:64 | AC US1/2 | No screen test feeds a 422 `errors[]` to a form, so `fieldTexts` and its use in `NewFormulaPage`, `IngredientForm`, `RawMaterialForm` and `LimitForm` are untested; the scenario's own example, a blank INCI name (`inci-name-blank`), has no mock test either. | open |
+| R1-4 | P2 | spec | specs/102-prototype-contract/spec.md:17 | VIII | All six answers are still marked "recommended, awaiting confirmation"; nothing records the product owner's confirmation, though Q6 and FR-010 change accepted texts. | open |
+| R1-5 | P2 | spec | web/src/domain/user.ts:30 | III | Lines added or rewritten in the range cite superseded or deprecated IDs as current: ADR-0001 (superseded by ADR-0002) in `user.ts:30`; FR-21 (→ FR-31) in `api/formulas.ts:12`, `domain/formula.ts:9`, `:224`, `domain/formula.test.ts:7`, `:88`, `mocks/handlers/formulas.ts:30`, `mocks/handlers/formulas.test.ts:26`; FR-33 (→ FR-36) in `features/formulas/search.ts:36`. | open |
+| R1-6 | P2 | standards | web/src/domain/user.ts:46 | – | The branch of `groupsOf` for a member of several directory groups is reached by no test and no sample person, yet it decides the role label the shell shows (`roleLabelOf`). | open |
+| R1-7 | P3 | standards | web/src/features/ingredients/LimitForm.tsx:58 | – | The inline `format` of `defaultsOf` repeats the thousandths-to-Polish-decimal formatting of `percentOfThousandths` (`lib/approval-terms.ts:9`) without the " %". | open |
+| R1-8 | P3 | standards | web/src/domain/composition.test.ts:10 | – | The test helper `uuid` is copied word for word in `domain/comparison.test.ts:8` and re-implements `sampleId` of `mocks/data/ids.ts` under a kind `KINDS` does not list. | open |
+| R1-9 | P3 | standards | web/src/domain/batch.ts:60 | – | The fallback of `DEFAULT_BATCH` writes the 5 kg pilot batch a second time, the duplication #21 R2-3 removes. | open |
+
+Verdict: blocked
