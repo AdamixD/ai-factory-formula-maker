@@ -27,7 +27,11 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
+from app.compositions import rules as compositions
+from app.compositions.schemas import FormulaLineInput
 from app.core.invariants import Check, CheckResult, Invalid, Valid, pydantic_check
+from app.formulas import rules as formulas
+from app.formulas.schemas import FormulaName
 from app.ingredients.schemas import (
     IngredientInput,
     LimitForm,
@@ -79,6 +83,47 @@ def source(value: object) -> CheckResult:
     return SOURCE(case.get("sourceDesc"))
 
 
+def case_of(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def formula_number_unique(value: object) -> CheckResult:
+    """`formula-number-unique`: the number against every formula, a discarded one included (US-12)."""
+    case = case_of(value)
+    held = [str(formula.get("formulaNum")) for formula in case.get("formulas", [])]
+    if formulas.number_taken(str(case.get("formulaNum")), held):
+        return Invalid("formula-number-taken")
+    return Valid()
+
+
+def phase_letters(value: object) -> CheckResult:
+    """`phase-letters`: a phase can be added to a version with these letters (US-12)."""
+    if compositions.next_phase_letter(case_of(value).get("phaseLetterCodes", [])) is None:
+        return Invalid("phase-limit-reached")
+    return Valid()
+
+
+def qs_line(value: object) -> CheckResult:
+    """`qs-line`: the version's lines as (INCI name, q.s.) (US-12, research R4)."""
+    lines = [
+        compositions.QsLine((str(line.get("inciName")),), bool(line.get("qsFlag")))
+        for line in case_of(value).get("lines", [])
+    ]
+    code = compositions.qs_refusal(lines)
+    return Invalid(code) if code is not None else Valid()
+
+
+def raw_material_once_per_phase(value: object) -> CheckResult:
+    """`raw-material-once-per-phase`: the version's lines as (phase, raw material) (US-12)."""
+    lines = [
+        (str(line.get("phaseLetterCode")), str(line.get("rawMaterialId")))
+        for line in case_of(value).get("lines", [])
+    ]
+    if compositions.twice_in_phase(lines):
+        return Invalid("raw-material-twice-in-phase")
+    return Valid()
+
+
 INVARIANTS: dict[str, Check] = {
     # Each check raises the vector's code as the Pydantic error type (app/ingredients/schemas.py).
     "share": pydantic_check(TypeAdapter(PositiveSharePercent), {}),
@@ -87,4 +132,10 @@ INVARIANTS: dict[str, Check] = {
     "inci-name": pydantic_check(TypeAdapter(IngredientInput), {}),
     "limit-source": source,
     "raw-material-text": pydantic_check(TypeAdapter(RawMaterialText), {}),
+    "formula-name": pydantic_check(TypeAdapter(FormulaName), {}),
+    "formula-number-unique": formula_number_unique,
+    "line-share": pydantic_check(TypeAdapter(FormulaLineInput), {}),
+    "phase-letters": phase_letters,
+    "qs-line": qs_line,
+    "raw-material-once-per-phase": raw_material_once_per_phase,
 }

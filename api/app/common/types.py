@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
@@ -61,3 +62,55 @@ class NamedPattern:
 
     def __get_pydantic_core_schema__(self, source: type[Any], handler: GetCoreSchemaHandler) -> CoreSchema:
         return core_schema.str_schema(pattern=self.pattern, ref=self.name)
+
+
+@dataclass(frozen=True)
+class NamedDecimal:
+    """A fixed-precision decimal string that the canon names as a component of its own
+    (`SharePercent`, `ShareSum`; GR-API-001): a `Decimal` inside, its canon's pattern outside."""
+
+    name: str
+    pattern: str
+    description: str
+
+    def parse(self, value: object) -> Decimal:
+        if isinstance(value, Decimal):
+            value = format(value.normalize() if value.is_finite() else value, "f")
+        if not isinstance(value, str) or not re.fullmatch(self.pattern, value):
+            raise PydanticCustomError(
+                "decimal_string_pattern", "must match {pattern}", {"pattern": self.pattern}
+            )
+        return Decimal(value)
+
+    def __get_pydantic_core_schema__(self, source: type[Any], handler: GetCoreSchemaHandler) -> CoreSchema:
+        return core_schema.no_info_plain_validator_function(
+            self.parse,
+            ref=self.name,
+            json_schema_input_schema=core_schema.str_schema(
+                pattern=self.pattern,
+                metadata={"pydantic_js_updates": {"format": "decimal", "description": self.description}},
+            ),
+            serialization=core_schema.plain_serializer_function_ser_schema(
+                lambda value: format(value.quantize(THOUSANDTH), "f"), return_schema=core_schema.str_schema()
+            ),
+        )
+
+
+THOUSANDTH = Decimal("0.001")
+
+SharePercent = Annotated[
+    Decimal,
+    NamedDecimal(
+        "SharePercent",
+        r"^(100(\.0{1,3})?|[0-9]{1,2}(\.[0-9]{1,3})?)$",
+        "A share, limit or ingredient total in % w/w from 0 to 100 with up to three decimal places.",
+    ),
+]
+ShareSum = Annotated[
+    Decimal,
+    NamedDecimal(
+        "ShareSum",
+        r"^[0-9]{1,4}(\.[0-9]{1,3})?$",
+        "A sum or difference of shares in % w/w with up to three decimal places (BR-01, BR-03).",
+    ),
+]
