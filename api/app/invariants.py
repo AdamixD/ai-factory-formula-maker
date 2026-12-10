@@ -23,6 +23,66 @@ here. It mirrors the web's `src/domain/invariants.ts`:
 
 from __future__ import annotations
 
-from app.core.invariants import Check
+from typing import Any
 
-INVARIANTS: dict[str, Check] = {}
+from pydantic import TypeAdapter, ValidationError
+
+from app.core.invariants import Check, CheckResult, Invalid, Valid, pydantic_check
+from app.ingredients.schemas import (
+    IngredientInput,
+    LimitForm,
+    PositiveSharePercent,
+    SourceDesc,
+    VerificationDate,
+)
+
+VERIFICATION_DATE = TypeAdapter(VerificationDate)
+
+
+def vector_code(exc: ValidationError) -> str:
+    """The vector's code of the first error, as `pydantic_check` reads it: never a bare type.
+
+    A temporary copy of core's rule (`app/core/invariants.py`) for the one entry that needs a
+    validation context; core candidate: `pydantic_check` taking a context, then this goes.
+    """
+    error = exc.errors()[0]
+    code = (error.get("ctx") or {}).get("code")
+    if not isinstance(code, str):
+        raise LookupError(
+            f"No error code for the Pydantic error type {error['type']!r} at {list(error['loc'])} "
+            f"({error['msg']}): give the error a ctx code"
+        ) from exc
+    return code
+
+
+def verification_date(value: object) -> CheckResult:
+    """`verification-date`: the vector's input carries the day it counts as today (US-10).
+
+    `pydantic_check` validates without a context, so this entry passes the vector's `today` as
+    the validation context itself and keeps its guard through `vector_code`.
+    """
+    case: dict[str, Any] = value if isinstance(value, dict) else {}
+    try:
+        VERIFICATION_DATE.validate_python(case.get("verificationDate"), context={"today": case.get("today")})
+    except ValidationError as exc:
+        return Invalid(vector_code(exc))
+    return Valid()
+
+
+SOURCE = pydantic_check(TypeAdapter(SourceDesc), {})
+
+
+def source(value: object) -> CheckResult:
+    """`limit-source`: the vector's input is the `sourceDesc` field of a LimitInput (US-10, Q9)."""
+    case: dict[str, Any] = value if isinstance(value, dict) else {}
+    return SOURCE(case.get("sourceDesc"))
+
+
+INVARIANTS: dict[str, Check] = {
+    # Each check raises the vector's code as the Pydantic error type (app/ingredients/schemas.py).
+    "share": pydantic_check(TypeAdapter(PositiveSharePercent), {}),
+    "limit-form": pydantic_check(TypeAdapter(LimitForm), {}),
+    "verification-date": verification_date,
+    "inci-name": pydantic_check(TypeAdapter(IngredientInput), {}),
+    "limit-source": source,
+}

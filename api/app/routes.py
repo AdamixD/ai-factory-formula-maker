@@ -11,6 +11,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
+from app.accounts.router import router as accounts
 from app.core.auth import current_principal
+from app.ingredients.router import router as ingredients
 
 v1 = APIRouter(prefix="/v1", dependencies=[Depends(current_principal)])
+v1.include_router(accounts)
+v1.include_router(ingredients)
