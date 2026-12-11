@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,4 +32,4 @@
 ## Notes
 
 - A backend story names the contract's operations, roles, the upstream and the error codes it serves: they are the product's API canon (`contracts/openapi.yaml`) and its decisions (#79 P6, GR-AUTH-001), not implementation choices, as in specs/097 and specs/109.
-- One [NEEDS CLARIFICATION] remains (Edge Cases: an approved version whose total is within BR-01's tolerance but not exactly 100 %, which report-service refuses). It is a product decision and goes to the PO proxy in `/speckit-clarify`.
+- The one [NEEDS CLARIFICATION] (a total within BR-01's tolerance but not exactly 100 %) was settled in `/speckit-clarify` on 2026-12-11 (PO proxy, option B): FR-015 and a known limitation in Assumptions.

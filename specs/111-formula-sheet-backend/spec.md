@@ -23,6 +23,7 @@ Everything not asked follows the accepted prototype v1: `specs/018-batch-scaling
 - Q: What about allergens? formula-maker holds no allergen data, and report-service's card has an allergen section. → A: The sheet has no allergen section: no allergens and no heading are sent (PO proxy 2026-12-11, Q2).
 - Q: How does an accepted deviation read on the sheet? → A: Under "Dotyczy" the INCI name; under "Opis" the ingredient's total in the version, the internal limit applied at approval, who accepted the deviation and when, for example "Udział łączny 1,2 % w/w powyżej limitu wewnętrznego 1 %; zaakceptował(a) Anna Nowak 2026-12-05" (PO proxy 2026-12-11, Q3).
 - Q: Who may export the PDF? → A: The people who see the sheet data (`Formula.Reader`: technologists, the senior technologist, the head of R&D, regulatory), not marketing, and only for an approved version, in force or superseded (BR-20; PO proxy 2026-12-11, Q4).
+- Q: An approved version without water q.s. may total 99.99–100.01 % (BR-01), and report-service refuses a card whose shares do not sum to exactly 100 % (its FR-09). What does the export do? → A: It refuses the export before calling report-service, with a conflict whose message gives the total ("Suma udziałów 99,99 % – karta wymaga dokładnie 100 %"); the user's way out is a new version or water q.s. No change request goes to report-service now; the product owner decides about a change there separately, as report-service's product owner. The spec records the mismatch as a known limitation of the integration (PO proxy 2026-12-11, clarify, option B: "Eksport odrzucamy przed wywołaniem report-service, z 409 i komunikatem podającym sumę … Nie zgłaszaj teraz CR do report-service. Zapisz to w spec jako znane ograniczenie integracji").
 - Q: Which operations? → A: `getFormulaSheet` stays the sheet data for a batch size with 0.1 g (FR-17, FR-38). The PDF is a new operation that takes the batch size in whole grams (P5). `getInciList` answers only for an approved version, in force or superseded. The contract goes from 0.4.0 to 0.5.0. report-service is a new upstream of formula-maker with client credentials, and the export is tested against a stub of report-service's published contract (PO proxy 2026-12-11, technical defaults).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -65,10 +66,11 @@ A technologist chooses the batch size in whole grams and exports the sheet of an
 3. **Given** a version approved with an accepted deviation, **When** it is exported, **Then** the card carries one deviation per accepted deviation: "Dotyczy" the INCI name, "Opis" the ingredient total, the internal limit applied at approval, who accepted it and when (Q3).
 4. **Given** a batch size that is not a whole number of grams, or outside 1 g to 1 000 kg, **When** it is exported, **Then** the request is refused as invalid and report-service is not called (P5).
 5. **Given** a line whose batch mass rounds to 0.0 g for the chosen batch, **When** it is exported, **Then** the export is refused and the refusal names that line's raw material; report-service is not called (P5).
-6. **Given** report-service sets the card failed, **When** the export waits for it, **Then** the user gets an error that the sheet could not be prepared and may try again.
-7. **Given** report-service has not made the card available within the export wait, **When** the export waits, **Then** the user gets an error that the sheet was not ready in time and may try again.
-8. **Given** report-service cannot be reached, refuses formula-maker's credentials or refuses the card, **When** the export runs, **Then** the user gets an error that the sheet could not be prepared, and the cause is in formula-maker's log.
-9. **Given** a version that is not approved or superseded, or a marketing viewer, **When** the export is asked for, **Then** it is refused as for the sheet data (BR-20, FR-20) and report-service is not called.
+6. **Given** an approved version without water q.s. whose total share is 99.99 %, **When** it is exported, **Then** the export is refused with a message that gives the total ("Suma udziałów 99,99 % – karta wymaga dokładnie 100 %"); report-service is not called; the sheet data of User Story 1 is still answered (clarify 2026-12-11).
+7. **Given** report-service sets the card failed, **When** the export waits for it, **Then** the user gets an error that the sheet could not be prepared and may try again.
+8. **Given** report-service has not made the card available within the export wait, **When** the export waits, **Then** the user gets an error that the sheet was not ready in time and may try again.
+9. **Given** report-service cannot be reached, refuses formula-maker's credentials or refuses the card, **When** the export runs, **Then** the user gets an error that the sheet could not be prepared, and the cause is in formula-maker's log.
+10. **Given** a version that is not approved or superseded, or a marketing viewer, **When** the export is asked for, **Then** it is refused as for the sheet data (BR-20, FR-20) and report-service is not called.
 
 ---
 
@@ -92,7 +94,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 
 ### Edge Cases
 
-- A version approved without a q.s. line whose total is within the tolerance of BR-01 but not exactly 100 % (for example 99.99 %): report-service refuses a card whose shares do not sum to exactly 100 % (its FR-09). [NEEDS CLARIFICATION: Is the export of such a version refused with a message that names the total, or is the shortfall handled another way?]
+- A version approved without a q.s. line whose total is within the tolerance of BR-01 but not exactly 100 % (for example 99.99 %): the export is refused before report-service is called, with a message that gives the total (FR-015); its sheet data is still answered.
 - An unknown version id answers 404, as every read of a version does.
 - The batch size of the export is 1 g: every line under 5 % rounds to 0.0 g and blocks the export (P5); the refusal names the first such raw material in the sheet's order.
 - An accepted deviation whose internal limit applied at approval was not a number (a text condition): "Opis" gives the condition's text instead of a value.
@@ -118,6 +120,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 - **FR-012**: The contract MUST describe the new export operation, drop the `x-planned` marker of `getFormulaSheet` and `getInciList`, and list each operation's 409 codes in `x-preconditions`; its version becomes 0.5.0.
 - **FR-013**: The system MUST call report-service only through an upstream entry `report-service` of formula-maker's list of upstreams, with the roles report-service requires for a recipe card and for reading a report (GR-AUTH-001, GR-AUTH-002).
 - **FR-014**: Every refusal MUST be a problem in the form every operation of the contract uses (GR-ERR-003).
+- **FR-015**: The export MUST refuse, before calling report-service, a version whose total share is not exactly 100 %, with a conflict whose code names the refusal and whose detail gives the total, for example "Suma udziałów 99,99 % – karta wymaga dokładnie 100 %" (clarify 2026-12-11; report-service FR-09).
 
 ### Key Entities
 
@@ -138,6 +141,8 @@ A marketing user opens a formula and reads the INCI list of its version in force
 - **SC-006**: No operation of the contract carries `x-planned: US-14` any more.
 
 ## Assumptions
+
+- Known limitation of the integration: BR-01 accepts a total of 100 % ±0.01 %, while report-service's recipe card requires shares that sum to exactly 100 % (its FR-09). A version approved without water q.s. at a total other than exactly 100 % has sheet data but no PDF (FR-015); the user makes a new version, or uses water q.s. Whether report-service accepts the tolerance is the product owner's separate decision as report-service's product owner (clarify 2026-12-11).
 
 - Batch scaling of a draft or of any version on the formula's page ("Partia", FR-17) stays computed by the client from the composition with the same rule; this story serves the batch masses of an approved version's sheet, which the PDF prints. FR-17 does not change (#79 P5).
 - A raw material has exactly one ingredient in the first release (BR-15), so one formula line is one card item with one INCI name.
@@ -161,7 +166,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 | ADR-0002 | `docs/adr/ADR-0002-company-sign-in-with-application-roles-assigned-to-directory-groups.md` | application roles per operation |
 | SRC-01@v2 §4.7, §6 | `docs/sources/SRC-01-product-brief/v2/content.md` | the formula sheet, the marketing view |
 | SRC-02@v1 §7.1, §8.1 | `docs/sources/SRC-02-formulation-procedure/v1/content.md` | batch scaling, the formula sheet through report-service |
-| report-service contract 0.5.0 | `AdamixD/ai-factory-report-service` `contracts/openapi.yaml` (develop, 2026-12-11) | `createRecipeCard`, `getReport`, `downloadReportFile`, `RecipeCardInput`, the 120 s bound, shares summing to 100 |
+| report-service contract 0.5.0 | `AdamixD/ai-factory-report-service` `contracts/openapi.yaml` (develop, 2026-12-11) | `createRecipeCard`, `getReport`, `downloadReportFile`, `RecipeCardInput`, the 120 s bound, shares summing to exactly 100 (its FR-09) |
 | report-service US-05 | AdamixD/ai-factory-report-service#29, PR AdamixD/ai-factory-report-service#36 | the optional recipe card details |
 | T-08 | `specs/102-prototype-contract/research.md` R6 | the code `version-not-approved` |
 | T-09 | `specs/082-invariant-vectors`, `tests/vectors/batch-size.json` | the batch size invariant |
