@@ -36,7 +36,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | api/app/approvals/rules.py:30 | – | The aliases `REQUESTED` and `ACCEPTED` stay beside the new `DeviationStatus`, so callers mix two spellings of one value set (service.py:387-388 compares with `rules.REQUESTED` and assigns `rules.DeviationStatus.EXPIRED`). | open |
-| R2-2 | P3 | standards | api/app/approvals/service.py:301 | – | The bare `DISCARDED` from formulas.service is the formula's status, next to `VersionStatus.DISCARDED` a line above; a qualified or specific name would tell them apart. | open |
+| R2-1 | P3 | standards | api/app/approvals/rules.py:30 | – | The aliases `REQUESTED` and `ACCEPTED` stay beside the new `DeviationStatus`, so callers mix two spellings of one value set (service.py:387-388 compares with `rules.REQUESTED` and assigns `rules.DeviationStatus.EXPIRED`). | fixed in `c3417b9` |
+| R2-2 | P3 | standards | api/app/approvals/service.py:301 | – | The bare `DISCARDED` from formulas.service is the formula's status, next to `VersionStatus.DISCARDED` a line above; a qualified or specific name would tell them apart. | fixed in `c3417b9` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `1435f42`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
