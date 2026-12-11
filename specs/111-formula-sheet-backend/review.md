@@ -32,7 +32,17 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | contract | contracts/idp.yaml:43 | core NFR-09 | The delta declares the service's `client` in the manifest, but plan.md:157 still says `contracts/idp.yaml` does not change and no task covers it. | open |
-| R2-2 | P3 | standards | api/tests/output_support.py:209 | – | `after_rejection_and_lapse` imports `composition` and `line_id` inside the function although the module imports from `tests.formula_support` at the top; its nested `set_share` reads `version` before it is bound. | open |
+| R2-1 | P2 | contract | contracts/idp.yaml:43 | core NFR-09 | The delta declares the service's `client` in the manifest, but plan.md:157 still says `contracts/idp.yaml` does not change and no task covers it. | fixed in `7d53492` |
+| R2-2 | P3 | standards | api/tests/output_support.py:209 | – | `after_rejection_and_lapse` imports `composition` and `line_id` inside the function although the module imports from `tests.formula_support` at the top; its nested `set_share` reads `version` before it is bound. | fixed in `7d53492` |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `7d53492`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
