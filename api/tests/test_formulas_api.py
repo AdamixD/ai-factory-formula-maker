@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from tests.api_support import Api
+from tests.approval_support import approve, draft, ok, step
 from tests.formula_support import (
     MARKETING,
     READER,
@@ -454,3 +455,19 @@ def test_marketing_never_receives_a_version_in_work(api: Api) -> None:
     assert all(v["editors"] == [] and v["history"] == [] for v in formula["versions"])
     reader = api.call("GET", f"/v1/formulas/{row['id']}", **READER).json()
     assert len(reader["versions"]) == 6
+
+
+def test_a_variant_is_never_started_from_a_not_selected_or_a_discarded_variant(
+    api: Api, rm: dict[str, str]
+) -> None:
+    """#98 R2-2 (US-12 spec US3 scenario 5), with the states US-13's steps write."""
+    a = draft(api, rm)
+    b = ok(variant(api, "KN-08", a), 201)["id"]
+    c = ok(variant(api, "KN-08", a), 201)["id"]
+    ok(step(api, c, "discard"))
+    discarded = variant(api, "KN-08", c)
+    assert (discarded.status_code, code_of(discarded)) == (409, "variant-source-invalid")
+    ok(step(api, a, "submit"))
+    ok(approve(api, a))
+    not_selected = variant(api, "KN-08", b)
+    assert (not_selected.status_code, code_of(not_selected)) == (409, "variant-source-invalid")

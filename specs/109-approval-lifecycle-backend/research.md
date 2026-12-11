@@ -204,8 +204,7 @@ are the technical decisions that build on them. They take their precedents from 
     - `startVariant`: `formula-not-found` is a 404, so only `variant-source-invalid` and
       `variant-letters-used`;
     - `updateFormulaVersion`: `version-not-draft`;
-    - `addPhase`: `version-not-draft`, `phase-limit-reached` is the vector's, so
-      `version-not-draft` only;
+    - `addPhase`: `version-not-draft` (its `phase-limit-reached` is the vector `phase-letters`'s);
     - `updatePhase`, `deleteFormulaLine`, `moveFormulaLine`: `version-not-draft`;
     - `deletePhase`: `version-not-draft`, `phase-not-empty`, `phase-last`;
     - `addFormulaLine`, `updateFormulaLine`: `version-not-draft`, `phase-unknown`,

@@ -124,6 +124,7 @@ api/
     ├── test_deviations_api.py       request, decide, lapse (US3)
     ├── test_drafts_api.py           take-over, discard, copy (US4, US5)
     └── test_formulas_api.py         + variant from a not-selected and a discarded source (R14)
+web/src/domain/approval.ts, invariants.ts   the approval-text entry (Stack react)
 contracts/openapi.yaml                0.4.0
 tests/vectors/approval-text.json
 docs/structure.md, docs/domain-model.md, docs/roadmap.md
@@ -137,8 +138,13 @@ No violation.
 
 ## Stack react (`web/`)
 
-Not affected. The prototype's mock already answers the codes R11 adopts (T-08 R6). Its
-`provisional` marks become stale, and T-12 replaces the mock with the backend.
+One change, found during implementation: the new vector `approval-text` needs its entry in the
+prototype's registry, or `web/src/domain/invariants.test.ts` fails. `CommentSchema` in
+`web/src/domain/approval.ts`, the domain schema of the comment dialog and the mock, takes US-11's
+`nonBlankText` with the vector's code, and `web/src/domain/invariants.ts` wraps it. The messages,
+the trimming and the limits are unchanged, so no screen changes. Otherwise the prototype's mock
+already answers the codes R11 adopts (T-08 R6). Its `provisional` marks become stale, and T-12
+replaces the mock with the backend.
 
 ## Stack fastapi (`api/`)
 

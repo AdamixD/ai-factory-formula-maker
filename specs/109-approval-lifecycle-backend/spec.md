@@ -14,6 +14,8 @@
 
 This is the US-13 feature grilling with the product owner, through the coordinator session acting as the product owner's proxy. The answers are of 2026-12-11 and are recorded as the PO proxy's (coordinator): "Q1: tak … Q2: tak, zaakceptowane odstępstwo wygasa przy zmianie typu produktu … Q3: jeden kod `formula-number-taken`, polski tekst uzgodnij z T-12. Q4: wygaśnięcie bez wpisu w historii, bez zmiany modelu. Ustawienia techniczne T1–T7 akceptuję zgodnie z rekomendacjami."
 
+The decisions were taken by the coordinator session as the product owner's proxy. It confirmed Q2 afterwards: "Q2 = odstępstwo wygasa (opcja 1), a dopisanie tego do BR-07 jest właściwe. „Jak w prototypie” w mojej odpowiedzi było błędem w sformułowaniu."
+
 Everything not asked follows the accepted prototype v1: `specs/020-version-approval`, `specs/029-parallel-variants`, `specs/034-copy-take-over-discard` and `web/src/domain/approval.ts`. Earlier decisions:
 - the E4 epic grilling #79: P1 (scope), P2 (`x-planned` owners), P3 (application roles of ADR-0002);
 - T-09 (`specs/082-invariant-vectors`): the invariants and their codes;
@@ -46,7 +48,7 @@ Everything not asked follows the accepted prototype v1: `specs/020-version-appro
 
 These are settled from core v0.4.1 (`af-fastapi`, `af-derive-model` contract rules), US-10, US-11 and US-12; none changes what a user may do.
 
-- The nine operations marked `x-planned: US-13` lose their marker and list their 409 codes in `x-preconditions`. The contract moves from 0.3.5 to 0.4.0 with a "Changes from 0.3.5" section.
+- The nine operations of `contracts/openapi.yaml` marked `x-planned: US-13` lose their marker and list their 409 codes in `x-preconditions`. The contract moves from 0.3.5 to 0.4.0 with a "Changes from 0.3.5" section.
 - With R2-1, every operation already built that answers a 409 over stored state lists its codes in `x-preconditions` too. These are the codes the operation already answers, so for those operations this is a patch (contract rules, "the version part of a change").
 - The invariant registry gets an entry for each invariant these operations reach that is not registered yet (`formula-total`, `decision-comment`).
 - A return's comment and a deviation's justification are stored without outer whitespace, and one of whitespace only is refused with 422 `approval-text-blank` of a new invariant `approval-text` (research R12), as US-11 and US-12 did for their texts.
