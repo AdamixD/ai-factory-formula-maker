@@ -137,7 +137,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 - **SC-002**: When report-service renders a card in its normal time (seconds), a technologist gets the PDF of a sheet in the same request, without a second step.
 - **SC-003**: When report-service fails or is slow, the user gets an answer no later than the export wait plus the time limit of one call to report-service, never a request that hangs.
 - **SC-004**: After any number of exports, formula-maker's database holds no row more than before.
-- **SC-005**: The INCI list of a version and the order of the limit check's ingredient totals agree for every approved version of the initial data.
+- **SC-005**: The INCI list of a version and the order of the limit check's ingredient totals agree for every approved version (the initial data holds no formulas, so the tests build them).
 - **SC-006**: No operation of the contract carries `x-planned: US-14` any more.
 
 ## Assumptions

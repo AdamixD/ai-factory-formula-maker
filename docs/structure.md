@@ -21,6 +21,7 @@
 │                        data-model/ – the erwin Web Portal export (11 CSV), model.json and the two ER diagrams
 ├── contracts/           openapi.yaml – the only canon of the API (from the data-model step);
 │                        idp.yaml – what the identity provider must hold (stack fastapi)
+│                        upstreams.yaml – the systems the backend calls: report-service (US-14)
 ├── specs/               feature history, one directory per feature (never changed after merge)
 ├── tests/vectors/       invariant vectors <invariant>.json, the cases of each business rule that every
 │                        stack passes, named by x-invariants in contracts/openapi.yaml (core FR-29; README.md)
@@ -216,7 +217,9 @@ api/
 │   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
 │   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
 │   │                        readiness (managed: /ready, the database and the migration state)
-│   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
+│   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml; report_service/:
+│   │                        records (report-service's RecipeCardInput and Report) and the client with
+│   │                        the dependency recipe_cards (US-14)
 │   ├── common/              types.py: JsonDate, NamedPattern (a canon-named string), today in
 │   │                        Europe/Warsaw (US-10); NamedDecimal, SharePercent, ShareSum (US-12)
 │   ├── accounts/            user_account: /v1/me, the caller's account and its name (US-10)
@@ -234,6 +237,9 @@ api/
 │   ├── approvals/           the approval steps (canon tag approval, US-13): submit, withdraw, return,
 │   │                        approve, deviations, take-over, discard, copy; rules.py: what refuses an
 │   │                        approval or a deviation request, the warnings, the lapse, the total's code
+│   ├── outputs/             the formula sheet, its PDF export through report-service and the marketing
+│   │                        INCI list (canon tag outputs, US-14); rules.py: the batch masses, the INCI
+│   │                        order, the export's refusals, the card and its deviation text
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the

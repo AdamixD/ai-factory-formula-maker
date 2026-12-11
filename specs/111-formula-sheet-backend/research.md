@@ -97,7 +97,8 @@ report-service's published contract 0.5.0 (`AdamixD/ai-factory-report-service`,
   `operationId: exportFormulaSheet`, role `Formula.Reader`, tag `outputs`, body
   `FormulaSheetExportInput { batchSizeGramQty: WholeGramBatchSize }`, answer `200 application/pdf`
   (`type: string, contentMediaType: application/pdf`) with `Content-Disposition: attachment;
-  filename="<formula number>-v<version>-<batch size> g.pdf"`. Statuses: 401, 403, 404, 409, 422, 502,
+  filename*=UTF-8''<formula number>-v<version>-<batch size>g.pdf"` (RFC 5987, since a formula number
+  may hold Polish letters). Statuses: 401, 403, 404, 409, 422, 502,
   504. `x-preconditions: [version-not-approved, batch-mass-zero, sheet-total-not-exact]`.
 - **Rationale**:
   - a POST, because the export creates a report in report-service each time (not safe, not
@@ -145,6 +146,10 @@ report-service's published contract 0.5.0 (`AdamixD/ai-factory-report-service`,
   | `approverName` | the approver's name (`user_account.user_name`, else the subject) |
   | `supersededBy` | for a superseded version "v<n> z <dd.mm.rrrr>" of the replacing version, else null |
   | `deviations` | one per accepted deviation: `subject` the INCI name, `description` R8's text; null when none |
+
+  A phase without lines is left out (report-service wants at least one item per phase), and an
+  empty phase description (allowed, `phase_desc` 0..60) reads "Faza A" (found in implementation).
+  The phase is sent as its upper-case letter.
 
   The share strings and the mass strings fit report-service's patterns: a share has at most three
   decimals (BR-03), a mass at most one (R4) and is over 0 (R3 step 4).
@@ -213,6 +218,11 @@ report-service's published contract 0.5.0 (`AdamixD/ai-factory-report-service`,
     `BatchSize` parameter;
   - `exportFormulaSheet` is new (R5), with the schemas `FormulaSheetExportInput` and
     `WholeGramBatchSize` (R6);
+  - the objects nested in `FormulaSheet.supersededBy`, `.phases` and `.deviations` become named
+    components `SheetSupersession`, `SheetPhase` and `SheetDeviation` with the same shape (US-12's
+    precedent: Pydantic exports nested models as components), and `FormulaSheet.totalSharePct`
+    becomes a `ShareSum`, as an approved version may total up to 100.01 % (BR-01), which
+    `SharePercent` refuses (both found in implementation);
   - `info.version` 0.5.0 and a section "Changes from 0.4.0";
   - the pull request carries `Not breaking: …`: two operations were planned and never served, and
     the third is new.
