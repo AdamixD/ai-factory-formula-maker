@@ -18,7 +18,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.accounts.models import UserAccount
-from app.approvals.rules import ACCEPTED, DeviationLike, DeviationStatus, lapsed
+from app.approvals.rules import DeviationLike, DeviationStatus, lapsed
 from app.formulas.models import (
     Deviation,
     Formula,
@@ -114,7 +114,8 @@ def lapse(session: Session, version_key: int, totals: Mapping[int, Decimal] | No
     R7): with the new ingredient totals, those whose total rose above the accepted one; with None,
     after a product type change, all of them. A lapse has no history entry (Q4)."""
     query = select(Deviation).where(
-        Deviation.formula_version_key == version_key, Deviation.deviation_status_code == ACCEPTED
+        Deviation.formula_version_key == version_key,
+        Deviation.deviation_status_code == DeviationStatus.ACCEPTED,
     )
     accepted = list(session.execute(query).scalars())
     ended = set(lapsed(as_rules(accepted), totals))

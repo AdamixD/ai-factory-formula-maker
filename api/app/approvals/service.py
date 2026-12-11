@@ -41,7 +41,8 @@ from app.formulas.models import (
 )
 from app.formulas.rules import OPEN
 from app.formulas.schemas import VersionStatus
-from app.formulas.service import DISCARDED, FormulaService
+from app.formulas.service import DISCARDED as FORMULA_DISCARDED
+from app.formulas.service import FormulaService
 from app.ingredients import repository as ingredients
 from app.ingredients.limits import LimitKind
 
@@ -209,7 +210,7 @@ class ApprovalService:
             Deviation(
                 formula_version_key=version.formula_version_key,
                 ingredient_key=check.ingredient_key,
-                deviation_status_code=rules.REQUESTED,
+                deviation_status_code=rules.DeviationStatus.REQUESTED,
                 ingredient_total_share_pct=check.total,
                 justification_desc=data.justification_desc,
                 requested_by_user_account_key=account.user_account_key,
@@ -235,14 +236,14 @@ class ApprovalService:
         self.ensure_four_eyes(version)
         if version.version_status_code not in OPEN:
             raise not_open()
-        if deviation.deviation_status_code != rules.REQUESTED:
+        if deviation.deviation_status_code != rules.DeviationStatus.REQUESTED:
             raise DomainError("deviation-not-requested", "The deviation waits for no decision.")
         deviation.decided_by_user_account_key = account.user_account_key
         deviation.decision_ts = ingredients.now(self.session)
         deviation.decision_comment_desc = data.decision_comment_desc
         if data.accepted:
             total = totals_of(self.session, version).get(deviation.ingredient_key, Decimal(0))
-            deviation.deviation_status_code = rules.ACCEPTED
+            deviation.deviation_status_code = rules.DeviationStatus.ACCEPTED
             deviation.ingredient_total_share_pct = total
             self.record(
                 version, "deviation_accepted", account, ingredient_key=deviation.ingredient_key, total=total
@@ -298,7 +299,7 @@ class ApprovalService:
         version.last_change_ts = now
         self.record(version, "discarded", account)
         if all(v is version or v.version_status_code == VersionStatus.DISCARDED for v in versions):
-            formula.formula_status_code = DISCARDED
+            formula.formula_status_code = FORMULA_DISCARDED
             self.session.add(
                 ReservedFormulaNum(
                     formula_key=formula.formula_key,
@@ -384,7 +385,7 @@ class ApprovalService:
     def expire(self, version: FormulaVersion, by: UserAccount) -> None:
         """The requests of a variant not selected expire undecided (BR-25)."""
         for deviation in repository.deviations_of(self.session, version.formula_version_key):
-            if deviation.deviation_status_code == rules.REQUESTED:
+            if deviation.deviation_status_code == rules.DeviationStatus.REQUESTED:
                 deviation.deviation_status_code = rules.DeviationStatus.EXPIRED
                 self.record(
                     version,

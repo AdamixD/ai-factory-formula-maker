@@ -27,9 +27,6 @@ class DeviationStatus(StrEnum):
     EXPIRED = "expired"
 
 
-REQUESTED = DeviationStatus.REQUESTED
-ACCEPTED = DeviationStatus.ACCEPTED
-
 TOTAL_CODES = {
     TotalStatus.MISSING: "total-missing",
     TotalStatus.EXCESS: "total-excess",
@@ -62,7 +59,7 @@ def latest_by_ingredient(deviations: Iterable[DeviationLike]) -> dict[int, Devia
 
 def covers(deviation: DeviationLike | None, total: Decimal) -> bool:
     """An accepted deviation covers the total it was accepted at, and any lower (BR-07)."""
-    return deviation is not None and deviation.status == ACCEPTED and total <= deviation.total
+    return deviation is not None and deviation.status == DeviationStatus.ACCEPTED and total <= deviation.total
 
 
 def approval_refused(checks: Iterable[Check], deviations: Sequence[DeviationLike]) -> bool:
@@ -103,7 +100,7 @@ def request_refusal(check: Check, deviations: Sequence[DeviationLike]) -> str | 
     if check.exceeded is None or check.exceeded.limit_kind_code != LimitKind.INTERNAL:
         return "deviation-not-needed"
     latest = latest_by_ingredient(deviations).get(check.ingredient_key)
-    if latest is not None and latest.status == REQUESTED:
+    if latest is not None and latest.status == DeviationStatus.REQUESTED:
         return "deviation-pending"
     if covers(latest, check.total):
         return "deviation-not-needed"
@@ -117,5 +114,6 @@ def lapsed(deviations: Iterable[DeviationLike], totals: Mapping[int, Decimal] | 
     return [
         d.key
         for d in deviations
-        if d.status == ACCEPTED and (totals is None or totals.get(d.ingredient_key, Decimal(0)) > d.total)
+        if d.status == DeviationStatus.ACCEPTED
+        and (totals is None or totals.get(d.ingredient_key, Decimal(0)) > d.total)
     ]
