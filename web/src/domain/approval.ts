@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Total } from "./composition";
-import { SharePercentSchema, thousandthsOf } from "./decimal";
+import { nonBlankText, SharePercentSchema, thousandthsOf } from "./decimal";
 import type { FormulaVersion } from "./formula";
 import { inciKey } from "./ingredient";
 import type { IngredientCheck } from "./limit-check";
@@ -13,8 +13,8 @@ import { type CurrentUser, hasRole, UserRefSchema } from "./user";
 
 const Timestamp = z.iso.datetime({ offset: true });
 
-/** A comment or justification: not blank, at most 500 characters. */
-export const CommentSchema = z.string().trim().min(1, "Wpisz komentarz").max(500, "Najwyżej 500 znaków");
+/** A return's comment or a deviation's justification: not blank, stored without outer whitespace, at most 500 characters (vector `approval-text`). */
+export const CommentSchema = nonBlankText("approval-text-blank", "Wpisz komentarz", 500);
 
 export const DEVIATION_STATES = ["requested", "accepted", "rejected", "lapsed", "expired"] as const;
 export type DeviationStatus = (typeof DEVIATION_STATES)[number];

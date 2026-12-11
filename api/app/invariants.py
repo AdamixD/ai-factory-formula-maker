@@ -23,10 +23,13 @@ here. It mirrors the web's `src/domain/invariants.ts`:
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
+from app.approvals import rules as approvals
+from app.approvals.schemas import ApprovalText, DeviationDecisionInput
 from app.compositions import rules as compositions
 from app.compositions.schemas import FormulaLineInput
 from app.core.invariants import Check, CheckResult, Invalid, Valid, pydantic_check
@@ -124,6 +127,19 @@ def raw_material_once_per_phase(value: object) -> CheckResult:
     return Valid()
 
 
+def formula_total(value: object) -> CheckResult:
+    """`formula-total`: the version's lines as (share, q.s.) can be submitted (US-13, research R13)."""
+    lines = [
+        compositions.ShareLine(
+            Decimal(str(line["lineSharePct"])) if line.get("lineSharePct") is not None else None,
+            bool(line.get("qsFlag")),
+        )
+        for line in case_of(value).get("lines", [])
+    ]
+    code = approvals.total_refusal(compositions.total_of(lines))
+    return Invalid(code) if code is not None else Valid()
+
+
 INVARIANTS: dict[str, Check] = {
     # Each check raises the vector's code as the Pydantic error type (app/ingredients/schemas.py).
     "share": pydantic_check(TypeAdapter(PositiveSharePercent), {}),
@@ -138,4 +154,7 @@ INVARIANTS: dict[str, Check] = {
     "phase-letters": phase_letters,
     "qs-line": qs_line,
     "raw-material-once-per-phase": raw_material_once_per_phase,
+    "formula-total": formula_total,
+    "decision-comment": pydantic_check(TypeAdapter(DeviationDecisionInput), {}),
+    "approval-text": pydantic_check(TypeAdapter(ApprovalText), {}),
 }

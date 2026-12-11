@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { DeviationDecisionInputSchema } from "./approval";
+import { CommentSchema, DeviationDecisionInputSchema } from "./approval";
 import { FormulaLineInputSchema, nextLetter, type PhaseLetter, qsLineRefusal, sumOf, twiceInPhase } from "./composition";
 import { BATCH_SIZE_CODES, BatchSizeSchema, PositiveSharePercentSchema, SHARE_CODES } from "./decimal";
 import { formulaNumberTaken } from "./draft";
@@ -54,6 +54,7 @@ const refusalCheck =
 const TOTAL_CODES = { within: null, missing: "total-missing", excess: "total-excess", overflow: "total-overflow" } as const;
 
 export const invariants: Record<string, Check> = {
+  "approval-text": zodCheck(CommentSchema),
   "batch-size": zodCheck(BatchSizeSchema, BATCH_SIZE_CODES),
   "decision-comment": zodCheck(DeviationDecisionInputSchema),
   "formula-name": zodCheck(FormulaNameSchema),

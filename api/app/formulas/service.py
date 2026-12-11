@@ -16,11 +16,13 @@ from typing import Annotated, Any, cast
 
 from fastapi import Depends
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.accounts import repository as accounts
 from app.accounts.models import UserAccount
 from app.accounts.schemas import UserRef
 from app.accounts.service import AccountService
+from app.approvals import repository as approvals
 from app.compliance.service import ComplianceService
 from app.compositions import repository as compositions
 from app.compositions.rules import NEW_PHASES
@@ -36,11 +38,13 @@ from app.ingredients import repository as ingredients
 from app.ingredients.limits import ProductType
 
 READER = "Formula.Reader"
-DRAFT = "draft"
-APPROVED = "approved"
-SHOWN_TO_MARKETING = frozenset({"approved", "superseded"})
-OPEN = frozenset({"draft", "submitted"})
+Status = schemas.VersionStatus
+DRAFT = Status.DRAFT
+APPROVED = Status.APPROVED
+SHOWN_TO_MARKETING = frozenset({Status.APPROVED, Status.SUPERSEDED})
+OPEN = frozenset({Status.DRAFT, Status.SUBMITTED})
 DISCARDED = "discarded"
+"""A formula's status code, not a version's (table formula)."""
 WORK_STATES: tuple[schemas.WorkState, ...] = ("deviation", "submitted", "draft")
 
 
@@ -48,11 +52,19 @@ def formula_not_found() -> DomainError:
     return DomainError("formula-not-found", "No such formula.", HTTPStatus.NOT_FOUND)
 
 
-def number_taken() -> DomainError:
-    return DomainError(
-        "formula-number-taken",
-        "A formula, possibly discarded, already holds the number; numbers are never reused (BR-12).",
-    )
+def number_taken(session: Session, number: str) -> DomainError:
+    """`formula-number-taken`, naming the discard when a discarded formula holds the number
+    (BR-12; US-13 Q3, research R10)."""
+    holder = repository.by_number(session, number)
+    reservation = approvals.reservation_of(session, holder.formula_key) if holder is not None else None
+    if reservation is not None:
+        detail = (
+            f"The number {number} is reserved: its formula was discarded on "
+            f"{reservation.reservation_ts.date().isoformat()} by {reservation.user_name}; numbers are never reused (BR-12)."
+        )
+    else:
+        detail = f"A formula already holds the number {number}; numbers are never reused (BR-12)."
+    return DomainError("formula-number-taken", detail)
 
 
 class FormulaService:
@@ -100,20 +112,7 @@ class FormulaService:
     def create(self, data: schemas.FormulaInput) -> schemas.Formula:
         """Draft v1 A with phases A, B, C, its author as editor and `created` (FR-06, Q8)."""
         account = self.accounts.ensure(signed_in=False)
-        if rules.number_taken(data.formula_num, repository.numbers(self.session)):
-            raise number_taken()
-        formula = Formula(
-            formula_num=data.formula_num, formula_name=data.formula_name, formula_status_code="in_use"
-        )
-        self.session.add(formula)
-        try:
-            self.session.flush()
-        except IntegrityError as exc:
-            self.session.rollback()
-            if "ak1_formula" in str(exc.orig):
-                raise number_taken() from exc
-            raise
-        version = self.new_version(formula, 1, "A", data.product_type_code, account, source=None)
+        formula, version = self.add_formula(data, account)
         for letter, desc in NEW_PHASES:
             self.session.add(
                 Phase(
@@ -162,11 +161,39 @@ class FormulaService:
         if version.product_type_code != data.product_type_code:
             version.product_type_code = data.product_type_code
             touch(self.session, version)
+            # Its accepted deviations were decided on the other product type's limits (BR-07, Q2).
+            approvals.lapse(self.session, version.formula_version_key, None)
         self.session.commit()
         formula = self.session.get_one(Formula, version.formula_key)
         return self.versions_of(formula, [version])[0]
 
     # ------------------------------------------------------------------ helpers
+
+    def add_formula(
+        self, data: schemas.FormulaInput, author: UserAccount, *, copied_from: FormulaVersion | None = None
+    ) -> tuple[Formula, FormulaVersion]:
+        """A formula with draft v1 A of `author`, refusing a number any formula holds (BR-12); a copy
+        records its source (FR-22, US-13). Its composition is the caller's to add."""
+        if rules.number_taken(data.formula_num, repository.numbers(self.session)):
+            raise number_taken(self.session, data.formula_num)
+        formula = Formula(
+            formula_num=data.formula_num,
+            formula_name=data.formula_name,
+            formula_status_code="in_use",
+            source_formula_version_key=copied_from.formula_version_key if copied_from is not None else None,
+        )
+        self.session.add(formula)
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            self.session.rollback()
+            if "ak1_formula" in str(exc.orig):
+                raise number_taken(self.session, data.formula_num) from exc
+            raise
+        version = self.new_version(
+            formula, 1, "A", data.product_type_code, author, source=None, copied_from=copied_from
+        )
+        return formula, version
 
     def new_version(
         self,
@@ -176,9 +203,13 @@ class FormulaService:
         product_type: ProductType,
         author: UserAccount,
         source: FormulaVersion | None,
+        *,
+        copied_from: FormulaVersion | None = None,
     ) -> FormulaVersion:
-        """A draft authored by `author`, its only editor, with the history entry `created` (R8)."""
+        """A draft authored by `author`, its only editor, with the history entry `created` naming
+        its source (R8), or `copied` naming the version a new formula is copied from (US-13)."""
         now = ingredients.now(self.session)
+        related = copied_from or source
         version = FormulaVersion(
             formula_key=formula.formula_key,
             version_seq_num=number,
@@ -201,10 +232,10 @@ class FormulaService:
         self.session.add(
             VersionEvent(
                 formula_version_key=version.formula_version_key,
-                version_event_type_code="created",
+                version_event_type_code="copied" if copied_from is not None else "created",
                 performed_by_user_account_key=author.user_account_key,
                 event_ts=now,
-                related_formula_version_key=source.formula_version_key if source is not None else None,
+                related_formula_version_key=related.formula_version_key if related is not None else None,
             )
         )
         self.session.flush()
@@ -254,7 +285,7 @@ class FormulaService:
         )
 
         def work(v: FormulaVersion) -> set[str]:
-            states = {"submitted" if v.version_status_code == "submitted" else "draft"}
+            states = {"submitted" if v.version_status_code == Status.SUBMITTED else "draft"}
             return states | ({"deviation"} if v.formula_version_key in pending else set())
 
         states = [s for s in WORK_STATES if any(s in work(v) for v in open_variants)]
@@ -266,7 +297,7 @@ class FormulaService:
                 count=len(open_variants),
                 version_status_code=(
                     "submitted"
-                    if any(v.version_status_code == "submitted" for v in open_variants)
+                    if any(v.version_status_code == Status.SUBMITTED for v in open_variants)
                     else "draft"
                 ),
                 work_states=states,
@@ -280,7 +311,7 @@ class FormulaService:
             author = ", ".join(authors) or (
                 name_of(users[approved.author_user_account_key]) if approved else None
             )
-        shown = [v for v in versions if v.version_status_code != DISCARDED]
+        shown = [v for v in versions if v.version_status_code != Status.DISCARDED]
         typed = approved or (all_open[0] if all_open else None) or (shown[0] if shown else versions[0])
         last_change: datetime.datetime | None = (
             first.last_change_ts if first else (current.approval_ts if current else None)

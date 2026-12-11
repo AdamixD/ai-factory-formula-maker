@@ -7,7 +7,9 @@ prototype v1's `versionName` (`web/src/domain/formula.ts`).
 
 from __future__ import annotations
 
-NAMED_WITHOUT_LETTER = frozenset({"approved", "superseded"})
+from app.formulas.schemas import VersionStatus
+
+NAMED_WITHOUT_LETTER = frozenset({VersionStatus.APPROVED, VersionStatus.SUPERSEDED})
 
 
 def version_name(version_seq_num: int, variant_letter_code: str, version_status_code: str) -> str:

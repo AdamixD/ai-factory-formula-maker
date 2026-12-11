@@ -269,7 +269,7 @@ Kind: transaction · Subject areas: Approval · Exposed: yes
 | deviation_uid | Public Identifier | no | AK1 | – | – | – | Identifier of the deviation request in the API. | – |
 | formula_version_key | Surrogate Key | no | FK | – | rule: deleted with the composition when its variant is discarded (BR-26) | – | The version the deviation is requested for. | FR-15; BR-07 |
 | ingredient_key | Surrogate Key | no | FK | – | rule: one request waiting per version and ingredient; only over an internal limit, never a legal one (BR-06, BR-07) | – | The ingredient over its internal limit. | FR-15; BR-06; BR-07 |
-| deviation_status_code | Code | no | – | Deviation Status | rule: lapses when the ingredient total rises above ingredient_total_share_pct (BR-07); expires when its variant is not selected (BR-25) | – | Stage of the deviation in its lifecycle. | FR-15; BR-07; BR-25; domain-model deviation lifecycle |
+| deviation_status_code | Code | no | – | Deviation Status | rule: lapses for good when the ingredient total rises above ingredient_total_share_pct or the version's product type changes (BR-07); expires when its variant is not selected (BR-25) | – | Stage of the deviation in its lifecycle. | FR-15; BR-07; BR-25; domain-model deviation lifecycle |
 | ingredient_total_share_pct | Share Percent | no | – | – | >= 0 | confidential | The ingredient total of the version when requested, then when accepted, in % w/w. | FR-15; BR-07; GLOSSARY ingredient total |
 | justification_desc | Description | no | – | – | length 1..500 | – | Why the author asks for the deviation. | FR-15; `web/src/domain/approval.ts` |
 | requested_by_user_account_key | Surrogate Key | no | FK | – | – | – | The author who requested the deviation. | FR-15 |

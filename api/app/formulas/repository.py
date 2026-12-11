@@ -50,6 +50,10 @@ def by_uid(session: Session, uid: uuid.UUID, *, lock: bool = False) -> Formula |
     return session.execute(query).scalar_one_or_none()
 
 
+def by_number(session: Session, number: str) -> Formula | None:
+    return session.execute(select(Formula).where(Formula.formula_num == number)).scalar_one_or_none()
+
+
 def numbers(session: Session) -> list[str]:
     """The numbers of every formula, in use or discarded: none is ever given again (BR-12)."""
     return list(session.execute(select(Formula.formula_num)).scalars())

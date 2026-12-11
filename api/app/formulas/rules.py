@@ -12,9 +12,11 @@ import string
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.formulas.schemas import VersionStatus
+
 LETTERS = string.ascii_uppercase
-OPEN = frozenset({"draft", "submitted"})
-APPROVED = frozenset({"approved", "superseded"})
+OPEN = frozenset({VersionStatus.DRAFT, VersionStatus.SUBMITTED})
+APPROVED = frozenset({VersionStatus.APPROVED, VersionStatus.SUPERSEDED})
 
 
 def number_taken(formula_num: str, held: Iterable[str]) -> bool:

@@ -93,9 +93,9 @@ web/
     │                        dictionary and the limit check of a formula share them)
     ├── mocks/               MSW: handlers/<feature>.ts on the contract's operations,
     │                        handlers/http.ts (problem documents: 401, 403, 404, 409 with a code,
-    │                        422 with errors[]; `provisional` marks a 409 code of an operation
-    │                        planned for US-13/US-14 that the contract does not name yet – a
-    │                        proposal for US-13, never a contract code), handlers.ts, browser.ts,
+    │                        422 with errors[]; `provisional` marks a 409 code the mock proposed
+    │                        before the contract named it: US-13's, which contract 0.4.0 adopted,
+    │                        and US-14's, still planned), handlers.ts, browser.ts,
     │                        node.ts, store.ts (the
     │                        in-memory data every handler reads and changes: formulas with their
     │                        compositions and applied limits, raw materials, ingredients; the
@@ -203,7 +203,9 @@ api/
 │   ├── main.py              create_app(): problems, body limit, trace middleware, /health, /ready, router v1
 │   ├── routes.py            v1 = APIRouter("/v1") with the principal; include each domain router
 │   ├── authz.py             authorize(principal, action, resource): per-object rules, deny by default;
-│   │                        change-draft: only a draft's author changes it (US-12)
+│   │                        change-draft: only a draft's author changes it (US-12); author-step:
+│   │                        only a version's author submits, withdraws, requests a deviation or
+│   │                        discards; four-eyes: no editor approves, returns or decides (US-13)
 │   ├── invariants.py        INVARIANTS: the registry of the invariant vectors (one entry per
 │   │                        tests/vectors/<invariant>.json of the product root)
 │   ├── core/                settings (the environment; oidc reads only OIDC_*), logging, problems,
@@ -225,9 +227,13 @@ api/
 │   ├── raw_materials/       the raw material catalogue, its status and usage in formula lines (US-11)
 │   ├── formulas/            models of the ten formula tables; versions.py: a version's name (US-11);
 │   │                        formulas, versions and variants, the list and the marketing view (US-12);
-│   │                        rules.py: the next variant, a number never reused; US-13 adds the approval
+│   │                        rules.py: the next variant, a number never reused
 │   ├── compositions/        a version's phases and lines with the live total, q.s. and limit check
-│   │                        (US-12); rules.py: the total, water, phase letters, the check and its order
+│   │                        (US-12); rules.py: the total, water, phase letters, the check and its order;
+│   │                        a change lapses accepted deviations through approvals.repository (US-13)
+│   ├── approvals/           the approval steps (canon tag approval, US-13): submit, withdraw, return,
+│   │                        approve, deviations, take-over, discard, copy; rules.py: what refuses an
+│   │                        approval or a deviation request, the warnings, the lapse, the total's code
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
 │                            named like the canon's schemas), models.py (SQLAlchemy)
 ├── idp/local.json           personas of the local OIDC issuer (service idp of compose.yaml); the
