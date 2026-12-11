@@ -33,7 +33,7 @@ backend suite running beside it, some screen tests time out, a different set on 
   - add a "Changes from 0.4.0" section and the summary's US-14.
 - [X] T003 [P] Write `tests/vectors/export-batch-size.json` (research R6; data-model.md Vector)
 - [X] T004 [P] Add `WholeGramBatchSizeSchema` to `web/src/domain/decimal.ts` and its entry `export-batch-size` to `web/src/domain/invariants.ts` (plan, Stack react)
-- [X] T005 [P] Write `contracts/upstreams.yaml` with the entry `report_service` (research R2); add `REPORT_SERVICE_URL=` and `REPORT_SERVICE_EXPORT_WAIT_SECONDS=60` to `api/.env.example`
+- [X] T005 [P] Write `contracts/upstreams.yaml` with the entry `report_service` (research R2), and declare the service's `client` in `contracts/idp.yaml` (review R1-4); add `REPORT_SERVICE_URL=` and `REPORT_SERVICE_EXPORT_WAIT_SECONDS=60` to `api/.env.example`
 - [X] T006 [P] Add `report_service_export_wait_seconds` (default 60, 1..110) to `api/app/core/settings.py` (research R9)
 - [X] T007 Write the client in `api/app/integrations/report_service/` (research R2):
   - `records.py`: `RecipeCardInput`, `Phase`, `PhaseItem`, `Deviation`, `BatchSize` of report-service's contract 0.5.0 and its `Report` as a `SourceRecord`;

@@ -154,7 +154,7 @@ sheet through the browser until T-12 switches it to the backend.
   roles decide (FR-20), so `app/authz.py` does not change.
 - **Upstreams**: `report_service` in `contracts/upstreams.yaml` (`oidc-client-credentials`,
   `in-idp: true`, audience `api://report-service`, base URL `REPORT_SERVICE_URL`); its client in
-  `api/app/integrations/report_service/` (R2). `contracts/idp.yaml` does not change.
+  `api/app/integrations/report_service/` (R2). `contracts/idp.yaml` declares the service's client (`private_key_jwt`, key id `formula-maker-1`) that makes the call, so the identity team registers it (review R1-4, FR-013).
 - **Data**: no change. The sheet, the batch and the INCI list are computed values of
   `docs/data-model.md`.
 - **Invariants**: registry entries `batch-size` (now reached) and `export-batch-size` (new vector).

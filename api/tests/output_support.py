@@ -19,7 +19,7 @@ from app.integrations.report_service.records import RecipeCardInput, Report
 from app.outputs.service import Waiting, waiting
 from tests.api_support import Api
 from tests.approval_support import approve, decide, draft, ok, request, step
-from tests.formula_support import TECH, add, line
+from tests.formula_support import TECH, add, composition, line, line_id
 
 PDF = b"%PDF-1.7\n% formula sheet\n"
 
@@ -150,18 +150,13 @@ def variant(api: Api, version: str, who: dict[str, Any] = TECH) -> str:
 def after_rejection_and_lapse(api: Api, rm: dict[str, str], num: str = "KN-11") -> str:
     """An approved version whose Phenoxyethanol requests went: rejected at 0.9 %, accepted at 0.9 %
     and lapsed when the share rose to 0.95 %, then accepted at 0.95 %. Only the last is accepted."""
-    from tests.formula_support import composition, line_id
-
-    def set_share(share: str) -> None:
-        target = line_id(composition(api, version), "S-004")
-        ok(api.call("PUT", f"/v1/formula-lines/{target}", line("c", rm["S-004"], share), **TECH))
-
     version = draft(api, rm, num, [("S-004", "0.9")])
     rejected = ok(request(api, version, "Phenoxyethanol"), 201)["deviations"][0]["id"]
     ok(decide(api, rejected, accepted=False, comment="Brak certyfikatu"))
     lapsing = ok(request(api, version, "Phenoxyethanol"), 201)["deviations"][0]["id"]
     ok(decide(api, lapsing, accepted=True))
-    set_share("0.95")
+    target = line_id(composition(api, version), "S-004")
+    ok(api.call("PUT", f"/v1/formula-lines/{target}", line("c", rm["S-004"], "0.95"), **TECH))
     kept = ok(request(api, version, "Phenoxyethanol"), 201)["deviations"][0]["id"]
     ok(decide(api, kept, accepted=True))
     ok(step(api, version, "submit"))

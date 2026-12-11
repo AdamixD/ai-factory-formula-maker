@@ -51,8 +51,9 @@ report-service's published contract 0.5.0 (`AdamixD/ai-factory-report-service`,
 
   The name is `report_service` (the schema allows `^[a-z][a-z0-9_]*$`). formula-maker holds the
   roles `RecipeCard.Writer` and `Report.Reader` of report-service as an application: report-service's
-  `contracts/idp.yaml` lists formula-maker as a member of both, and formula-maker's
-  `contracts/idp.yaml` does not repeat its upstreams (af-fastapi).
+  `contracts/idp.yaml` lists formula-maker as a member of both. formula-maker's own
+  `contracts/idp.yaml` does not repeat its upstreams (af-fastapi), but declares the service's
+  `client` (`private_key_jwt`, key id `formula-maker-1`) that calls them (review R1-4).
 - **Rationale**: GR-AUTH-001, GR-AUTH-002, GR-AUTH-007, GR-AUTH-008; P6 (client credentials, no user
   token sent on). A dependency is what gate 3 overrides (af-fastapi).
 - **Alternatives**:
