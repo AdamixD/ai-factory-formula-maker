@@ -114,11 +114,11 @@ A marketing user opens a formula and reads the INCI list of its version in force
 - **FR-006**: The export MUST refuse, before calling report-service, a batch for which a line's mass rounds to 0.0 g, with a conflict whose code names the refusal and whose detail names that line's raw material (code and trade name) (P5).
 - **FR-007**: The export MUST hand report-service the card of the sheet of FR-001 for that batch size, mapped as User Story 2 scenario 2 and 3 say, with formula-maker's own client credentials (P6; GR-AUTH-007).
 - **FR-008**: The export MUST wait for report-service's card up to the export wait, a setting with a default of 60 s, and MUST answer with the PDF report-service rendered when it is available within that time (Q1).
-- **FR-009**: The export MUST answer with a server-side error when report-service fails the card, does not make it available within the export wait, cannot be reached, refuses the credentials or refuses the card; the problem tells the user to try again and holds no detail of report-service's answer, which goes to formula-maker's log (Q1; GR-ERR-004).
+- **FR-009**: The export MUST answer with a server-side error when report-service fails the card, does not make it available within the export wait, cannot be reached, refuses the credentials or refuses the card: one status for a card that could not be prepared and another for one that was not ready in time, so the client words its message and offers to try again; the problem holds no detail of report-service's answer, which goes to formula-maker's log (Q1; GR-ERR-004).
 - **FR-010**: The export MUST NOT store anything about the export: no report id, no card, no file (P6).
 - **FR-011**: The system MUST answer the INCI list of an approved version, in force or superseded, to a caller with `Formula.Viewer`: each INCI name once, by the ingredient's total in the version (every line of the ingredient, water q.s. with its computed share), highest first, equal totals in alphabetical order, without shares or masses (FR-31, BR-19; `getInciList`).
 - **FR-012**: The contract MUST describe the new export operation, drop the `x-planned` marker of `getFormulaSheet` and `getInciList`, and list each operation's 409 codes in `x-preconditions`; its version becomes 0.5.0.
-- **FR-013**: The system MUST call report-service only through an upstream entry `report-service` of formula-maker's list of upstreams, with the roles report-service requires for a recipe card and for reading a report (GR-AUTH-001, GR-AUTH-002).
+- **FR-013**: The system MUST call report-service only through an upstream entry `report_service` of formula-maker's list of upstreams, with the roles report-service requires for a recipe card and for reading a report (GR-AUTH-001, GR-AUTH-002).
 - **FR-014**: Every refusal MUST be a problem in the form every operation of the contract uses (GR-ERR-003).
 - **FR-015**: The export MUST refuse, before calling report-service, a version whose total share is not exactly 100 %, with a conflict whose code names the refusal and whose detail gives the total, for example "Suma udziałów 99,99 % – karta wymaga dokładnie 100 %" (clarify 2026-12-11; report-service FR-09).
 
@@ -135,7 +135,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 
 - **SC-001**: For every acceptance scenario of User Story 1, every batch mass and total equals the value of the rule of BR-17 computed by hand, for batches of 1 g, 5 kg, 10 kg, 10.0001 kg and 1 000 kg.
 - **SC-002**: When report-service renders a card in its normal time (seconds), a technologist gets the PDF of a sheet in the same request, without a second step.
-- **SC-003**: When report-service fails or is slow, the user gets an answer no later than the export wait plus a few seconds, never a request that hangs.
+- **SC-003**: When report-service fails or is slow, the user gets an answer no later than the export wait plus the time limit of one call to report-service, never a request that hangs.
 - **SC-004**: After any number of exports, formula-maker's database holds no row more than before.
 - **SC-005**: The INCI list of a version and the order of the limit check's ingredient totals agree for every approved version of the initial data.
 - **SC-006**: No operation of the contract carries `x-planned: US-14` any more.
