@@ -45,8 +45,10 @@ info:
 
     ## Changes from 0.4.0
 
-    0.4 → 0.5: a new operation and the last two planned ones built; no client is broken, as
-    `getFormulaSheet` and `getInciList` were never served and `exportFormulaSheet` is new. US-14 (#111)
+    0.4 → 0.5: the contract rules count two changes as breaking: the new `x-preconditions` code
+    `version-not-approved` of `getFormulaSheet` and `getInciList` (they named a 409 but no code), and
+    `FormulaSheet.totalSharePct` widened from `SharePercent` to `ShareSum`. No client is broken: both
+    operations were planned (`x-planned`) and never served, and `exportFormulaSheet` is new. US-14 (#111)
     builds the formula sheet, its PDF export through report-service and the marketing INCI list:
     `getFormulaSheet` and `getInciList` lose their `x-planned` marker and list
     `x-preconditions: [version-not-approved]`; an unknown or discarded version answers 404, as the
@@ -1441,7 +1443,7 @@ components:
     WholeGramBatchSize:
       type: string
       x-invariants: [export-batch-size]
-      pattern: "^[1-9][0-9]{0,6}$"
+      pattern: "^(1000000|[1-9][0-9]{0,5})$"
       format: decimal
       description: A batch size in whole grams, from 1 g to 1 000 kg, as a string (#79 P5; BR-17); the export's batch size.
     FormulaSheetExportInput:

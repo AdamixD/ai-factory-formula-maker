@@ -224,10 +224,13 @@ report-service's published contract 0.5.0 (`AdamixD/ai-factory-report-service`,
     becomes a `ShareSum`, as an approved version may total up to 100.01 % (BR-01), which
     `SharePercent` refuses (both found in implementation);
   - `info.version` 0.5.0 and a section "Changes from 0.4.0";
-  - the pull request carries `Not breaking: …`: two operations were planned and never served, and
-    the third is new.
+  - by the contract rules' table two changes are breaking (`x` in 0.x): the new `x-preconditions`
+    code `version-not-approved` of `getFormulaSheet` and `getInciList`, and `FormulaSheet.totalSharePct`
+    widened to `ShareSum`; the spec names them (FR-012), and the pull request carries `Not breaking: …`,
+    as both operations were planned and never served and the third is new (review R1-1).
 - **Rationale**: core v0.4.1 contract rules; GR-GIT-009.
-- **Alternatives**: 0.4.1 – rejected: a new operation is a minor change.
+- **Alternatives**: 0.4.1 – rejected: the new `x-preconditions` code is breaking by the contract
+  rules' table, so 0.x moves its `x`.
 
 ## R12 – Gate 3 and the tests
 

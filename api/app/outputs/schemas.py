@@ -94,7 +94,7 @@ WholeGramBatchSize = Annotated[
     Decimal,
     RangedGrams(
         name="WholeGramBatchSize",
-        pattern=r"^[1-9][0-9]{0,6}$",
+        pattern=r"^(1000000|[1-9][0-9]{0,5})$",
         form=r"0|[1-9][0-9]*",
         format_code="export-batch-size-format",
         description="A batch size in whole grams, from 1 g to 1 000 kg, as a string (#79 P5; BR-17); the export's batch size.",
