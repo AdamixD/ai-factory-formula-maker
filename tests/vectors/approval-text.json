@@ -1,0 +1,13 @@
+{
+  "invariant": "approval-text",
+  "description": "A return's comment and a deviation's justification are not blank: a text of whitespace only counts as missing; outer whitespace is trimmed.",
+  "rules": ["FR-13", "FR-15"],
+  "cases": [
+    {"name": "a comment", "input": "Proszę obniżyć udział Phenoxyethanol", "valid": true},
+    {"name": "a text with outer spaces", "input": "  Partia pilotażowa ", "valid": true},
+    {"name": "one character", "input": "x", "valid": true},
+    {"name": "one space", "input": " ", "valid": false, "errorCode": "approval-text-blank"},
+    {"name": "spaces only", "input": "     ", "valid": false, "errorCode": "approval-text-blank"},
+    {"name": "a tab and a newline", "input": "\t\n", "valid": false, "errorCode": "approval-text-blank"}
+  ]
+}

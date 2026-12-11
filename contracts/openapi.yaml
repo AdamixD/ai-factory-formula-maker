@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.3.5
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the operations built so far (US-10, US-11, US-12), derived from docs/data-model.md and prototype v1.
+  version: 0.4.0
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the operations built so far (US-10, US-11, US-12, US-13), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -35,6 +35,30 @@ info:
     sits on the operations that refuse it and refuses with 409: the problem's `code` is the
     vector's error code and `errors` is null or empty. The client maps codes to its messages; a
     message never identifies a refusal.
+
+    ## Preconditions
+
+    A refusal over what is stored that no vector over the request can express (the version is not
+    a draft, a referenced row is unknown or inactive) answers 409 with a problem `code` that the
+    operation lists in `x-preconditions` (core #486). An operation that lists `x-invariants` or
+    `x-preconditions` answers a 409 only with one of their codes.
+
+    ## Changes from 0.3.5
+
+    0.3 → 0.4: the contract rules count new refusals and a new invariant as breaking, but no client
+    is broken: every one is on an operation that no backend served before, and the prototype's mock
+    already answers these codes (T-08). US-13 (#109) builds the approval steps, the deviations, take-over, discard and copy,
+    so the nine operations `submitFormulaVersion`, `withdrawFormulaVersion`,
+    `returnFormulaVersion`, `approveFormulaVersion`, `requestDeviation`, `decideDeviation`,
+    `takeOverFormulaVersion`, `discardFormulaVersion` and `copyFormulaVersion` lose their
+    `x-planned` marker and list their 409 codes in `x-preconditions` and their descriptions
+    (`approveFormulaVersion` refuses an acknowledged ingredient that is no warning of the version
+    with `acknowledgement-unknown`). An invariant of the request is named (422): `approval-text` on
+    CommentInput.commentDesc and DeviationInput.justificationDesc (`approval-text-blank`); both are
+    stored without outer whitespace. Every operation built before that answers a 409 over stored
+    state lists the codes it already answers in `x-preconditions` (#98 R2-1); its answers do not
+    change. A formula number held by a discarded formula answers `formula-number-taken` as before,
+    with a detail that names the discard.
 
     ## Changes from 0.3.4
 
@@ -292,6 +316,7 @@ paths:
       description: 'The source is the formula''s version in force when it has one, otherwise one of its open variants; any other answers 409 `variant-source-invalid`. A variant after Z answers 409 `variant-letters-used`. The variant copies the source''s product type, phases and lines (FR-32, BR-10).'
       tags: [formulas]
       x-fr: [FR-32]
+      x-preconditions: [variant-source-invalid, variant-letters-used]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -319,6 +344,7 @@ paths:
       description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). A version that is not a draft answers 409 `version-not-draft`; the product type it already has changes nothing.'
       tags: [formulas]
       x-fr: [FR-27]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -368,6 +394,7 @@ paths:
       tags: [compositions]
       x-fr: [FR-07]
       x-invariants: [phase-letters]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -395,6 +422,7 @@ paths:
       description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 code: `version-not-draft`. The description is stored without outer whitespace.'
       tags: [compositions]
       x-fr: [FR-07]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -419,6 +447,7 @@ paths:
       description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 codes: `version-not-draft`, `phase-not-empty`, `phase-last`.'
       tags: [compositions]
       x-fr: [FR-07]
+      x-preconditions: [version-not-draft, phase-not-empty, phase-last]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -442,6 +471,7 @@ paths:
       tags: [compositions]
       x-fr: [FR-08, FR-09]
       x-invariants: [qs-line, raw-material-once-per-phase]
+      x-preconditions: [version-not-draft, phase-unknown, raw-material-unknown, raw-material-inactive]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -470,6 +500,7 @@ paths:
       tags: [compositions]
       x-fr: [FR-08, FR-09]
       x-invariants: [qs-line, raw-material-once-per-phase]
+      x-preconditions: [version-not-draft, phase-unknown, raw-material-unknown, raw-material-inactive]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -494,6 +525,7 @@ paths:
       description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 code: `version-not-draft`.'
       tags: [compositions]
       x-fr: [FR-08]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -516,6 +548,7 @@ paths:
       description: 'Only the draft''s author changes it; anyone else gets 403, and another author takes the draft over instead (`takeOverFormulaVersion`). 409 code: `version-not-draft`. Moving the first line up or the last line down changes nothing.'
       tags: [compositions]
       x-fr: [FR-08]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -539,11 +572,12 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: submitFormulaVersion
-      x-planned: US-13
+      description: Only the draft's author submits it (403 otherwise). A version that is not a draft answers 409 `version-not-draft`; a total outside 100 % ±0.01 % answers 409 with the code of the invariant `formula-total` (`total-missing`, `total-excess`, `total-overflow`). A submitted version is locked against every change of its composition, phases and product type.
       summary: Submit a draft whose total is 100.00 % ±0.01 %
       tags: [approval]
       x-fr: [FR-12]
       x-invariants: [formula-total]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -558,10 +592,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: withdrawFormulaVersion
-      x-planned: US-13
+      description: Only the version's author withdraws it (403 otherwise). A version that is not submitted answers 409 `version-not-submitted`. Its deviations stay.
       summary: Withdraw a submitted version to draft
       tags: [approval]
       x-fr: [FR-12]
+      x-preconditions: [version-not-submitted]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -576,10 +611,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: returnFormulaVersion
-      x-planned: US-13
+      description: Refused with 403 to a caller who edited the version, whatever roles they hold (BR-09). A version that is not submitted answers 409 `version-not-submitted`. The comment is stored without outer whitespace and kept in the version's history.
       summary: Return a submitted version to its author with a comment
       tags: [approval]
       x-fr: [FR-13]
+      x-preconditions: [version-not-submitted]
       security:
         - oauth2: [Formula.Reviewer]
       requestBody:
@@ -599,11 +635,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: approveFormulaVersion
-      x-planned: US-13
       summary: Approve a submitted version, acknowledging its warnings
-      description: Refused with 409 while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14); refused with 403 to a caller who edited the version, whatever roles they hold (BR-09). Records the applied limits (BR-16), supersedes the previous approved version and makes the other variants not selected (BR-25).
+      description: 'Refused with 409 while a legal limit is exceeded, or an internal one without an accepted deviation (FR-14); refused with 403 to a caller who edited the version, whatever roles they hold (BR-09). 409 codes: `version-not-submitted`, `limit-exceeded`, `warning-not-acknowledged` (a warning of the version is not in `acknowledgedIngredientIds`), `acknowledgement-unknown` (an id there is no warning of the version). Records the applied limits (BR-16) and the acknowledgements, supersedes the previous approved version, makes the other open variants of its number not selected and expires their pending deviation requests (BR-25).'
       tags: [approval]
       x-fr: [FR-13, FR-14, FR-29, FR-32]
+      x-preconditions: [version-not-submitted, limit-exceeded, warning-not-acknowledged, acknowledgement-unknown]
       security:
         - oauth2: [Formula.Reviewer]
       requestBody:
@@ -623,10 +659,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: requestDeviation
-      x-planned: US-13
+      description: 'Only the version''s author requests a deviation (403 otherwise), on a draft or a submitted version. 409 codes: `version-not-open` (neither a draft nor submitted), `ingredient-not-in-version`, `deviation-legal-limit` (the ingredient is over its legal limit: no deviation is possible, BR-06), `deviation-not-needed` (not over its internal limit), `deviation-pending` (a request for the ingredient waits). The justification is stored without outer whitespace.'
       summary: Request a deviation from an internal limit with a justification
       tags: [approval]
       x-fr: [FR-15]
+      x-preconditions: [version-not-open, ingredient-not-in-version, deviation-legal-limit, deviation-not-needed, deviation-pending]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -650,10 +687,11 @@ paths:
       - $ref: "#/components/parameters/DeviationId"
     post:
       operationId: decideDeviation
-      x-planned: US-13
+      description: 'Refused with 403 to a caller who edited the version, whatever roles they hold (BR-09). 409 codes: `version-not-open`, `deviation-not-requested` (decided, lapsed or expired already). An accepted deviation covers the ingredient''s total at its acceptance and lapses for good when that total rises above it or the version''s product type changes (BR-07).'
       summary: Accept or reject a deviation request
       tags: [approval]
       x-fr: [FR-15]
+      x-preconditions: [version-not-open, deviation-not-requested]
       security:
         - oauth2: [Deviation.Decider]
       requestBody:
@@ -673,10 +711,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: takeOverFormulaVersion
-      x-planned: US-13
+      description: 'The caller becomes the author and joins the editors; the previous author stays among them (BR-09, BR-26). 409 codes: `version-not-draft`, `version-own` (the caller is its author already).'
       summary: Become the author of another technologist's draft variant
       tags: [approval]
       x-fr: [FR-23]
+      x-preconditions: [version-not-draft, version-own]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -691,10 +730,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: discardFormulaVersion
-      x-planned: US-13
+      description: Only the draft's author discards it (403 otherwise). A version that is not a draft answers 409 `version-not-draft`. The variant loses its composition and deviations and stays on record; its letter is never used again. When every other version of the formula is discarded, the formula is discarded too and its number reserved (BR-12, BR-26).
       summary: Discard one's own draft variant, and the formula when it was its only version
       tags: [approval]
       x-fr: [FR-35]
+      x-preconditions: [version-not-draft]
       security:
         - oauth2: [Formula.Author]
       responses:
@@ -713,11 +753,12 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     post:
       operationId: copyFormulaVersion
-      x-planned: US-13
+      description: 'Any version that keeps its composition is copied, the caller as author; the product type is the request''s. 409 codes: `version-discarded`, and `formula-number-taken` of the invariant `formula-number-unique` for a number any formula holds, a discarded one included (its detail names the discard).'
       summary: Copy a version into a new formula with draft version 1 A
       tags: [approval]
       x-fr: [FR-22]
       x-invariants: [formula-number-unique]
+      x-preconditions: [version-discarded]
       security:
         - oauth2: [Formula.Author]
       requestBody:
@@ -811,6 +852,7 @@ paths:
       description: The code is the number after the highest ever given, never given again. Refused with 409 code `ingredient-unknown` when the dictionary does not hold the ingredient.
       tags: [raw-materials]
       x-fr: [FR-30]
+      x-preconditions: [ingredient-unknown]
       security:
         - oauth2: [RawMaterial.Editor]
       requestBody:
@@ -854,6 +896,7 @@ paths:
       description: Refused with 409 code `ingredient-unknown` when the dictionary does not hold the ingredient, and `raw-material-composition-locked` when the ingredient changes while a formula line of any version uses the raw material (BR-22).
       tags: [raw-materials]
       x-fr: [FR-30]
+      x-preconditions: [ingredient-unknown, raw-material-composition-locked]
       security:
         - oauth2: [RawMaterial.Editor]
       requestBody:
@@ -878,6 +921,7 @@ paths:
       description: Refused with 409 code `raw-material-in-use` when a formula line of any version uses the raw material (BR-14); mark it inactive instead.
       tags: [raw-materials]
       x-fr: [FR-04]
+      x-preconditions: [raw-material-in-use]
       security:
         - oauth2: [RawMaterial.Editor]
       responses:
@@ -937,6 +981,7 @@ paths:
       description: Refused with 409 code `ingredient-name-taken` when another ingredient has the name in any letter case, outer whitespace aside.
       tags: [ingredients]
       x-fr: [FR-28]
+      x-preconditions: [ingredient-name-taken]
       security:
         - oauth2: [Ingredient.Editor]
       requestBody:
@@ -980,6 +1025,7 @@ paths:
       description: Refused with 409 code `ingredient-in-use` when a raw material consists of the ingredient (BR-23), and `ingredient-name-taken` when another ingredient has the name in any letter case, outer whitespace aside; its own name in another case is allowed.
       tags: [ingredients]
       x-fr: [FR-28]
+      x-preconditions: [ingredient-in-use, ingredient-name-taken]
       security:
         - oauth2: [Ingredient.Editor]
       requestBody:
@@ -1004,6 +1050,7 @@ paths:
       description: Refused with 409 code `ingredient-in-use` when a raw material consists of the ingredient (BR-23). Its limits and their history go with it.
       tags: [ingredients]
       x-fr: [FR-28]
+      x-preconditions: [ingredient-in-use]
       security:
         - oauth2: [Ingredient.Editor]
       responses:
@@ -1481,7 +1528,12 @@ components:
       required: [ingredientId, justificationDesc]
       properties:
         ingredientId: { type: string, format: uuid }
-        justificationDesc: { type: string, minLength: 1, maxLength: 500 }
+        justificationDesc:
+          type: string
+          minLength: 1
+          maxLength: 500
+          x-invariants: [approval-text]
+          description: Stored without outer whitespace; a text of whitespace only is refused (`approval-text-blank`).
     DeviationDecisionInput:
       type: object
       x-invariants: [decision-comment]
@@ -1541,7 +1593,12 @@ components:
       type: object
       required: [commentDesc]
       properties:
-        commentDesc: { type: string, minLength: 1, maxLength: 500 }
+        commentDesc:
+          type: string
+          minLength: 1
+          maxLength: 500
+          x-invariants: [approval-text]
+          description: Stored without outer whitespace; a text of whitespace only is refused (`approval-text-blank`).
     ApprovalInput:
       type: object
       description: The ingredients whose warnings the approver acknowledges; every warning must be acknowledged (FR-29).

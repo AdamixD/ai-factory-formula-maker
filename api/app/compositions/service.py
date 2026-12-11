@@ -9,6 +9,7 @@ answers the whole composition, computed on every read and never stored.
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from http import HTTPStatus
 from typing import Annotated
 
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from app import authz
 from app.accounts import repository as accounts
 from app.accounts.service import AccountService
+from app.approvals import repository as approvals
 from app.compliance import repository as compliance
 from app.compliance.rules import Line, ingredient_totals
 from app.compositions import repository, rules, schemas
@@ -26,12 +28,13 @@ from app.core.audit import AuditedSession
 from app.core.auth import Principal, current_principal
 from app.core.problems import DomainError
 from app.formulas.models import FormulaLine, FormulaVersion, Phase
+from app.formulas.schemas import VersionStatus
 from app.ingredients import repository as ingredients
 from app.ingredients.schemas import EffectiveLimit, RawMaterialStatus
 from app.raw_materials.models import RawMaterial
 
-DRAFT = "draft"
-DISCARDED = "discarded"
+DRAFT = VersionStatus.DRAFT
+DISCARDED = VersionStatus.DISCARDED
 
 
 def not_found(what: str) -> DomainError:
@@ -241,9 +244,12 @@ class CompositionService:
             )
 
     def finish(self, version: FormulaVersion) -> schemas.Composition:
-        """Record the change and commit. A raw material of the change cannot vanish meanwhile: its
-        row is share-locked when it is read (research R6)."""
+        """Record the change, lapse the accepted deviations whose ingredient's total rose above
+        theirs (BR-07; US-13 research R7) and commit. A raw material of the change cannot vanish
+        meanwhile: its row is share-locked when it is read (research R6)."""
         touch(self.session, version)
+        self.session.flush()
+        approvals.lapse(self.session, version.formula_version_key, totals_of(self.session, version))
         self.session.commit()
         return self.composition(version)
 
@@ -303,14 +309,17 @@ def build(session: Session, version: FormulaVersion) -> schemas.Composition:
     )
 
 
-def checks_of(
-    session: Session,
-    version: FormulaVersion,
-    lines: list[tuple[FormulaLine, RawMaterial]],
-    parts: dict[int, list[Part]],
-) -> list[schemas.IngredientCheck]:
-    """One row per ingredient of the lines, ordered as the prototype (R3)."""
-    totals = ingredient_totals(
+def totals_of(session: Session, version: FormulaVersion) -> dict[int, Decimal]:
+    """Each ingredient's total over the version's lines (BR-04)."""
+    lines = repository.lines_of(session, version.formula_version_key)
+    parts = repository.parts_of(session, [raw_material.raw_material_key for _, raw_material in lines])
+    return totals_from(lines, parts)
+
+
+def totals_from(
+    lines: list[tuple[FormulaLine, RawMaterial]], parts: dict[int, list[Part]]
+) -> dict[int, Decimal]:
+    return ingredient_totals(
         Line(
             share=line.line_share_pct,
             qs=line.qs_flag,
@@ -321,12 +330,40 @@ def checks_of(
         )
         for line, raw_material in lines
     )
+
+
+def rule_checks(session: Session, version: FormulaVersion) -> list[rules.Check]:
+    """The limit check of a version as the rules read it; the approval steps refuse on it (US-13)."""
+    lines = repository.lines_of(session, version.formula_version_key)
+    parts = repository.parts_of(session, [raw_material.raw_material_key for _, raw_material in lines])
+    return judged(session, version, lines, parts)
+
+
+def judged(
+    session: Session,
+    version: FormulaVersion,
+    lines: list[tuple[FormulaLine, RawMaterial]],
+    parts: dict[int, list[Part]],
+) -> list[rules.Check]:
+    """Each ingredient's total judged against its current limits, in the prototype's order (R3)."""
+    totals = totals_from(lines, parts)
     known = {part.ingredient_key: part for found in parts.values() for part in found}
     limits = compliance.limits_of(session, sorted(totals))
-    checks = rules.ordered(
+    return rules.ordered(
         rules.judge(key, known[key].inci_name, total, limits.get(key, []), version.product_type_code)
         for key, total in totals.items()
     )
+
+
+def checks_of(
+    session: Session,
+    version: FormulaVersion,
+    lines: list[tuple[FormulaLine, RawMaterial]],
+    parts: dict[int, list[Part]],
+) -> list[schemas.IngredientCheck]:
+    """One row per ingredient of the lines, ordered as the prototype (R3)."""
+    checks = judged(session, version, lines, parts)
+    known = {part.ingredient_key: part for found in parts.values() for part in found}
     return [
         schemas.IngredientCheck(
             ingredient_id=known[check.ingredient_key].ingredient_uid,

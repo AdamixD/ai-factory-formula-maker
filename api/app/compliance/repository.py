@@ -13,11 +13,12 @@ from sqlalchemy.orm import Session
 
 from app.compliance.rules import Applied, Line
 from app.formulas.models import AppliedLimit, Formula, FormulaLine, FormulaVersion, Phase
+from app.formulas.schemas import VersionStatus
 from app.ingredients.limits import AppliedLimitState
 from app.ingredients.models import IngredientLimit
 from app.raw_materials.models import Composition
 
-IN_FORCE = "approved"
+IN_FORCE = VersionStatus.APPROVED
 
 
 @dataclass(frozen=True)
