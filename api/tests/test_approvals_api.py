@@ -23,7 +23,18 @@ from tests.approval_support import (
     submitted,
     version_in,
 )
-from tests.formula_support import MARKETING, OTHER, TECH, add, catalogue, code_of, composition, line, line_id
+from tests.formula_support import (
+    MARKETING,
+    OTHER,
+    TECH,
+    add,
+    catalogue,
+    code_of,
+    composition,
+    line,
+    line_id,
+    phase_id,
+)
 
 pytestmark = pytest.mark.db
 
@@ -50,6 +61,8 @@ def test_a_draft_within_the_total_is_submitted_and_locked(api: Api, rm: dict[str
     found = composition(api, version)
     change = add(api, version, line("c", rm["S-007"], "1"))
     assert (change.status_code, code_of(change)) == (409, "version-not-draft")
+    phase = api.call("PATCH", f"/v1/phases/{phase_id(found, 'c')}", {"phaseDesc": "x"}, **TECH)
+    assert (phase.status_code, code_of(phase)) == (409, "version-not-draft")
     moved = api.call("PATCH", f"/v1/formula-versions/{version}", {"productTypeCode": "rinse_off"}, **TECH)
     assert (moved.status_code, code_of(moved)) == (409, "version-not-draft")
     assert composition(api, version) == found
@@ -138,6 +151,8 @@ def test_approving_a_variant_closes_the_others_and_expires_their_requests(
     assert closed["versionStatusCode"] == "not_selected"
     assert [d["deviationStatusCode"] for d in closed["deviations"]] == ["expired"]
     assert events(closed)[-2:] == ["not_selected", "deviation_expired"]
+    expired = decide(api, closed["deviations"][0]["id"], accepted=True)
+    assert (expired.status_code, code_of(expired)) == (409, "version-not-open")
     for step_name, body in (("submit", None), ("approve", {"acknowledgedIngredientIds": []})):
         refused = step(api, b, step_name, body, who=SENIOR if step_name == "approve" else TECH)
         assert refused.status_code == 409
@@ -176,6 +191,8 @@ def test_every_warning_is_acknowledged_and_recorded(api: Api, rm: dict[str, str]
     assert (missing.status_code, code_of(missing)) == (409, "warning-not-acknowledged")
     unknown = approve(api, version, [parfum, ethylhexylglycerin, api.ingredient_uid("Glycerin")])
     assert (unknown.status_code, code_of(unknown)) == (409, "acknowledgement-unknown")
+    repeated = approve(api, version, [parfum, parfum, ethylhexylglycerin])
+    assert (repeated.status_code, code_of(repeated)) == (422, "acknowledgement-repeated")
     approved = ok(approve(api, version, [parfum, ethylhexylglycerin]))
     assert {a["inciName"] for a in approved["acknowledgements"]} == {"Parfum", "Ethylhexylglycerin"}
     assert set(approved["history"][-1]["acknowledged"]) == {"Parfum", "Ethylhexylglycerin"}
@@ -202,6 +219,8 @@ def test_a_previous_author_stays_an_editor_after_a_take_over(api: Api, rm: dict[
 
 def test_a_reviewer_returns_a_submitted_version_with_a_comment(api: Api, rm: dict[str, str]) -> None:
     version = submitted(api, rm)
+    missing = step(api, version, "return", {}, who=SENIOR)
+    assert missing.status_code == 422
     blank = step(api, version, "return", {"commentDesc": "   "}, who=SENIOR)
     assert blank.status_code == 422
     error = blank.json()["errors"][0]

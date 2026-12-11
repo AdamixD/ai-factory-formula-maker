@@ -15,6 +15,7 @@
 This is the US-13 feature grilling with the product owner, through the coordinator session acting as the product owner's proxy. The answers are of 2026-12-11 and are recorded as the PO proxy's (coordinator): "Q1: tak … Q2: tak, zaakceptowane odstępstwo wygasa przy zmianie typu produktu … Q3: jeden kod `formula-number-taken`, polski tekst uzgodnij z T-12. Q4: wygaśnięcie bez wpisu w historii, bez zmiany modelu. Ustawienia techniczne T1–T7 akceptuję zgodnie z rekomendacjami."
 
 The decisions were taken by the coordinator session as the product owner's proxy. It confirmed Q2 afterwards: "Q2 = odstępstwo wygasa (opcja 1), a dopisanie tego do BR-07 jest właściwe. „Jak w prototypie” w mojej odpowiedzi było błędem w sformułowaniu."
+It also accepted the change of T7 found in the plan (research R5): "T7: tak, akceptuję 409 `acknowledgement-unknown` (approveFormulaVersion) w miejsce 422." (PO proxy 2026-12-11, after review round 1.)
 
 Everything not asked follows the accepted prototype v1: `specs/020-version-approval`, `specs/029-parallel-variants`, `specs/034-copy-take-over-discard` and `web/src/domain/approval.ts`. Earlier decisions:
 - the E4 epic grilling #79: P1 (scope), P2 (`x-planned` owners), P3 (application roles of ADR-0002);
@@ -26,6 +27,7 @@ Everything not asked follows the accepted prototype v1: `specs/020-version-appro
 - Q: Does an accepted deviation still hold after the draft's product type changes? → A: No. It lapses, as when the ingredient's total rises. A pending request stays and is decided on the composition as it is then. BR-07 says so in `docs/domain-model.md` in this pull request. The prototype kept it (PO proxy 2026-12-11, Q2).
 - Q: What happens to a new formula or a copy with a reserved number (one held by a discarded formula)? → A: It is refused with one code, `formula-number-taken`, from the vector `formula-number-unique`. The problem's `detail` says that the number is reserved, by whose discard and when. The Polish wording on the screen is settled with T-12 (PO proxy 2026-12-11, Q3).
 - Q: Does a lapse get a history entry? → A: No. The deviation's status becomes `lapsed` and nothing more, as in the prototype; the data model does not change (PO proxy 2026-12-11, Q4).
+- Q: An acknowledged id that is no warning of the version, 422 or 409? → A: 409 `acknowledgement-unknown` in `x-preconditions`, replacing T7's 422: core #403 and #486 give a refusal over stored state 409 (PO proxy 2026-12-11, after review round 1; research R5).
 - Q: Which 409 codes do the steps answer? → A: The prototype's codes (T-08 R6) become the contract's `x-preconditions` (core #486, core v0.4.1):
   - submit: `version-not-draft`, beside the vector `formula-total`'s codes;
   - withdraw, return, approve: `version-not-submitted`;

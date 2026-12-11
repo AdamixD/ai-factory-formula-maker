@@ -443,7 +443,7 @@ COMMENT ON COLUMN deviation.deviation_key IS 'Deviation Key: Surrogate key of th
 COMMENT ON COLUMN deviation.deviation_uid IS 'Deviation UID: Identifier of the deviation request in the API.';
 COMMENT ON COLUMN deviation.formula_version_key IS 'Formula Version Key: The version the deviation is requested for. Rule: deleted with the composition when its variant is discarded (BR-26).';
 COMMENT ON COLUMN deviation.ingredient_key IS 'Ingredient Key: The ingredient over its internal limit. Rule: one request waiting per version and ingredient; only over an internal limit, never a legal one (BR-06, BR-07).';
-COMMENT ON COLUMN deviation.deviation_status_code IS 'Deviation Status Code: Stage of the deviation in its lifecycle. Validation rule: Deviation Status. Rule: lapses when the ingredient total rises above ingredient_total_share_pct (BR-07); expires when its variant is not selected (BR-25).';
+COMMENT ON COLUMN deviation.deviation_status_code IS 'Deviation Status Code: Stage of the deviation in its lifecycle. Validation rule: Deviation Status. Rule: lapses for good when the ingredient total rises above ingredient_total_share_pct or the version''s product type changes (BR-07); expires when its variant is not selected (BR-25).';
 COMMENT ON COLUMN deviation.ingredient_total_share_pct IS 'Ingredient Total Share Percent: The ingredient total of the version when requested, then when accepted, in % w/w. Class: confidential.';
 COMMENT ON COLUMN deviation.justification_desc IS 'Justification Description: Why the author asks for the deviation.';
 COMMENT ON COLUMN deviation.requested_by_user_account_key IS 'Requested By User Account Key: The author who requested the deviation.';

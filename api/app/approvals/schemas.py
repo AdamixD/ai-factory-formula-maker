@@ -52,7 +52,7 @@ class ApprovalInput(BaseModel):
     @classmethod
     def unique(cls, value: list[uuid.UUID]) -> list[uuid.UUID]:
         if len(set(value)) != len(value):
-            raise ValueError("an ingredient is acknowledged at most once")
+            raise refused("acknowledgement-repeated", "an ingredient is acknowledged at most once")
         return value
 
 

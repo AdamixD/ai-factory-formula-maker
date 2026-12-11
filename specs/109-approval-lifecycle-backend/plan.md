@@ -112,10 +112,15 @@ api/
 │   ├── authz.py                     + author-step, four-eyes, VersionEditors (R3)
 │   ├── invariants.py                + formula-total, decision-comment, approval-text (R13)
 │   ├── approvals/                   rules, schemas, repository, service, router (new; R1)
-│   ├── formulas/service.py          number_taken with the reserved detail (R10); lapse on a
-│   │                                product type change (R7); VersionStatus (R14)
-│   ├── formulas/schemas.py          VersionStatus the one status set (R14)
-│   └── compositions/service.py      lapse after a change (R7); VersionStatus (R14)
+│   ├── formulas/service.py          number_taken with the reserved detail (R10); add_formula for
+│   │                                create and copy (R9); lapse on a product type change (R7);
+│   │                                VersionStatus (R14)
+│   ├── formulas/repository.py       by_number (R10)
+│   ├── formulas/rules.py, versions.py, compliance/repository.py   VersionStatus (R14)
+│   └── compositions/service.py      lapse after a change (R7); the checks as rules (R5);
+│                                    VersionStatus (R14)
+├── migrations/versions/0004_deviation_lapse_comment.py   the comment of
+│                                    deviation.deviation_status_code (review R1; BR-07, Q2)
 └── tests/
     ├── approval_support.py          versions in each state, users of each role, helpers
     ├── test_approval_rules.py       approval blocks, lapse, warnings (unit)
@@ -127,7 +132,9 @@ api/
 web/src/domain/approval.ts, invariants.ts   the approval-text entry (Stack react)
 contracts/openapi.yaml                0.4.0
 tests/vectors/approval-text.json
-docs/structure.md, docs/domain-model.md, docs/roadmap.md
+docs/structure.md, docs/domain-model.md, docs/roadmap.md, docs/tech.md
+docs/data-model.md, docs/GLOSSARY.md, docs/generated/   the lapse on a product type change in the
+                                    rule text of deviation_status_code (review R1)
 ```
 
 **Structure Decision**: R1. One slice per canon tag; the models stay where US-10 put them.
@@ -167,7 +174,10 @@ replaces the mock with the backend.
   The version is 0.4.0 with `approval-text`.
 - **Domain slice**: `api/app/approvals/`; its router in `api/app/routes.py`; the rules
   `author-step` and `four-eyes` in `api/app/authz.py`.
-- **Data**: no model change; no migration.
+- **Data**: no structural change. Review round 1 found that the logical model's rule text of
+  `deviation.deviation_status_code` and the glossary still named only a rise of the total. Both
+  now name the product type change too, the generated DDL and package are regenerated, and the
+  migration `0004` sets the column's new comment (core ADR-0093).
 - **Invariants**: registry entries of R13; vector `approval-text.json` (new). `formula-total` and
   `decision-comment` lose their "only planned operations" exemption.
 - **Checks**, in `api/`:

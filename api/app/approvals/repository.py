@@ -18,7 +18,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.accounts.models import UserAccount
-from app.approvals.rules import ACCEPTED, DeviationLike, lapsed
+from app.approvals.rules import ACCEPTED, DeviationLike, DeviationStatus, lapsed
 from app.formulas.models import (
     Deviation,
     Formula,
@@ -120,7 +120,7 @@ def lapse(session: Session, version_key: int, totals: Mapping[int, Decimal] | No
     ended = set(lapsed(as_rules(accepted), totals))
     for deviation in accepted:
         if deviation.deviation_key in ended:
-            deviation.deviation_status_code = "lapsed"
+            deviation.deviation_status_code = DeviationStatus.LAPSED
 
 
 def remove_composition(session: Session, version_key: int) -> None:

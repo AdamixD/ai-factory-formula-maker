@@ -181,14 +181,12 @@ stateDiagram-v2
   [*] --> requested : author requests with a justification
   requested --> accepted : head of R&D accepts
   requested --> rejected : head of R&D rejects (with a comment)
-  accepted --> lapsed : the ingredient's total rises above the accepted total
-  rejected --> requested : author requests again
-  lapsed --> requested : author requests again
+  accepted --> lapsed : the ingredient's total rises above the accepted total, or the version's product type changes (BR-07)
   requested --> expired : its variant is not selected (BR-25)
   requested --> [*] : its variant is discarded, deleting the request (BR-26)
   accepted --> [*]
-  rejected --> [*]
-  lapsed --> [*]
+  rejected --> [*] : for good; the author may request again, a new deviation
+  lapsed --> [*] : for good; the author may request again, a new deviation
   expired --> [*]
 ```
 

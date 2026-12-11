@@ -47,7 +47,8 @@ info:
 
     0.3 → 0.4: the contract rules count new refusals and a new invariant as breaking, but no client
     is broken: every one is on an operation that no backend served before, and the prototype's mock
-    already answers these codes (T-08). US-13 (#109) builds the approval steps, the deviations, take-over, discard and copy,
+    already answers these codes (T-08), all but `acknowledgement-unknown`, which the prototype meets
+    when it switches to the backend (T-12). US-13 (#109) builds the approval steps, the deviations, take-over, discard and copy,
     so the nine operations `submitFormulaVersion`, `withdrawFormulaVersion`,
     `returnFormulaVersion`, `approveFormulaVersion`, `requestDeviation`, `decideDeviation`,
     `takeOverFormulaVersion`, `discardFormulaVersion` and `copyFormulaVersion` lose their

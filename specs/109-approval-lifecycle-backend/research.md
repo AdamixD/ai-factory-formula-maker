@@ -113,7 +113,7 @@ are the technical decisions that build on them. They take their precedents from 
   every 422 for a schema-valid body to carry a vector's code, and whether an id is a warning
   depends on stored state, which no vector over the request can express. The contract rules give
   such a refusal 409 with a code in `x-preconditions`, so it is 409 `acknowledgement-unknown`. The
-  spec's FR-005 and Story 2 scenario 6 say so (this plan's commit), and the coordinator is told.
+  spec's FR-005 and Story 2 scenario 6 say so, and the PO proxy accepted the change after review round 1 (spec Clarifications).
 
 ## R6 – Locks and concurrency
 

@@ -84,7 +84,6 @@ def test_a_deviation_is_requested_only_over_an_internal_and_within_the_legal_lim
     assert rules.request_refusal(risen, [deviation("accepted")]) is None
     assert rules.request_refusal(LEGAL, []) == "deviation-legal-limit"
     assert rules.request_refusal(check(GLYCERIN, "5"), []) == "deviation-not-needed"
-    assert rules.request_refusal(None, []) == "ingredient-not-in-version"
 
 
 def test_a_rise_of_the_total_lapses_an_accepted_deviation_a_fall_does_not() -> None:

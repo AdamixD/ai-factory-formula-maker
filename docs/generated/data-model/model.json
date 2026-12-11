@@ -3713,7 +3713,7 @@
           "if": [],
           "rule": "Deviation Status",
           "constraints": [
-            "rule: lapses when the ingredient total rises above ingredient_total_share_pct (BR-07); expires when its variant is not selected (BR-25)"
+            "rule: lapses for good when the ingredient total rises above ingredient_total_share_pct or the version's product type changes (BR-07); expires when its variant is not selected (BR-25)"
           ],
           "data_class": [],
           "definition": "Stage of the deviation in its lifecycle.",

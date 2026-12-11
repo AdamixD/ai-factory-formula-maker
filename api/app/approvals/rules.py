@@ -11,13 +11,24 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 
 from app.compositions.rules import Check, Total, TotalStatus
 from app.ingredients.limits import LimitKind
 
-REQUESTED = "requested"
-ACCEPTED = "accepted"
-LAPSED = "lapsed"
+
+class DeviationStatus(StrEnum):
+    """The stages of a deviation (table deviation, rule Deviation Status; BR-07, BR-25)."""
+
+    REQUESTED = "requested"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    LAPSED = "lapsed"
+    EXPIRED = "expired"
+
+
+REQUESTED = DeviationStatus.REQUESTED
+ACCEPTED = DeviationStatus.ACCEPTED
 
 TOTAL_CODES = {
     TotalStatus.MISSING: "total-missing",
@@ -83,12 +94,10 @@ def acknowledgement_refusal(warned: set[int], acknowledged: set[int | None]) -> 
     return None
 
 
-def request_refusal(check: Check | None, deviations: Sequence[DeviationLike]) -> str | None:
-    """Why no deviation can be requested for an ingredient, else None (FR-15; prototype
-    `deviationRequestRefusal`): not in the version, over its legal limit, not over its internal
-    one or covered by an accepted deviation, or a request waits."""
-    if check is None:
-        return "ingredient-not-in-version"
+def request_refusal(check: Check, deviations: Sequence[DeviationLike]) -> str | None:
+    """Why no deviation can be requested for an ingredient of the version, else None (FR-15;
+    prototype `deviationRequestRefusal`): over its legal limit, not over its internal one or
+    covered by an accepted deviation, or a request waits."""
     if check.exceeded is not None and check.exceeded.limit_kind_code == LimitKind.LEGAL:
         return "deviation-legal-limit"
     if check.exceeded is None or check.exceeded.limit_kind_code != LimitKind.INTERNAL:

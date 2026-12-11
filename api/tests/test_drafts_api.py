@@ -8,6 +8,7 @@ import pytest
 
 from tests.api_support import Api
 from tests.approval_support import (
+    SENIOR,
     approve,
     draft,
     events,
@@ -159,3 +160,36 @@ def test_a_copy_outlives_the_discard_of_its_source(api: Api, rm: dict[str, str])
     assert again["copiedFrom"] == {"formulaNum": "KN-07", "versionName": "v1 A"}
     created = create(api, "KN-13", who=OTHER)
     assert created["copiedFrom"] is None
+
+
+def test_a_former_author_takes_the_draft_back_and_stays_one_editor(api: Api, rm: dict[str, str]) -> None:
+    version = draft(api, rm)
+    ok(step(api, version, "take-over", who=OTHER))
+    back = ok(step(api, version, "take-over"))
+    assert back["author"]["userName"] == "tech-1"
+    assert [e["userName"] for e in back["editors"]] == ["tech-1", "tech-2"]
+    assert [e["versionEventTypeCode"] for e in back["history"]][-2:] == ["taken_over", "taken_over"]
+
+
+def test_a_discard_deletes_the_variants_deviation_requests(api: Api, rm: dict[str, str]) -> None:
+    version = draft(api, rm, extra=[("S-004", "0.9")])
+    ok(request(api, version, "Phenoxyethanol"), 201)
+    discarded = version_in(ok(step(api, version, "discard")), version)
+    assert discarded["deviations"] == []
+    assert api.scalar("SELECT count(*) FROM deviation") == 0
+    assert "deviation_requested" in events(discarded)
+
+
+def test_a_copy_takes_the_requests_product_type_and_keeps_an_inactive_raw_material(
+    api: Api, rm: dict[str, str]
+) -> None:
+    source = draft(api, rm, num="KN-07", extra=[("S-007", "1")])
+    status = {"rawMaterialStatusCode": "inactive"}
+    ok(api.call("PUT", f"/v1/raw-materials/{rm['S-007']}/status", status, **SENIOR))
+    body = {"formulaNum": "KN-10", "formulaName": "Kopia - Krem", "productTypeCode": "rinse_off"}
+    copied = ok(step(api, source, "copy", body, OTHER), 201)
+    [version] = copied["versions"]
+    assert version["productTypeCode"] == "rinse_off"
+    copied_lines = lines_of(composition(api, version["id"]))
+    assert ("c", "S-007", "1", False) in copied_lines
+    assert copied_lines == lines_of(composition(api, source))

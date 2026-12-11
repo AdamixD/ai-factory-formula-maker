@@ -39,13 +39,11 @@ from app.formulas.models import (
     VersionEvent,
     WarningAcknowledgement,
 )
+from app.formulas.rules import OPEN
 from app.formulas.schemas import VersionStatus
-from app.formulas.service import FormulaService
+from app.formulas.service import DISCARDED, FormulaService
 from app.ingredients import repository as ingredients
 from app.ingredients.limits import LimitKind
-
-OPEN = frozenset({VersionStatus.DRAFT, VersionStatus.SUBMITTED})
-DISCARDED_FORMULA = "discarded"
 
 
 def not_draft() -> DomainError:
@@ -117,13 +115,7 @@ class ApprovalService:
     def approve(self, uid: uuid.UUID, data: schemas.ApprovalInput) -> formula_schemas.FormulaVersion:
         """Approve a submitted version under its limits with every warning acknowledged; supersede
         the version in force, close the other open variants and expire their requests (R5, R6)."""
-        account = self.accounts.ensure(signed_in=False)
-        found = compositions.version_by_uid(self.session, uid)
-        if found is None:
-            raise not_found("formula-version")
-        formula = repository.formula_by_key(self.session, found.formula_key, lock=True)
-        versions = repository.versions_locked(self.session, formula.formula_key)
-        version = next(v for v in versions if v.formula_version_key == found.formula_version_key)
+        account, _, versions, version = self.with_formula_locked(uid)
         self.ensure_four_eyes(version)
         if version.version_status_code != VersionStatus.SUBMITTED:
             raise not_submitted()
@@ -137,7 +129,7 @@ class ApprovalService:
         keys = repository.ingredient_keys(self.session, data.acknowledged_ingredient_ids)
         warned = rules.warnings(checks)
         code = rules.acknowledgement_refusal(
-            warned, {keys.get(uid) for uid in data.acknowledged_ingredient_ids}
+            warned, {keys.get(ingredient) for ingredient in data.acknowledged_ingredient_ids}
         )
         if code == "warning-not-acknowledged":
             raise DomainError(
@@ -256,7 +248,7 @@ class ApprovalService:
                 version, "deviation_accepted", account, ingredient_key=deviation.ingredient_key, total=total
             )
         else:
-            deviation.deviation_status_code = "rejected"
+            deviation.deviation_status_code = rules.DeviationStatus.REJECTED
             self.record(
                 version,
                 "deviation_rejected",
@@ -294,13 +286,7 @@ class ApprovalService:
     def discard(self, uid: uuid.UUID) -> formula_schemas.Formula:
         """The author discards a draft: its composition and deviations go, its record stays; with the
         formula's last version the formula goes too and its number stays reserved (BR-12, BR-26)."""
-        account = self.accounts.ensure(signed_in=False)
-        found = compositions.version_by_uid(self.session, uid)
-        if found is None:
-            raise not_found("formula-version")
-        formula = repository.formula_by_key(self.session, found.formula_key, lock=True)
-        versions = repository.versions_locked(self.session, formula.formula_key)
-        version = next(v for v in versions if v.formula_version_key == found.formula_version_key)
+        account, formula, versions, version = self.with_formula_locked(uid)
         self.ensure_author(version)
         if version.version_status_code != VersionStatus.DRAFT:
             raise not_draft()
@@ -312,7 +298,7 @@ class ApprovalService:
         version.last_change_ts = now
         self.record(version, "discarded", account)
         if all(v is version or v.version_status_code == VersionStatus.DISCARDED for v in versions):
-            formula.formula_status_code = DISCARDED_FORMULA
+            formula.formula_status_code = DISCARDED
             self.session.add(
                 ReservedFormulaNum(
                     formula_key=formula.formula_key,
@@ -345,6 +331,20 @@ class ApprovalService:
         if version is None:
             raise not_found("formula-version")
         return account, version
+
+    def with_formula_locked(
+        self, uid: uuid.UUID
+    ) -> tuple[UserAccount, Formula, list[FormulaVersion], FormulaVersion]:
+        """The caller's account, the version's formula and all its versions, locked formula first
+        and then the versions by key, and the version among them (research R6)."""
+        account = self.accounts.ensure(signed_in=False)
+        found = compositions.version_by_uid(self.session, uid)
+        if found is None:
+            raise not_found("formula-version")
+        formula = repository.formula_by_key(self.session, found.formula_key, lock=True)
+        versions = repository.versions_locked(self.session, formula.formula_key)
+        version = next(v for v in versions if v.formula_version_key == found.formula_version_key)
+        return account, formula, versions, version
 
     def ensure_author(self, version: FormulaVersion) -> None:
         author = accounts.get(self.session, version.author_user_account_key)
@@ -385,7 +385,7 @@ class ApprovalService:
         """The requests of a variant not selected expire undecided (BR-25)."""
         for deviation in repository.deviations_of(self.session, version.formula_version_key):
             if deviation.deviation_status_code == rules.REQUESTED:
-                deviation.deviation_status_code = "expired"
+                deviation.deviation_status_code = rules.DeviationStatus.EXPIRED
                 self.record(
                     version,
                     "deviation_expired",
