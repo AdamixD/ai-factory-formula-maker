@@ -11,7 +11,7 @@ import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,10 @@ class Settings(BaseSettings):
 
     # The list of upstreams; empty means `contracts/upstreams.yaml` of the repository.
     upstreams_file: str = ""
+
+    # How long a formula sheet export waits for report-service's card, in seconds (US-14, research
+    # R9): below report-service's own bound of 120 s, so formula-maker answers first.
+    report_service_export_wait_seconds: float = Field(default=60, ge=1, le=110)
 
 
 @lru_cache
