@@ -45,7 +45,7 @@ A technologist opens the formula sheet of the approved version of a formula and 
 3. **Given** a batch of 10 000 g or less, **When** the sheet is read, **Then** each mass is rounded half up to 0.1 g; **Given** a batch above 10 000 g, **Then** each mass is rounded half up to 1 g (BR-17).
 4. **Given** a version that a later approval superseded, **When** its sheet is read, **Then** it names the replacing version and its approval time; the version in force names none.
 5. **Given** a version approved with an accepted deviation, **When** its sheet is read, **Then** the deviation is listed with its INCI name, the ingredient total, who accepted it and when; a rejected, lapsed or expired request is not listed.
-6. **Given** a draft, a submitted, a not selected or a discarded version, **When** its sheet is read, **Then** the system refuses it as not approved (BR-20).
+6. **Given** a draft, a submitted or a not selected version, **When** its sheet is read, **Then** the system refuses it as not approved (BR-20); a discarded version is not found, as its composition is (BR-26; research R3).
 7. **Given** a marketing viewer, **When** they read any sheet, **Then** they are refused (FR-20).
 8. **Given** a batch size below 1 g, above 1 000 kg or with more than one decimal, **When** the sheet is read, **Then** the request is refused as invalid with the code of the vector `batch-size`.
 
@@ -87,7 +87,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 1. **Given** an approved version, **When** a marketing user reads its INCI list, **Then** the list holds each INCI name once, by the ingredient's total in the version, highest first, counting every line of the ingredient and water q.s. with its computed share.
 2. **Given** two ingredients with equal totals, **When** the list is read, **Then** they stand in alphabetical order.
 3. **Given** a superseded version, **When** its INCI list is read, **Then** the list is answered as for the version in force.
-4. **Given** a draft, a submitted, a not selected or a discarded version, **When** its INCI list is read by anyone, **Then** it is refused as not approved (BR-19, BR-20).
+4. **Given** a draft, a submitted or a not selected version, **When** its INCI list is read by anyone, **Then** it is refused as not approved (BR-19, BR-20); a discarded version is not found (research R3).
 5. **Given** a technologist, **When** they read the INCI list, **Then** they get the same list (`Formula.Viewer` is a role of every business role).
 
 ---
@@ -95,7 +95,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 ### Edge Cases
 
 - A version approved without a q.s. line whose total is within the tolerance of BR-01 but not exactly 100 % (for example 99.99 %): the export is refused before report-service is called, with a message that gives the total (FR-015); its sheet data is still answered.
-- An unknown version id answers 404, as every read of a version does.
+- An unknown version id, or a discarded variant's, answers 404, as every read of a version's composition does (BR-26).
 - The batch size of the export is 1 g: every line under 5 % rounds to 0.0 g and blocks the export (P5); the refusal names the first such raw material in the sheet's order.
 - An accepted deviation whose internal limit applied at approval was not a number (a text condition): "Opis" gives the condition's text instead of a value.
 - Two exports of the same version at once: each hands report-service its own card; nothing is shared or stored.
@@ -108,7 +108,7 @@ A marketing user opens a formula and reads the INCI list of its version in force
 
 - **FR-001**: The system MUST answer the formula sheet data of an approved version, in force or superseded, for a batch size of 1 g to 1 000 kg with up to one decimal, to a caller with `Formula.Reader`: the formula number and name, the version number (never a variant letter), the product type, the batch size, each phase with its letter, description and lines in the composition's order, each line with its raw material code, trade name, INCI names, share, q.s. flag and batch mass, the total share, the total mass, the accepted deviations (INCI name, ingredient total, who decided and when), the approver and the approval time, and for a superseded version the replacing version's number and approval time (FR-38, BR-20; `getFormulaSheet`).
 - **FR-002**: The system MUST compute each line's batch mass as its share × the batch size, a water q.s. line with its computed share, rounded half up to 0.1 g for batches up to 10 kg and to 1 g above, and the total mass as the sum of the rounded masses (FR-17, BR-17).
-- **FR-003**: The system MUST refuse the sheet, the export and the INCI list of a version that is not approved or superseded with a conflict carrying the code `version-not-approved`, and MUST answer an unknown version with not found.
+- **FR-003**: The system MUST refuse the sheet, the export and the INCI list of a version that is not approved or superseded with a conflict carrying the code `version-not-approved`, and MUST answer an unknown or discarded version with not found.
 - **FR-004**: The system MUST refuse the sheet and the export to a caller without `Formula.Reader` (FR-20).
 - **FR-005**: The system MUST offer the export of the formula sheet as a PDF for a batch size in whole grams from 1 g to 1 000 kg, to a caller with `Formula.Reader` (P5, Q4).
 - **FR-006**: The export MUST refuse, before calling report-service, a batch for which a line's mass rounds to 0.0 g, with a conflict whose code names the refusal and whose detail names that line's raw material (code and trade name) (P5).
