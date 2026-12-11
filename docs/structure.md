@@ -96,7 +96,7 @@ web/
     │                        handlers/http.ts (problem documents: 401, 403, 404, 409 with a code,
     │                        422 with errors[]; `provisional` marks a 409 code the mock proposed
     │                        before the contract named it: US-13's, which contract 0.4.0 adopted,
-    │                        and US-14's, still planned), handlers.ts, browser.ts,
+    │                        and US-14's, which contract 0.5.0 adopted), handlers.ts, browser.ts,
     │                        node.ts, store.ts (the
     │                        in-memory data every handler reads and changes: formulas with their
     │                        compositions and applied limits, raw materials, ingredients; the
