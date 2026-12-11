@@ -1,0 +1,19 @@
+{
+  "invariant": "export-batch-size",
+  "description": "The batch size of a formula sheet export is a decimal string of whole grams, from 1 g to 1 000 kg.",
+  "rules": ["BR-17", "FR-38"],
+  "cases": [
+    {"name": "the smallest batch", "input": "1", "valid": true},
+    {"name": "the pilot batch of 5 kg", "input": "5000", "valid": true},
+    {"name": "just above 10 kg", "input": "10001", "valid": true},
+    {"name": "the largest batch", "input": "1000000", "valid": true},
+    {"name": "a decimal gram", "input": "0.5", "valid": false, "errorCode": "export-batch-size-format"},
+    {"name": "whole grams written with a decimal", "input": "5000.0", "valid": false, "errorCode": "export-batch-size-format"},
+    {"name": "a leading zero", "input": "05", "valid": false, "errorCode": "export-batch-size-format"},
+    {"name": "letters", "input": "5kg", "valid": false, "errorCode": "export-batch-size-format"},
+    {"name": "a JSON number", "input": 5000, "valid": false, "errorCode": "export-batch-size-format"},
+    {"name": "zero", "input": "0", "valid": false, "errorCode": "batch-size-below-minimum"},
+    {"name": "just above 1 000 kg", "input": "1000001", "valid": false, "errorCode": "batch-size-above-maximum"},
+    {"name": "2 000 kg", "input": "2000000", "valid": false, "errorCode": "batch-size-above-maximum"}
+  ]
+}

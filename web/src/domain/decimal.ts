@@ -105,3 +105,17 @@ export const nonBlankText = (code: string, missing: string, max: number) =>
 
 /** The error codes of the batch size vector for Zod's own issues. */
 export const BATCH_SIZE_CODES = { invalid_format: "batch-size-format", invalid_type: "batch-size-format" } as const;
+
+/**
+ * The batch size of a formula sheet export in whole grams, from 1 g to 1 000 kg (#79 P5; BR-17;
+ * contract WholeGramBatchSize; vector `export-batch-size`). The prototype prints the sheet through
+ * the browser; T-12 sends this size to the backend's export.
+ */
+export const WholeGramBatchSizeSchema = z
+  .string({ error: "Podaj wielkość partii w gramach, np. 5000" })
+  .regex(/^(0|[1-9][0-9]*)$/, "Wielkość partii to liczba całych gramów")
+  .refine((value) => !(decigramsOf(value) < MIN_BATCH), { message: "Partia musi mieć co najmniej 1 g", params: { code: "batch-size-below-minimum" } })
+  .refine((value) => !(decigramsOf(value) > MAX_BATCH), { message: "Partia może mieć najwyżej 1 000 kg", params: { code: "batch-size-above-maximum" } });
+
+/** The error codes of the export batch size vector for Zod's own issues. */
+export const WHOLE_GRAM_BATCH_SIZE_CODES = { invalid_format: "export-batch-size-format", invalid_type: "export-batch-size-format" } as const;
