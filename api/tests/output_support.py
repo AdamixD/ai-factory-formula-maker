@@ -145,3 +145,34 @@ def variant(api: Api, version: str, who: dict[str, Any] = TECH) -> str:
     )
     body = {"sourceFormulaVersionId": version}
     return str(ok(api.call("POST", f"/v1/formulas/{uid}/variants", body, **who), 201)["id"])
+
+
+def after_rejection_and_lapse(api: Api, rm: dict[str, str], num: str = "KN-11") -> str:
+    """An approved version whose Phenoxyethanol requests went: rejected at 0.9 %, accepted at 0.9 %
+    and lapsed when the share rose to 0.95 %, then accepted at 0.95 %. Only the last is accepted."""
+    from tests.formula_support import composition, line_id
+
+    def set_share(share: str) -> None:
+        target = line_id(composition(api, version), "S-004")
+        ok(api.call("PUT", f"/v1/formula-lines/{target}", line("c", rm["S-004"], share), **TECH))
+
+    version = draft(api, rm, num, [("S-004", "0.9")])
+    rejected = ok(request(api, version, "Phenoxyethanol"), 201)["deviations"][0]["id"]
+    ok(decide(api, rejected, accepted=False, comment="Brak certyfikatu"))
+    lapsing = ok(request(api, version, "Phenoxyethanol"), 201)["deviations"][0]["id"]
+    ok(decide(api, lapsing, accepted=True))
+    set_share("0.95")
+    kept = ok(request(api, version, "Phenoxyethanol"), 201)["deviations"][0]["id"]
+    ok(decide(api, kept, accepted=True))
+    ok(step(api, version, "submit"))
+    ok(approve(api, version))
+    return version
+
+
+def not_selected(api: Api, rm: dict[str, str], num: str = "KN-12") -> str:
+    """A variant that another variant's approval closed (BR-25); its version id."""
+    chosen = draft(api, rm, num)
+    other = variant(api, chosen)
+    ok(step(api, chosen, "submit"))
+    ok(approve(api, chosen))
+    return other

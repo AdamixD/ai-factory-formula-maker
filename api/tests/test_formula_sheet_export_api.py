@@ -13,7 +13,17 @@ from app.integrations.report_service.client import ReportServiceError
 from tests.api_support import TABLES, Api
 from tests.approval_support import approve, draft, ok, step
 from tests.formula_support import MARKETING, READER, TECH, catalogue, code_of
-from tests.output_support import PDF, FakeCards, approved, cards, short_of_100, variant, with_deviation
+from tests.output_support import (
+    PDF,
+    FakeCards,
+    after_rejection_and_lapse,
+    approved,
+    cards,
+    not_selected,
+    short_of_100,
+    variant,
+    with_deviation,
+)
 
 __all__ = ["cards"]  # the fixture
 
@@ -265,3 +275,16 @@ def test_an_export_stores_nothing(api: Api, rm: dict[str, str], cards: FakeCards
     cards.states = ["failed"]
     assert export(api, version).status_code == 502
     assert counts() == before
+
+
+def test_only_the_accepted_deviation_reaches_the_card(api: Api, rm: dict[str, str], cards: FakeCards) -> None:
+    assert export(api, after_rejection_and_lapse(api, rm)).status_code == 200
+    deviations = cards.cards[0].deviations
+    assert deviations is not None
+    assert len(deviations) == 1
+    assert deviations[0].description.startswith("Udział łączny 0,95 % w/w")
+
+
+def test_a_not_selected_variant_is_not_exported(api: Api, rm: dict[str, str], cards: FakeCards) -> None:
+    assert code_of(export(api, not_selected(api, rm))) == "version-not-approved"
+    assert cards.cards == []

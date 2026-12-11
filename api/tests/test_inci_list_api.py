@@ -10,7 +10,7 @@ import pytest
 from tests.api_support import Api
 from tests.approval_support import approve, draft, ok, step
 from tests.formula_support import MARKETING, READER, TECH, catalogue, code_of, composition
-from tests.output_support import approved, variant
+from tests.output_support import approved, not_selected, variant
 
 pytestmark = pytest.mark.db
 
@@ -72,3 +72,8 @@ def test_the_list_follows_the_ingredient_totals_of_the_limit_check(api: Api, rm:
         checks, key=lambda c: (-Decimal(c["ingredientTotalSharePct"]), c["inciName"].casefold())
     )
     assert ok(inci(api, version))["inciNames"] == [c["inciName"] for c in by_total]
+
+
+def test_a_not_selected_variant_has_no_list(api: Api, rm: dict[str, str]) -> None:
+    refused = inci(api, not_selected(api, rm))
+    assert (refused.status_code, code_of(refused)) == (409, "version-not-approved")

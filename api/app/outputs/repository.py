@@ -7,10 +7,9 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.approvals.rules import DeviationStatus
 from app.formulas.models import Deviation, Formula, FormulaVersion
 from app.ingredients.models import Ingredient
-
-ACCEPTED = "accepted"
 
 
 def formula_of(session: Session, version: FormulaVersion) -> Formula:
@@ -37,7 +36,10 @@ def accepted_deviations(session: Session, version_key: int) -> list[tuple[Deviat
     query = (
         select(Deviation, Ingredient.inci_name)
         .join(Ingredient, Ingredient.ingredient_key == Deviation.ingredient_key)
-        .where(Deviation.formula_version_key == version_key, Deviation.deviation_status_code == ACCEPTED)
+        .where(
+            Deviation.formula_version_key == version_key,
+            Deviation.deviation_status_code == DeviationStatus.ACCEPTED,
+        )
         .order_by(Ingredient.inci_name, Deviation.deviation_key)
     )
     return [(row, inci) for row, inci in session.execute(query)]

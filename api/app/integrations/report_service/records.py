@@ -72,13 +72,13 @@ class Report(SourceRecord):
     """A report as report-service answers it (its schema Report); timestamps kept as text."""
 
     id: str
-    reportTypeCode: Literal["recipe_card", "bill_of_materials"]
-    formatCode: Literal["pdf", "csv"]
-    templateVersionNum: str
-    acceptanceTs: str
-    reportStatusCode: ReportStatus
-    generationTs: str | None
-    expiryTs: str | None
-    pageCnt: int | None
-    fileName: str
-    errorCode: str | None
+    report_type_code: Literal["recipe_card", "bill_of_materials"] = Field(alias="reportTypeCode")
+    format_code: Literal["pdf", "csv"] = Field(alias="formatCode")
+    template_version_num: str = Field(alias="templateVersionNum")
+    acceptance_ts: str = Field(alias="acceptanceTs")
+    report_status_code: ReportStatus = Field(alias="reportStatusCode")
+    generation_ts: str | None = Field(alias="generationTs")
+    expiry_ts: str | None = Field(alias="expiryTs")
+    page_cnt: int | None = Field(alias="pageCnt")
+    file_name: str = Field(alias="fileName")
+    error_code: str | None = Field(alias="errorCode")

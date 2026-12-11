@@ -10,7 +10,14 @@ import pytest
 from tests.api_support import Api
 from tests.approval_support import HEAD, approve, draft, ok, step
 from tests.formula_support import MARKETING, READER, TECH, catalogue, code_of
-from tests.output_support import approved, short_of_100, variant, with_deviation
+from tests.output_support import (
+    after_rejection_and_lapse,
+    approved,
+    not_selected,
+    short_of_100,
+    variant,
+    with_deviation,
+)
 
 pytestmark = pytest.mark.db
 
@@ -143,3 +150,15 @@ def test_an_invalid_batch_size_names_the_vectors_code(
     assert refused.status_code == 422
     assert code_of(refused) == code
     assert refused.json()["errors"][0]["pointer"] == "/batchSizeGramQty"
+
+
+def test_a_rejected_or_lapsed_request_is_not_listed(api: Api, rm: dict[str, str]) -> None:
+    found = ok(sheet(api, after_rejection_and_lapse(api, rm)))
+    assert [(d["inciName"], d["ingredientTotalSharePct"]) for d in found["deviations"]] == [
+        ("Phenoxyethanol", "0.95")
+    ]
+
+
+def test_a_not_selected_variant_is_refused(api: Api, rm: dict[str, str]) -> None:
+    refused = sheet(api, not_selected(api, rm))
+    assert (refused.status_code, code_of(refused)) == (409, "version-not-approved")

@@ -32,7 +32,7 @@ from app.core.problems import DomainError
 from app.core.settings import get_settings
 from app.formulas.models import FormulaVersion
 from app.formulas.schemas import VersionStatus
-from app.ingredients.limits import ProductType
+from app.ingredients.limits import LimitKind, ProductType
 from app.integrations.report_service.client import Cards, ReportServiceError
 from app.integrations.report_service.records import Report
 from app.outputs import repository, rules, schemas
@@ -40,7 +40,6 @@ from app.outputs import repository, rules, schemas
 logger = logging.getLogger(__name__)
 
 SHEET_STATES = frozenset({VersionStatus.APPROVED, VersionStatus.SUPERSEDED})
-INTERNAL = "internal"
 FAST_POLL, SLOW_POLL, FAST_FOR = 0.5, 2.0, 5.0
 
 
@@ -73,7 +72,9 @@ class OutputService:
     # ------------------------------------------------------------------ reads (US1, US3)
 
     def sheet(self, version_uid: uuid.UUID, size: Decimal) -> schemas.FormulaSheet:
-        version = self.approved(version_uid)
+        return self.sheet_of(self.approved(version_uid), size)
+
+    def sheet_of(self, version: FormulaVersion, size: Decimal) -> schemas.FormulaSheet:
         formula = repository.formula_of(self.session, version)
         key = version.formula_version_key
         phases = compositions.phases_of(self.session, key)
@@ -162,7 +163,8 @@ class OutputService:
     # ------------------------------------------------------------------ the export (US2)
 
     def export(self, version_uid: uuid.UUID, size: Decimal) -> Pdf:
-        sheet = self.sheet(version_uid, size)
+        version = self.approved(version_uid)
+        sheet = self.sheet_of(version, size)
         zero = rules.first_zero_line(sheet)
         if zero is not None:
             raise DomainError(
@@ -175,7 +177,7 @@ class OutputService:
                 "sheet-total-not-exact",
                 f"The shares total {rules.plain(sheet.total_share_pct)} %; the formula sheet needs exactly 100 %.",
             )
-        card = rules.card(sheet, self.deviation_texts(version_uid, sheet))
+        card = rules.card(sheet, self.deviation_texts(version, sheet))
         started = self.wait.clock()
         report: Report | None = None
         try:
@@ -190,7 +192,7 @@ class OutputService:
             "formula_sheet_exported",
             extra={
                 "report_id": report.id,
-                "page_cnt": report.pageCnt,
+                "page_cnt": report.page_cnt,
                 "seconds": round(self.wait.clock() - started, 1),
             },
         )
@@ -201,13 +203,13 @@ class OutputService:
         then every 2 s, until the export wait has passed."""
         limit = get_settings().report_service_export_wait_seconds
         while True:
-            if report.reportStatusCode == "available":
+            if report.report_status_code == "available":
                 return report
-            if report.reportStatusCode in ("failed", "expired"):
-                raise ReportServiceError(f"the card is {report.reportStatusCode} ({report.errorCode})")
+            if report.report_status_code in ("failed", "expired"):
+                raise ReportServiceError(f"the card is {report.report_status_code} ({report.error_code})")
             elapsed = self.wait.clock() - started
             if elapsed >= limit:
-                raise ReportServiceError(f"the card is still {report.reportStatusCode}", timed_out=True)
+                raise ReportServiceError(f"the card is still {report.report_status_code}", timed_out=True)
             self.wait.sleep(min(FAST_POLL if elapsed < FAST_FOR else SLOW_POLL, limit - elapsed))
             try:
                 report = self.cards.get_report(report.id)
@@ -215,12 +217,10 @@ class OutputService:
                 if not exc.busy:
                     raise  # a busy report-service (429) is asked again at the next poll
 
-    def deviation_texts(self, version_uid: uuid.UUID, sheet: schemas.FormulaSheet) -> list[tuple[str, str]]:
-        """ "Dotyczy" and "Opis" of each accepted deviation (Q3, R8)."""
+    def deviation_texts(self, version: FormulaVersion, sheet: schemas.FormulaSheet) -> list[tuple[str, str]]:
+        """The "Dotyczy" and "Opis" of each accepted deviation (Q3, R8)."""
         if not sheet.deviations:
             return []
-        version = compositions.version_by_uid(self.session, version_uid)
-        assert version is not None  # read by `sheet` in this request
         applied = {
             a.inci_name: a.row for a in compositions.applied_of(self.session, version.formula_version_key)
         }
@@ -229,7 +229,7 @@ class OutputService:
             row = applied.get(deviation.inci_name)
             limit = rules.AppliedInternal(
                 max_share_pct=row.max_share_pct
-                if row is not None and row.limit_kind_code == INTERNAL
+                if row is not None and row.limit_kind_code == LimitKind.INTERNAL
                 else None,
                 condition_desc=row.internal_condition_desc if row is not None else None,
             )
@@ -265,7 +265,7 @@ def failed(report: Report | None, reason: str, status: int | None) -> None:
         "formula_sheet_export_failed",
         extra={
             "report_id": report.id if report is not None else None,
-            "report_status": report.reportStatusCode if report is not None else None,
+            "report_status": report.report_status_code if report is not None else None,
             "upstream_status": status,
             "reason": reason,
         },

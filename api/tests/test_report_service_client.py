@@ -95,7 +95,7 @@ def test_a_card_is_posted_with_a_token_for_report_services_audience(configured: 
     client = serving(lambda _: httpx2.Response(202, json=report()), seen)
     found = client.create_recipe_card(CARD)
     assert found.id == REPORT_ID
-    assert found.reportStatusCode == "queued"
+    assert found.report_status_code == "queued"
     request = seen[0]
     assert (request.method, str(request.url)) == ("POST", f"{BASE}/v1/recipe-cards")
     body = json.loads(request.content)
@@ -123,7 +123,7 @@ def test_the_report_and_its_file_are_read() -> None:
         return httpx2.Response(200, json=report("available", pageCnt=1))
 
     client = serving(answer, seen)
-    assert client.get_report(REPORT_ID).reportStatusCode == "available"
+    assert client.get_report(REPORT_ID).report_status_code == "available"
     assert client.download(REPORT_ID).startswith(b"%PDF")
     assert [r.url.path for r in seen] == [f"/v1/reports/{REPORT_ID}", f"/v1/reports/{REPORT_ID}/file"]
 

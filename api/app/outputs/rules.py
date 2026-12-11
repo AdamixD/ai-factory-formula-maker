@@ -70,8 +70,7 @@ def exact_total(total: Decimal) -> bool:
 
 def plain(value: Decimal) -> str:
     """A decimal without trailing zeros, with a dot: 70.000 → "70", 0.500 → "0.5", 1000 → "1000"."""
-    text = format(value.normalize(), "f")
-    return text
+    return format(value.normalize(), "f")
 
 
 def polish(value: Decimal) -> str:
