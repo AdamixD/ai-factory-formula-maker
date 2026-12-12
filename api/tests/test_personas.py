@@ -72,6 +72,10 @@ def test_each_business_role_has_one_persona_with_its_groups_roles(issuer: dict[s
     found = roles_of(issuer)
     assert set(found) == set(GROUPS) | STACK_PERSONAS
     assert {name: found[name] for name in GROUPS} == GROUPS
+    business_roles = set().union(*GROUPS.values())
+    assert {name: found[name] & business_roles for name in STACK_PERSONAS} == {
+        name: set() for name in STACK_PERSONAS
+    }
 
 
 def test_every_persona_role_is_declared_in_the_manifest() -> None:
