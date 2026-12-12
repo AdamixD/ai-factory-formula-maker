@@ -88,7 +88,7 @@ class NamedDecimal(DecimalString):
                 pattern=self.pattern,
                 metadata={"pydantic_js_updates": {"format": "decimal", "description": self.description}},
             ),
-            serialization=parent.get("serialization"),
+            serialization=parent["serialization"],
         )
 
     def __get_pydantic_json_schema__(

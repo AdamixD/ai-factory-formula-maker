@@ -19,14 +19,20 @@ from app.ingredients.limits import ProductType
 from app.ingredients.schemas import FormulaNumber, not_blank
 
 __all__ = [
+    "DEVIATION_STATUS",
+    "EVENT_TYPE",
+    "FORMULA_STATUS",
     "Acknowledgement",
     "Deviation",
+    "DeviationStatus",
+    "EventType",
     "Formula",
     "FormulaCopySource",
     "FormulaInForce",
     "FormulaInProgress",
     "FormulaInput",
     "FormulaName",
+    "FormulaStatus",
     "FormulaSummary",
     "FormulaVersion",
     "FormulaVersionInput",
