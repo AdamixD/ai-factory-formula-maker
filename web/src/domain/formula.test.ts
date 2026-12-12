@@ -4,7 +4,7 @@ import { sampleFormula as formula } from "@/test/samples";
 import type { Deviation } from "./approval";
 import { type FormulaVersion, FormulaInputSchema, FormulaSchema, summaryOf, variantNote, versionName, visibleVersions } from "./formula";
 
-// Formulas and their versions (FR-05, FR-06, FR-31, FR-27, FR-32). That a name is not blank is the
+// Formulas and their versions (FR-05, FR-06, FR-27, FR-31, FR-32). That a name is not blank is the
 // vector formula-name (src/domain/invariants.test.ts).
 
 const keys = (versions: readonly Pick<FormulaVersion, "versionSeqNum" | "variantLetterCode">[]) => versions.map((v) => `${v.versionSeqNum}${v.variantLetterCode ?? ""}`);

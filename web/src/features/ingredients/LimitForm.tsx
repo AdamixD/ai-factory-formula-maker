@@ -12,7 +12,7 @@ import { today } from "@/domain/change";
 import { ProductTypeSchema } from "@/domain/formula";
 import { decimalText, PositiveSharePercentSchema, thousandthsOf } from "@/domain/decimal";
 import { type Ingredient, type Limit, type LimitForm as Form, LimitFormSchema, LimitKindSchema, LimitSourceSchema, sameSlot, verificationDateSchema } from "@/domain/ingredient";
-import { decimalOfShare } from "@/lib/approval-terms";
+import { decimalOfShare } from "@/lib/limit-terms";
 import { fieldTexts, refusalText } from "@/lib/refusals";
 import { KIND, percentText, PRODUCT_TYPE } from "@/lib/limit-terms";
 import { FORM_TYPE, type FormType } from "./labels";
