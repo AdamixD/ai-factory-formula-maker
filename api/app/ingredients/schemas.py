@@ -296,7 +296,7 @@ class Limit(BaseModel):
     condition_desc: str | None = Field(alias="conditionDesc", max_length=200)
     source_desc: str = Field(alias="sourceDesc", min_length=1, max_length=200)
     verification_date: datetime.date | None = Field(alias="verificationDate")
-    changed_by: UserRef | None = Field(alias="changedBy")
+    changed_by: UserRef = Field(alias="changedBy")
     last_change_ts: datetime.datetime = Field(alias="lastChangeTs")
 
 
@@ -319,7 +319,7 @@ class Ingredient(BaseModel):
     id: uuid.UUID = Field(alias="id", json_schema_extra={"readOnly": True})
     inci_name: str = Field(alias="inciName", min_length=1, max_length=120)
     limits: list[Limit] = Field(alias="limits")
-    changed_by: UserRef | None = Field(alias="changedBy")
+    changed_by: UserRef = Field(alias="changedBy")
     last_change_ts: datetime.datetime = Field(alias="lastChangeTs")
     raw_materials: list[IngredientRawMaterial] = Field(
         alias="rawMaterials", description="The raw materials that consist of the ingredient."
@@ -339,7 +339,7 @@ class LimitChange(BaseModel):
     new: LimitForm | None = Field(alias="new")
     source_desc: str = Field(alias="sourceDesc", min_length=1, max_length=200)
     verification_date: datetime.date | None = Field(alias="verificationDate")
-    changed_by: UserRef | None = Field(alias="changedBy")
+    changed_by: UserRef = Field(alias="changedBy")
     change_ts: datetime.datetime = Field(alias="changeTs")
 
 

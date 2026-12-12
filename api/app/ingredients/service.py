@@ -113,7 +113,7 @@ class IngredientService:
                 new=self.change_form(row.new_limit_form_code, row.new_max_share_pct, row.new_condition_desc),
                 source_desc=row.source_desc,
                 verification_date=row.verification_date,
-                changed_by=users.get(row.changed_by_user_account_key),
+                changed_by=users[row.changed_by_user_account_key],
                 change_ts=row.change_ts,
             )
             for row in rows
@@ -363,8 +363,8 @@ class IngredientService:
             limit_form_code=schemas.LimitFormType(form), max_share_pct=share, condition_desc=condition
         )
 
-    def users(self, keys: set[int | None]) -> dict[int | None, UserRef]:
-        found = accounts.by_keys(self.session, {key for key in keys if key is not None})
+    def users(self, keys: set[int]) -> dict[int, UserRef]:
+        found = accounts.by_keys(self.session, keys)
         return {key: UserRef.from_row(row) for key, row in found.items()}
 
     def detail(self, ingredient: models.Ingredient) -> schemas.Ingredient:
@@ -377,7 +377,7 @@ class IngredientService:
             id=ingredient.ingredient_uid,
             inci_name=ingredient.inci_name,
             limits=[self.limit_of(limit, users) for limit in limits],
-            changed_by=users.get(ingredient.changed_by_user_account_key),
+            changed_by=users[ingredient.changed_by_user_account_key],
             last_change_ts=ingredient.last_change_ts,
             raw_materials=[
                 schemas.IngredientRawMaterial(
@@ -391,7 +391,7 @@ class IngredientService:
         )
 
     @staticmethod
-    def limit_of(limit: models.IngredientLimit, users: dict[int | None, UserRef]) -> schemas.Limit:
+    def limit_of(limit: models.IngredientLimit, users: dict[int, UserRef]) -> schemas.Limit:
         return schemas.Limit(
             limit_kind_code=schemas.LimitKind(limit.limit_kind_code),
             product_type_code=schemas.ProductType(limit.product_type_code),
@@ -400,6 +400,6 @@ class IngredientService:
             condition_desc=limit.condition_desc,
             source_desc=limit.source_desc,
             verification_date=limit.verification_date,
-            changed_by=users.get(limit.changed_by_user_account_key),
+            changed_by=users[limit.changed_by_user_account_key],
             last_change_ts=limit.last_change_ts,
         )

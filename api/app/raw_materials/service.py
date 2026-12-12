@@ -177,7 +177,7 @@ class RawMaterialService:
             if name not in entry.version_names:
                 entry.version_names.append(name)
         changer = raw_material.changed_by_user_account_key
-        changed_by = accounts.by_keys(self.session, {changer}) if changer is not None else {}
+        changed_by = accounts.by_keys(self.session, {changer})[changer]
         return schemas.RawMaterial(
             id=raw_material.raw_material_uid,
             raw_material_code=raw_material.raw_material_code,
@@ -193,7 +193,7 @@ class RawMaterialService:
                 )
                 for composition, ingredient in compositions[raw_material.raw_material_key]
             ],
-            changed_by=next((UserRef.from_row(row) for row in changed_by.values()), None),
+            changed_by=UserRef.from_row(changed_by),
             last_change_ts=raw_material.last_change_ts,
             used_in=list(usage.values()),
         )

@@ -121,8 +121,8 @@ class RawMaterial(BaseModel):
     supplier_name: str = Field(alias="supplierName", min_length=1, max_length=120)
     raw_material_status_code: RawMaterialStatus = Field(alias="rawMaterialStatusCode")
     composition: list[RawMaterialComposition] = Field(alias="composition", min_length=1, max_length=1)
-    changed_by: UserRef | None = Field(
-        alias="changedBy", description="The System user for the initial load (FR-03)."
+    changed_by: UserRef = Field(
+        alias="changedBy", description="Who last changed it; the System user for the initial load (FR-03)."
     )
     last_change_ts: datetime.datetime = Field(alias="lastChangeTs")
     used_in: list[RawMaterialUsage] = Field(

@@ -98,8 +98,8 @@ def test_a_concurrent_write_of_the_name_in_another_case_waits_and_is_refused(api
             assert not pending.done()  # the request waits for the other writer
             other.execute(
                 text(
-                    "INSERT INTO ingredient (inci_name, last_change_ts, audit_create_by_user_account_key, "
-                    "audit_update_by_user_account_key) VALUES ('Glycerin', now(), 1, 1)"
+                    "INSERT INTO ingredient (inci_name, changed_by_user_account_key, last_change_ts, audit_create_by_user_account_key, "
+                    "audit_update_by_user_account_key) VALUES ('Glycerin', 1, now(), 1, 1)"
                 )
             )
             other.commit()
