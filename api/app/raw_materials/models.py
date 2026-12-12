@@ -58,12 +58,12 @@ class RawMaterial(Base):
     function_desc: Mapped[str] = mapped_column(String(4000), nullable=False)
     supplier_name: Mapped[str] = mapped_column(String(200), nullable=False)
     raw_material_status_code: Mapped[str] = mapped_column(String(20), nullable=False)
-    changed_by_user_account_key: Mapped[int | None] = mapped_column(
+    changed_by_user_account_key: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey(
             UserAccount.user_account_key, name="fk_user_account_raw_material_changed_by", ondelete="RESTRICT"
         ),
-        nullable=True,
+        nullable=False,
     )
     last_change_ts: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     audit_create_ts: Mapped[datetime.datetime] = mapped_column(

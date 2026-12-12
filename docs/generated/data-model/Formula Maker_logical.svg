@@ -166,25 +166,21 @@
 <circle cx="336" cy="648" r="3" fill="#fff"/>
 <path d="M 240 272 L 240 232 L 1272 232 L 1272 304 L 1304 304" stroke-dasharray="15,3"/>
 <path d="M 235 264 L 245 264"/>
-<circle cx="240" cy="256" r="3" fill="#fff"/>
 <path d="M 1304 309 L 1293 304"/>
 <path d="M 1304 299 L 1293 304"/>
 <circle cx="1288" cy="304" r="3" fill="#fff"/>
 <path d="M 240 384 L 240 536 L 344 536 L 344 576 L 1576 576 L 1576 648 L 1608 648" stroke-dasharray="15,3"/>
 <path d="M 245 392 L 235 392"/>
-<circle cx="240" cy="400" r="3" fill="#fff"/>
 <path d="M 1608 653 L 1597 648"/>
 <path d="M 1608 643 L 1597 648"/>
 <circle cx="1592" cy="648" r="3" fill="#fff"/>
 <path d="M 208 384 L 208 568 L 600 568 L 600 560 L 1872 560 L 1872 656 L 1904 656" stroke-dasharray="15,3"/>
 <path d="M 213 392 L 203 392"/>
-<circle cx="208" cy="400" r="3" fill="#fff"/>
 <path d="M 1904 661 L 1893 656"/>
 <path d="M 1904 651 L 1893 656"/>
 <circle cx="1888" cy="656" r="3" fill="#fff"/>
 <path d="M 256 344 L 328 344 L 328 624 L 312 624 L 312 920 L 1872 920 L 1872 976 L 1904 976" stroke-dasharray="15,3"/>
 <path d="M 264 339 L 264 349"/>
-<circle cx="272" cy="344" r="3" fill="#fff"/>
 <path d="M 1904 981 L 1893 976"/>
 <path d="M 1904 971 L 1893 976"/>
 <circle cx="1888" cy="976" r="3" fill="#fff"/>

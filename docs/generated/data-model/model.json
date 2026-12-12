@@ -2177,7 +2177,7 @@
           "name": "Changed By User Account Key",
           "position": 8,
           "domain": "Surrogate Key",
-          "nullable": true,
+          "nullable": false,
           "pk": false,
           "ak": [],
           "fk": [
@@ -2544,7 +2544,7 @@
           "name": "Changed By User Account Key",
           "position": 4,
           "domain": "Surrogate Key",
-          "nullable": true,
+          "nullable": false,
           "pk": false,
           "ak": [],
           "fk": [
@@ -2872,7 +2872,7 @@
           "name": "Changed By User Account Key",
           "position": 10,
           "domain": "Surrogate Key",
-          "nullable": true,
+          "nullable": false,
           "pk": false,
           "ak": [],
           "fk": [
@@ -3291,7 +3291,7 @@
           "name": "Changed By User Account Key",
           "position": 15,
           "domain": "Surrogate Key",
-          "nullable": true,
+          "nullable": false,
           "pk": false,
           "ak": [],
           "fk": [
@@ -5260,11 +5260,11 @@
       "child": "raw_material",
       "type": "Non-Identifying",
       "cardinality": {
-        "parents_per_child": "0..1",
+        "parents_per_child": "1",
         "children_per_parent": "0..n",
         "export": "Zero, One or More"
       },
-      "null_option": "Nulls Allowed",
+      "null_option": "Nulls Not Allowed",
       "on_delete": "restrict",
       "role": "changed_by",
       "phrases": {
@@ -5288,11 +5288,11 @@
       "child": "ingredient",
       "type": "Non-Identifying",
       "cardinality": {
-        "parents_per_child": "0..1",
+        "parents_per_child": "1",
         "children_per_parent": "0..n",
         "export": "Zero, One or More"
       },
-      "null_option": "Nulls Allowed",
+      "null_option": "Nulls Not Allowed",
       "on_delete": "restrict",
       "role": "changed_by",
       "phrases": {
@@ -5316,11 +5316,11 @@
       "child": "ingredient_limit",
       "type": "Non-Identifying",
       "cardinality": {
-        "parents_per_child": "0..1",
+        "parents_per_child": "1",
         "children_per_parent": "0..n",
         "export": "Zero, One or More"
       },
-      "null_option": "Nulls Allowed",
+      "null_option": "Nulls Not Allowed",
       "on_delete": "restrict",
       "role": "changed_by",
       "phrases": {
@@ -5344,11 +5344,11 @@
       "child": "limit_change",
       "type": "Non-Identifying",
       "cardinality": {
-        "parents_per_child": "0..1",
+        "parents_per_child": "1",
         "children_per_parent": "0..n",
         "export": "Zero, One or More"
       },
-      "null_option": "Nulls Allowed",
+      "null_option": "Nulls Not Allowed",
       "on_delete": "restrict",
       "role": "changed_by",
       "phrases": {
