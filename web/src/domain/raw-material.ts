@@ -25,8 +25,8 @@ export const RawMaterialSchema = z.object({
   supplierName: z.string().min(1).max(120),
   rawMaterialStatusCode: RawMaterialStatusSchema,
   composition: z.array(RawMaterialCompositionSchema).length(1),
-  /** The System user for the initial load (FR-03). */
-  changedBy: UserRefSchema.nullable(),
+  /** Who last changed it; the System user for the initial load (FR-03, NFR-02). */
+  changedBy: UserRefSchema,
   lastChangeTs: z.iso.datetime({ offset: true }),
   usedIn: z.array(RawMaterialUsageSchema),
 });

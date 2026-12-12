@@ -63,8 +63,8 @@ export const LimitSchema = z.object({
   sourceDesc: z.string().min(1).max(200),
   /** The day regulatory last checked the limit; null when nobody has. */
   verificationDate: z.iso.date().nullable(),
-  /** The System user for the initial load (FR-03). */
-  changedBy: UserRefSchema.nullable(),
+  /** Who last changed it; the System user for the initial load (FR-03, NFR-02). */
+  changedBy: UserRefSchema,
   lastChangeTs: z.iso.datetime({ offset: true }),
 });
 export type Limit = z.infer<typeof LimitSchema>;
@@ -177,7 +177,7 @@ export const IngredientSchema = z
     id: z.uuid(),
     inciName: z.string().min(1).max(120),
     limits: z.array(LimitSchema),
-    changedBy: UserRefSchema.nullable(),
+    changedBy: UserRefSchema,
     lastChangeTs: z.iso.datetime({ offset: true }),
     rawMaterials: z.array(IngredientRawMaterialSchema),
   })
