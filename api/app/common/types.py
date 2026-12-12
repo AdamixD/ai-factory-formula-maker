@@ -77,7 +77,10 @@ class NamedDecimal(DecimalString):
     description: str = ""
 
     def __get_pydantic_core_schema__(self, source: type[Any], handler: GetCoreSchemaHandler) -> CoreSchema:
-        # `ref` makes it the canon's named component (as `PositiveShare` of US-10, research R13).
+        # The parent's validator and serialiser; `ref` makes it the canon's named component (as
+        # `PositiveShare` of US-10, research R13), and its JSON schema comes from the string schema
+        # with the pattern, the format and the description.
+        parent = super().__get_pydantic_core_schema__(source, handler)
         return core_schema.no_info_plain_validator_function(
             self.parse,
             ref=self.name,
@@ -85,14 +88,14 @@ class NamedDecimal(DecimalString):
                 pattern=self.pattern,
                 metadata={"pydantic_js_updates": {"format": "decimal", "description": self.description}},
             ),
-            serialization=core_schema.plain_serializer_function_ser_schema(
-                lambda value: format(value, "f"), return_schema=core_schema.str_schema()
-            ),
+            serialization=parent["serialization"],
         )
 
     def __get_pydantic_json_schema__(
         self, schema: CoreSchema, handler: GetJsonSchemaHandler
     ) -> JsonSchemaValue:
+        # The parent forces the bare `{type, pattern, format}`, which would drop the name and the
+        # description; handing the schema back to Pydantic keeps the `ref` and the input schema above.
         return handler(schema)
 
 

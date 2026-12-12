@@ -54,9 +54,11 @@ def by_number(session: Session, number: str) -> Formula | None:
     return session.execute(select(Formula).where(Formula.formula_num == number)).scalar_one_or_none()
 
 
-def numbers(session: Session) -> list[str]:
-    """The numbers of every formula, in use or discarded: none is ever given again (BR-12)."""
-    return list(session.execute(select(Formula.formula_num)).scalars())
+def numbers_equal_to(session: Session, formula_num: str) -> list[str]:
+    """The number `formula_num` as often as a formula, in use or discarded, holds it (none or once:
+    a number is never given again, BR-12); the rule `number_taken` decides on it."""
+    query = select(Formula.formula_num).where(Formula.formula_num == formula_num)
+    return list(session.execute(query).scalars())
 
 
 def in_use(session: Session) -> list[Formula]:

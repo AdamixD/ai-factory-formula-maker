@@ -12,7 +12,7 @@ import datetime
 import uuid
 from collections.abc import Sequence
 from http import HTTPStatus
-from typing import Annotated, Any, cast
+from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy.exc import IntegrityError
@@ -174,7 +174,7 @@ class FormulaService:
     ) -> tuple[Formula, FormulaVersion]:
         """A formula with draft v1 A of `author`, refusing a number any formula holds (BR-12); a copy
         records its source (FR-22, US-13). Its composition is the caller's to add."""
-        if rules.number_taken(data.formula_num, repository.numbers(self.session)):
+        if rules.number_taken(data.formula_num, repository.numbers_equal_to(self.session, data.formula_num)):
             raise number_taken(self.session, data.formula_num)
         formula = Formula(
             formula_num=data.formula_num,
@@ -344,7 +344,7 @@ class FormulaService:
             id=formula.formula_uid,
             formula_num=formula.formula_num,
             formula_name=formula.formula_name,
-            formula_status_code=cast(Any, formula.formula_status_code),
+            formula_status_code=schemas.FORMULA_STATUS.validate_python(formula.formula_status_code),
             copied_from=copied_from,
             versions=self.versions_of(formula, versions),
         )
@@ -399,7 +399,7 @@ class FormulaService:
         def event(row: VersionEvent, named: MaybeNamed, acknowledged: list[str]) -> schemas.VersionEvent:
             other = related.get(row.related_formula_version_key) if row.related_formula_version_key else None
             return schemas.VersionEvent(
-                version_event_type_code=cast(Any, row.version_event_type_code),
+                version_event_type_code=schemas.EVENT_TYPE.validate_python(row.version_event_type_code),
                 performed_by=users[row.performed_by_user_account_key],
                 event_ts=row.event_ts,
                 comment_desc=row.comment_desc,
@@ -447,7 +447,9 @@ class FormulaService:
                         id=row.deviation_uid,
                         ingredient_id=named.ingredient_uid,
                         inci_name=named.inci_name,
-                        deviation_status_code=cast(Any, row.deviation_status_code),
+                        deviation_status_code=schemas.DEVIATION_STATUS.validate_python(
+                            row.deviation_status_code
+                        ),
                         ingredient_total_share_pct=row.ingredient_total_share_pct,
                         justification_desc=row.justification_desc,
                         requested_by=users[row.requested_by_user_account_key],
