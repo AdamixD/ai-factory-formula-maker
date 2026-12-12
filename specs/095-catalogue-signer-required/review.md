@@ -25,3 +25,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 3 – 2026-12-12 – `5ca2754`
+
+Kind: technical – ci: CI `Document IDs` failed on `specs/095-catalogue-signer-required/spec.md:96`, which cited ADR-0054 without its `core` prefix; the citation now names core's ADR.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
