@@ -17,6 +17,7 @@ from app.compositions.router import router as compositions
 from app.core.auth import current_principal
 from app.formulas.router import router as formulas
 from app.ingredients.router import router as ingredients
+from app.outputs.router import router as outputs
 from app.raw_materials.router import router as raw_materials
 
 v1 = APIRouter(prefix="/v1", dependencies=[Depends(current_principal)])
@@ -24,5 +25,6 @@ v1.include_router(accounts)
 v1.include_router(formulas)
 v1.include_router(compositions)
 v1.include_router(approvals)
+v1.include_router(outputs)
 v1.include_router(ingredients)
 v1.include_router(raw_materials)

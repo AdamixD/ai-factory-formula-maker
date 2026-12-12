@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.4.0
-  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and the operations built so far (US-10, US-11, US-12, US-13), derived from docs/data-model.md and prototype v1.
+  version: 0.5.0
+  summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and every operation built (US-10, US-11, US-12, US-13, US-14), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
     docs/data-model.md, in core's data model convention since 0.2.0 (T-07, #60), and the accepted
@@ -42,6 +42,29 @@ info:
     a draft, a referenced row is unknown or inactive) answers 409 with a problem `code` that the
     operation lists in `x-preconditions` (core #486). An operation that lists `x-invariants` or
     `x-preconditions` answers a 409 only with one of their codes.
+
+    ## Changes from 0.4.0
+
+    0.4 → 0.5: the contract rules count two changes as breaking: the new `x-preconditions` code
+    `version-not-approved` of `getFormulaSheet` and `getInciList` (they named a 409 but no code), and
+    `FormulaSheet.totalSharePct` widened from `SharePercent` to `ShareSum`. No client is broken: both
+    operations were planned (`x-planned`) and never served, and `exportFormulaSheet` is new. US-14 (#111)
+    builds the formula sheet, its PDF export through report-service and the marketing INCI list:
+    `getFormulaSheet` and `getInciList` lose their `x-planned` marker and list
+    `x-preconditions: [version-not-approved]`; an unknown or discarded version answers 404, as the
+    composition does. `exportFormulaSheet` (`POST
+    /v1/formula-versions/{formulaVersionId}/formula-sheet/export`) answers the sheet as a PDF that
+    report-service renders, for a batch size in whole grams (`FormulaSheetExportInput`,
+    `WholeGramBatchSize` with the invariant `export-batch-size`). It refuses with 409
+    `version-not-approved`, `batch-mass-zero` (a line's batch mass rounds to 0.0 g; the detail names
+    the raw material) or `sheet-total-not-exact` (the version's total is not exactly 100 %, which
+    report-service requires; the detail gives the total). The objects nested in
+    `FormulaSheet.supersededBy`, `FormulaSheet.phases` and `FormulaSheet.deviations` are named
+    components (`SheetSupersession`, `SheetPhase`, `SheetDeviation`) with the same shape. `FormulaSheet.totalSharePct` is a `ShareSum`, as an approved version may total
+    up to 100.01 % (BR-01). Following core ADR-0063 (proposed), it is the
+    one operation served from an upstream and lists `502` (report-service failed, refused or answered
+    wrongly) and `504` (the card was not ready within the export wait); both problems carry only
+    `trace_id`. No operation carries `x-planned` any more.
 
     ## Changes from 0.3.5
 
@@ -783,11 +806,11 @@ paths:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getFormulaSheet
-      x-planned: US-14
       summary: The formula sheet data of an approved or superseded version for a batch size
-      description: The data formula-maker hands report-service, which produces the printable sheet. A version that was never approved answers 409 (BR-20); a caller without `Formula.Reader` (a marketing viewer) gets 403 (FR-20).
+      description: The data formula-maker hands report-service, which produces the printable sheet, with each line's batch mass rounded half up to 0.1 g for a batch up to 10 kg and to 1 g above (BR-17). A version that is not approved or superseded answers 409 `version-not-approved` (BR-20); an unknown or discarded one 404; a caller without `Formula.Reader` (a marketing viewer) gets 403 (FR-20).
       tags: [outputs]
       x-fr: [FR-17, FR-38]
+      x-preconditions: [version-not-approved]
       security:
         - oauth2: [Formula.Reader]
       parameters:
@@ -807,15 +830,59 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+  /v1/formula-versions/{formulaVersionId}/formula-sheet/export:
+    parameters:
+      - $ref: "#/components/parameters/FormulaVersionId"
+    post:
+      operationId: exportFormulaSheet
+      summary: The formula sheet of an approved or superseded version as a PDF rendered by report-service
+      description: >-
+        Builds the formula sheet for a batch size in whole grams and hands it to report-service as a
+        recipe card with formula-maker's own client credentials, waits for the card up to the export
+        wait (a setting, 60 s by default; report-service's own bound is 120 s) and answers the PDF.
+        Nothing about the export is stored. A version that is not approved or superseded answers 409
+        `version-not-approved` (BR-20); a line whose batch mass rounds to 0.0 g answers 409
+        `batch-mass-zero` with the raw material in `detail`; a version whose total share is not
+        exactly 100 % answers 409 `sheet-total-not-exact` with the total in `detail` (report-service
+        requires exactly 100 %); report-service is not called in these cases. A card report-service
+        failed, refused or answered wrongly answers 502; one not ready within the export wait 504.
+      tags: [outputs]
+      x-fr: [FR-17, FR-38]
+      x-preconditions: [version-not-approved, batch-mass-zero, sheet-total-not-exact]
+      security:
+        - oauth2: [Formula.Reader]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FormulaSheetExportInput" }
+      responses:
+        "200":
+          description: The formula sheet as a PDF.
+          headers:
+            Content-Disposition:
+              description: attachment, with the file name `<formula number>-v<version>-<batch size>g.pdf`.
+              schema: { type: string }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "504": { $ref: "#/components/responses/GatewayTimeout" }
   /v1/formula-versions/{formulaVersionId}/inci-list:
     parameters:
       - $ref: "#/components/parameters/FormulaVersionId"
     get:
       operationId: getInciList
-      x-planned: US-14
       summary: The INCI names of an approved or superseded version by ingredient total, highest first
+      description: Each INCI name once, by the ingredient's total in the version (every line of the ingredient, water q.s. with its computed share), highest first, equal totals alphabetically (BR-19). A version that is not approved or superseded answers 409 `version-not-approved`; an unknown or discarded one 404.
       tags: [outputs]
       x-fr: [FR-31]
+      x-preconditions: [version-not-approved]
       security:
         - oauth2: [Formula.Viewer]
       responses:
@@ -1278,6 +1345,16 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+    BadGateway:
+      description: The upstream the operation is served from failed, refused the request or answered wrongly; the problem carries only `trace_id` (core ADR-0063, proposed).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    GatewayTimeout:
+      description: The upstream the operation is served from did not answer in time; the problem carries only `trace_id` (core ADR-0063, proposed).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     Conflict:
       description: A business rule refuses the step in the current state; `detail` says why, and when an invariant of the operation (`x-invariants`) refuses it, the problem's `code` is the vector's error code.
       content:
@@ -1363,6 +1440,18 @@ components:
       pattern: "^(1000000(\\.0)?|[1-9][0-9]{0,5}(\\.[0-9])?)$"
       format: decimal
       description: A batch size in grams with one decimal place, from 1 g to 1 000 kg, as a string (domain Gram Quantity with the model's `range 1..1000000`; BR-17).
+    WholeGramBatchSize:
+      type: string
+      x-invariants: [export-batch-size]
+      pattern: "^(1000000|[1-9][0-9]{0,5})$"
+      format: decimal
+      description: A batch size in whole grams, from 1 g to 1 000 kg, as a string (#79 P5; BR-17); the export's batch size.
+    FormulaSheetExportInput:
+      type: object
+      description: The batch size of a formula sheet export.
+      required: [batchSizeGramQty]
+      properties:
+        batchSizeGramQty: { $ref: "#/components/schemas/WholeGramBatchSize" }
     FormulaNumber:
       type: string
       pattern: "^[A-ZĄĆĘŁŃÓŚŹŻ]{1,4}-[0-9]{1,4}$"
@@ -1801,38 +1890,45 @@ components:
         supersededBy:
           description: The version that replaced a superseded one and when; null for the version in force.
           anyOf:
-            - type: object
-              required: [versionSeqNum, approvalTs]
-              properties:
-                versionSeqNum: { type: integer, minimum: 1 }
-                approvalTs: { type: string, format: date-time }
+            - $ref: "#/components/schemas/SheetSupersession"
             - type: "null"
         phases:
           type: array
-          items:
-            type: object
-            required: [phaseLetterCode, phaseDesc, lines]
-            properties:
-              phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
-              phaseDesc: { type: string }
-              lines:
-                type: array
-                items: { $ref: "#/components/schemas/SheetLine" }
-        totalSharePct: { $ref: "#/components/schemas/SharePercent" }
+          items: { $ref: "#/components/schemas/SheetPhase" }
+        totalSharePct: { $ref: "#/components/schemas/ShareSum", description: "In % w/w; an approved version is within 100 % ±0.01 % (BR-01)." }
         totalMassGramQty: { $ref: "#/components/schemas/GramQuantity", description: In g. }
         deviations:
           type: array
           description: The accepted deviations from an internal limit.
-          items:
-            type: object
-            required: [inciName, ingredientTotalSharePct, decidedBy, decisionTs]
-            properties:
-              inciName: { type: string }
-              ingredientTotalSharePct: { $ref: "#/components/schemas/SharePercent" }
-              decidedBy: { $ref: "#/components/schemas/UserRef" }
-              decisionTs: { type: string, format: date-time }
+          items: { $ref: "#/components/schemas/SheetDeviation" }
         approvedBy: { $ref: "#/components/schemas/UserRef" }
         approvalTs: { type: string, format: date-time }
+    SheetSupersession:
+      type: object
+      description: The version that replaced a superseded one, and when it was approved.
+      required: [versionSeqNum, approvalTs]
+      properties:
+        versionSeqNum: { type: integer, minimum: 1 }
+        approvalTs: { type: string, format: date-time }
+    SheetPhase:
+      type: object
+      description: A phase of the sheet with its lines in the composition's order.
+      required: [phaseLetterCode, phaseDesc, lines]
+      properties:
+        phaseLetterCode: { $ref: "#/components/schemas/PhaseLetter" }
+        phaseDesc: { type: string }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/SheetLine" }
+    SheetDeviation:
+      type: object
+      description: An accepted deviation from an internal limit, as the sheet lists it.
+      required: [inciName, ingredientTotalSharePct, decidedBy, decisionTs]
+      properties:
+        inciName: { type: string }
+        ingredientTotalSharePct: { $ref: "#/components/schemas/SharePercent" }
+        decidedBy: { $ref: "#/components/schemas/UserRef" }
+        decisionTs: { type: string, format: date-time }
     RawMaterialStatus:
       type: string
       enum: [active, inactive]

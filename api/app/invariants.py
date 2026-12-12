@@ -42,6 +42,7 @@ from app.ingredients.schemas import (
     SourceDesc,
     VerificationDate,
 )
+from app.outputs.schemas import BatchSize, WholeGramBatchSize
 from app.raw_materials.schemas import RawMaterialText
 
 VERIFICATION_DATE = TypeAdapter(VerificationDate)
@@ -157,4 +158,6 @@ INVARIANTS: dict[str, Check] = {
     "formula-total": formula_total,
     "decision-comment": pydantic_check(TypeAdapter(DeviationDecisionInput), {}),
     "approval-text": pydantic_check(TypeAdapter(ApprovalText), {}),
+    "batch-size": pydantic_check(TypeAdapter(BatchSize), {}),
+    "export-batch-size": pydantic_check(TypeAdapter(WholeGramBatchSize), {}),
 }

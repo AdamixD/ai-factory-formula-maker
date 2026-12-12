@@ -2,8 +2,9 @@
 # .factory/schemas/idp.schema.json). The identity team applies it by hand.
 # Users sign in with their company account; IT assigns each directory group of the five business
 # roles the application roles below (ADR-0002, FR-20). Only people hold them: no other system calls
-# formula-maker (T-11 feature grilling, 2026-12-09). The client for formula-maker's own call to
-# report-service comes with US-14; the redirect URIs with user sign-in in the browser (T-12).
+# formula-maker (T-11 feature grilling, 2026-12-09). formula-maker calls report-service with its own
+# client (US-14; the upstream report_service of contracts/upstreams.yaml, which holds report-service's
+# roles RecipeCard.Writer and Report.Reader); the redirect URIs come with user sign-in in the browser (T-12).
 # Development and CI use the local issuer of api/compose.yaml (personas in api/idp/local.json).
 schema: 1
 application:
@@ -39,3 +40,6 @@ roles:
     description: Change ingredients and limits, verify limits and preview the impact of a limit change. Directory group - regulatory.
     members: [users]
 redirect-uris: []
+client:
+  authentication: private_key_jwt
+  key-ids: [formula-maker-1]

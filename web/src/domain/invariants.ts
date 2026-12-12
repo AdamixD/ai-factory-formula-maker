@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { CommentSchema, DeviationDecisionInputSchema } from "./approval";
 import { FormulaLineInputSchema, nextLetter, type PhaseLetter, qsLineRefusal, sumOf, twiceInPhase } from "./composition";
-import { BATCH_SIZE_CODES, BatchSizeSchema, PositiveSharePercentSchema, SHARE_CODES } from "./decimal";
+import { BATCH_SIZE_CODES, BatchSizeSchema, PositiveSharePercentSchema, SHARE_CODES, WHOLE_GRAM_BATCH_SIZE_CODES, WholeGramBatchSizeSchema } from "./decimal";
 import { formulaNumberTaken } from "./draft";
 import { FormulaNameSchema } from "./formula";
 import { IngredientInputSchema, LimitFormSchema, LimitSourceSchema, verificationDateSchema } from "./ingredient";
@@ -57,6 +57,7 @@ export const invariants: Record<string, Check> = {
   "approval-text": zodCheck(CommentSchema),
   "batch-size": zodCheck(BatchSizeSchema, BATCH_SIZE_CODES),
   "decision-comment": zodCheck(DeviationDecisionInputSchema),
+  "export-batch-size": zodCheck(WholeGramBatchSizeSchema, WHOLE_GRAM_BATCH_SIZE_CODES),
   "formula-name": zodCheck(FormulaNameSchema),
   "formula-number-unique": refusalCheck((input: { formulaNum: string; formulas: Array<{ formulaNum: string }> }) =>
     formulaNumberTaken(input.formulaNum, input.formulas) ? "formula-number-taken" : null,
