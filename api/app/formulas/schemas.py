@@ -11,7 +11,7 @@ import uuid
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.accounts.schemas import UserRef
 from app.common.types import SharePercent
@@ -19,14 +19,20 @@ from app.ingredients.limits import ProductType
 from app.ingredients.schemas import FormulaNumber, not_blank
 
 __all__ = [
+    "DEVIATION_STATUS",
+    "EVENT_TYPE",
+    "FORMULA_STATUS",
     "Acknowledgement",
     "Deviation",
+    "DeviationStatus",
+    "EventType",
     "Formula",
     "FormulaCopySource",
     "FormulaInForce",
     "FormulaInProgress",
     "FormulaInput",
     "FormulaName",
+    "FormulaStatus",
     "FormulaSummary",
     "FormulaVersion",
     "FormulaVersionInput",
@@ -35,6 +41,10 @@ __all__ = [
     "VersionEvent",
     "VersionStatus",
 ]
+
+
+FormulaStatus = Literal["in_use", "discarded"]
+DeviationStatus = Literal["requested", "accepted", "rejected", "lapsed", "expired"]
 
 
 class VersionStatus(StrEnum):
@@ -142,9 +152,7 @@ class Deviation(BaseModel):
     id: uuid.UUID = Field(alias="id", json_schema_extra={"readOnly": True})
     ingredient_id: uuid.UUID = Field(alias="ingredientId")
     inci_name: str = Field(alias="inciName")
-    deviation_status_code: Literal["requested", "accepted", "rejected", "lapsed", "expired"] = Field(
-        alias="deviationStatusCode"
-    )
+    deviation_status_code: DeviationStatus = Field(alias="deviationStatusCode")
     ingredient_total_share_pct: SharePercent = Field(alias="ingredientTotalSharePct")
     justification_desc: str = Field(alias="justificationDesc", min_length=1, max_length=500)
     requested_by: UserRef = Field(alias="requestedBy")
@@ -191,6 +199,12 @@ EventType = Literal[
     "taken_over",
     "discarded",
 ]
+
+# A status code read from the database (a `str` column whose CHECK constraint holds the same codes),
+# checked against the canon's codes and typed for the response models.
+FORMULA_STATUS: TypeAdapter[FormulaStatus] = TypeAdapter(FormulaStatus)
+DEVIATION_STATUS: TypeAdapter[DeviationStatus] = TypeAdapter(DeviationStatus)
+EVENT_TYPE: TypeAdapter[EventType] = TypeAdapter(EventType)
 
 
 class VersionEvent(BaseModel):
@@ -259,6 +273,6 @@ class Formula(BaseModel):
     id: uuid.UUID = Field(alias="id", json_schema_extra={"readOnly": True})
     formula_num: FormulaNumber = Field(alias="formulaNum")
     formula_name: str = Field(alias="formulaName", min_length=1, max_length=120)
-    formula_status_code: Literal["in_use", "discarded"] = Field(alias="formulaStatusCode")
+    formula_status_code: FormulaStatus = Field(alias="formulaStatusCode")
     copied_from: FormulaCopySource | None = Field(alias="copiedFrom")
     versions: list[FormulaVersion] = Field(alias="versions", min_length=1)
