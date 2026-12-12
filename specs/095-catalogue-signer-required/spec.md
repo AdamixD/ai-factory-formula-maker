@@ -93,4 +93,4 @@ Every raw material, ingredient, limit and limit change names the user who last c
 | NFR-02, FR-03, FR-39 | who changed what; the System user for the initial load; the history of limits |
 | specs/094-raw-material-catalogue-backend/review.md round 2 | where the finding was raised |
 | PO proxy (coordinator) 2026-12-12, Q3 A | the scope |
-| core ADR-0039 (model changes after P3), ADR-0054 (deferred findings before the next stage move) | the path and why now |
+| core ADR-0039 (model changes after P3), core ADR-0054 (deferred findings before the next stage move) | the path and why now |
