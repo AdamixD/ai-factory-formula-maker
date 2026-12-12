@@ -84,3 +84,13 @@ def test_every_signer_is_required_after_the_migration() -> None:
     with throwaway_database() as url:
         migrate(url, "head")
         assert nullable(url) == dict.fromkeys(TABLES, "NO")
+        engine = create_engine(url)
+        try:
+            for table in TABLES:  # AC US1/1: a change without its signer is refused
+                with (
+                    pytest.raises(DBAPIError, match=f'relation "{table}" violates not-null'),
+                    engine.begin() as connection,
+                ):
+                    connection.execute(UNSIGN[table])
+        finally:
+            engine.dispose()

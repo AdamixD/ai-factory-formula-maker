@@ -26,7 +26,7 @@ describe("raw materials mock", () => {
     await signInAs("tomasz");
     const s003 = await getRawMaterial(rawMaterialId("S-003"));
     expect(s003?.usedIn).toEqual([{ formulaId: formulaId("BL-05"), formulaNum: "BL-05", formulaName: "Balsam do ciała", versionNames: ["v1"] }]);
-    expect(s003?.changedBy?.userName).toBe("System");
+    expect(s003?.changedBy.userName).toBe("System");
     expect((await getRawMaterial(rawMaterialId("S-011")))?.usedIn.find((u) => u.formulaNum === "KN-07")?.versionNames).toEqual(["v3 A", "v3 B", "v2", "v1"]);
     expect(await getRawMaterial(rawMaterialId("S-999"))).toBeNull();
   });
@@ -43,7 +43,7 @@ describe("raw materials mock", () => {
     const created = await createRawMaterial({ ...newRawMaterial, price: 12.5 } as typeof newRawMaterial);
     expect(created).toMatchObject({ rawMaterialCode: "S-018", rawMaterialStatusCode: "active", composition: [{ inciName: "Allantoin", compositionSharePct: "100" }] });
     expect(created).not.toHaveProperty("price");
-    expect(created.changedBy?.userName).toBe("Anna Kowal");
+    expect(created.changedBy.userName).toBe("Anna Kowal");
     await deleteRawMaterial(created.id);
     expect((await createRawMaterial(newRawMaterial)).rawMaterialCode).toBe("S-019");
   });

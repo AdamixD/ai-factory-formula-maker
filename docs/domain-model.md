@@ -15,13 +15,13 @@ erDiagram
   RAW_MATERIAL }o--|{ INGREDIENT : "consists of"
   INGREDIENT ||--o{ LIMIT : has
   INGREDIENT ||--o{ LIMIT_CHANGE : "has the history of"
-  USER |o--o{ LIMIT_CHANGE : makes
+  USER ||--o{ LIMIT_CHANGE : makes
   INGREDIENT |o--o{ VERSION_EVENT : "is subject of"
   FORMULA_VERSION |o--o{ VERSION_EVENT : "is referred to by"
   USER |o--o{ VERSION_EVENT : "is replaced as author in"
-  USER |o--o{ RAW_MATERIAL : "last changed"
-  USER |o--o{ INGREDIENT : "last changed"
-  USER |o--o{ LIMIT : "last changed"
+  USER ||--o{ RAW_MATERIAL : "last changed"
+  USER ||--o{ INGREDIENT : "last changed"
+  USER ||--o{ LIMIT : "last changed"
   FORMULA_VERSION ||--o{ APPLIED_LIMIT : records
   INGREDIENT ||--o{ APPLIED_LIMIT : "is subject of"
   FORMULA_VERSION ||--o| COMPLIANCE_FLAG : "is marked with"

@@ -90,7 +90,7 @@ None.
 
 ## Stack fastapi (`api/`)
 
-- **Contract**: `getRawMaterial`, `listRawMaterials`, `createRawMaterial`, `updateRawMaterial`, `setRawMaterialStatus`, `getIngredient`, `listIngredients` and the limit operations answer the same shapes with `changedBy` never null; no request, status or error code changes.
+- **Contract**: the operations whose answer holds one of the four schemas – `createRawMaterial`, `getRawMaterial`, `updateRawMaterial`, `setRawMaterialStatus` (RawMaterial); `createIngredient`, `getIngredient`, `renameIngredient`, `saveLimit`, `deleteLimit`, `verifyLimit` (Ingredient with its Limits); `listLimitChanges` (LimitChange) – answer the same shapes with `changedBy` never null; the list operations answer summaries without a signer; no request, status or error code changes.
 - **Domain slice**: `api/app/raw_materials/` and `api/app/ingredients/` – models, schemas and service as above.
 - **Data**: `docs/data-model.md` → `schema.sql` → migration `0005` (research R2); the schema comparison checks the migrations against `schema.sql`.
 - **Upstreams**: none.
