@@ -43,13 +43,16 @@ is stated by kind, and the groups say which users. This replaces only ADR-0002's
 ### Consequences
 - Good: the manifest names every role's groups, valid against core's schema, with no change in core.
 - Good: the local personas and their test (`api/idp/local.json`, `api/tests/test_personas.py`) keep the groups ADR-0002 names.
-- Bad: the groups are prose in a description, so no schema checks their names. A typo is caught only by review.
+- Bad: the groups are prose in a description, so no schema or test checks their names. A typo is caught only by the review of the change (Confirmation).
 - Bad: if core's schema gains a field for groups, the manifest moves to it in a later change.
 
 ### Confirmation
-`api/tests/test_personas.py` checks that each business persona holds the roles ADR-0002 maps to its
-group, and that every one of those roles is declared in `contracts/idp.yaml`. The contract axis of
-`af-code-review` checks that a changed role description still names its groups.
+No automated check reads the groups in the descriptions. `api/tests/test_personas.py` checks that
+each business persona holds the roles ADR-0002 maps to its group, and that every one of those roles
+is declared in `contracts/idp.yaml`. It does not read the descriptions. A change to
+`contracts/idp.yaml` is confirmed by its review: the spec axis of `af-code-review` checks a change
+against the ADRs it cites, so the change cites ADR-0002 and ADR-0003, and the reviewer compares each
+role's "Directory groups" with ADR-0002's table.
 
 ## Pros and Cons of the Options
 
@@ -63,7 +66,7 @@ group, and that every one of those roles is declared in `contracts/idp.yaml`. Th
 
 ### 3. Groups only in ADR-0002
 - Good: nothing to keep in step in the manifest.
-- Bad: IT configuring the identity provider would have to read an ADR. It breaks ADR-0002's "the manifest records the groups".
+- Bad: IT configuring the identity provider would have to read an ADR. It breaks ADR-0002's "`contracts/idp.yaml` records the groups as the members of each role" in more than its form.
 
 ## More Information
 - Refines ADR-0002 (Decision Outcome: where the manifest records the directory groups).
