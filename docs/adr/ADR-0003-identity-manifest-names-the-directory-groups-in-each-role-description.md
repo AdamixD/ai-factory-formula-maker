@@ -50,9 +50,9 @@ is stated by kind, and the groups say which users. This replaces only ADR-0002's
 No automated check reads the groups in the descriptions. `api/tests/test_personas.py` checks that
 each business persona holds the roles ADR-0002 maps to its group, and that every one of those roles
 is declared in `contracts/idp.yaml`. It does not read the descriptions. A change to
-`contracts/idp.yaml` is confirmed by its review: the spec axis of `af-code-review` checks a change
-against the ADRs it cites, so the change cites ADR-0002 and ADR-0003, and the reviewer compares each
-role's "Directory groups" with ADR-0002's table.
+`contracts/idp.yaml` is confirmed only by its review: a change that breaks an accepted ADR is a P0
+finding on every axis of `af-code-review`, so the review of such a change compares each role's
+"Directory groups" with ADR-0002's table.
 
 ## Pros and Cons of the Options
 
