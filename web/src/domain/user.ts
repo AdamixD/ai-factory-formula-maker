@@ -68,8 +68,8 @@ export type SamplePerson = z.infer<typeof SamplePersonSchema>;
 /** The System user who made the initial load of the catalogue (FR-03), named so by the backend. */
 export const SYSTEM_USER_NAME = "System";
 
-/** Whether a record's change was the initial load: by the System user, or by nobody. */
-export const isInitialLoad = (changedBy: UserRef | null): boolean => changedBy === null || changedBy.userName === SYSTEM_USER_NAME;
+/** Whether a record's change was the initial load: signed by the System user (every change has a signer, contract 0.6.0). */
+export const isInitialLoad = (changedBy: UserRef): boolean => changedBy.userName === SYSTEM_USER_NAME;
 
 /** The letters of a person shown when there is no picture: the first letters of the last two words ("dr Piotr Nowicki" → "PN"). */
 export function initialsOf(userName: string): string {

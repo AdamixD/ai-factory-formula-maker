@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: formula-maker API
-  version: 0.5.0
+  version: 0.6.0
   summary: The contract of formula-maker in core's contract rules (T-10), each operation owned by the E4 story that builds it (T-11), with the invariants it enforces (T-09) and every operation built (US-10, US-11, US-12, US-13, US-14), derived from docs/data-model.md and prototype v1.
   description: |
     The only API canon of formula-maker (contracts/openapi.yaml). Derived from the logical model
@@ -42,6 +42,15 @@ info:
     a draft, a referenced row is unknown or inactive) answers 409 with a problem `code` that the
     operation lists in `x-preconditions` (core #486). An operation that lists `x-invariants` or
     `x-preconditions` answers a 409 only with one of their codes.
+
+    ## Changes from 0.5.0
+
+    0.5 → 0.6: `changedBy` of `RawMaterial`, `Ingredient`, `Limit` and `LimitChange` is a `UserRef`,
+    never null (#95 R2-1, specs/095-catalogue-signer-required): every catalogue change has its
+    signer, the System user for the initial load (FR-03, NFR-02), and the database refuses one
+    without. A narrower type of responses only: no request body carries a signer, and no operation,
+    status or error code changes. The prototype (`web/`) is the only client; it already received a
+    signer on every record.
 
     ## Changes from 0.4.0
 
@@ -1991,10 +2000,8 @@ components:
           maxItems: 1
           items: { $ref: "#/components/schemas/RawMaterialComposition" }
         changedBy:
-          description: The System user for the initial load (FR-03).
-          anyOf:
-            - $ref: "#/components/schemas/UserRef"
-            - type: "null"
+          description: Who last changed it; the System user for the initial load (FR-03).
+          $ref: "#/components/schemas/UserRef"
         lastChangeTs: { type: string, format: date-time }
         usedIn:
           type: array
@@ -2081,9 +2088,8 @@ components:
         sourceDesc: { type: string, minLength: 1, maxLength: 200 }
         verificationDate: { type: ["string", "null"], format: date }
         changedBy:
-          anyOf:
-            - $ref: "#/components/schemas/UserRef"
-            - type: "null"
+          description: Who last changed it; the System user for the initial load (FR-03).
+          $ref: "#/components/schemas/UserRef"
         lastChangeTs: { type: string, format: date-time }
     LimitChange:
       type: object
@@ -2107,10 +2113,8 @@ components:
         sourceDesc: { type: string, minLength: 1, maxLength: 200 }
         verificationDate: { type: ["string", "null"], format: date }
         changedBy:
-          description: The System user for the initial load (FR-03).
-          anyOf:
-            - $ref: "#/components/schemas/UserRef"
-            - type: "null"
+          description: Who made the change; the System user for the initial load (FR-03).
+          $ref: "#/components/schemas/UserRef"
         changeTs: { type: string, format: date-time, description: The moment from which the limit after the change applies. }
     IngredientSummary:
       type: object
@@ -2135,9 +2139,8 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Limit" }
         changedBy:
-          anyOf:
-            - $ref: "#/components/schemas/UserRef"
-            - type: "null"
+          description: Who last changed it; the System user for the initial load (FR-03).
+          $ref: "#/components/schemas/UserRef"
         lastChangeTs: { type: string, format: date-time }
         rawMaterials:
           type: array

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { effectiveLimit, IngredientSchema, type Limit, oldestVerification, toVerify } from "./ingredient";
+import { effectiveLimit, IngredientSchema, type Limit, LimitSchema, oldestVerification, toVerify } from "./ingredient";
+import { SYSTEM_USER_NAME } from "./user";
 
 // The effective limit and "to verify" (FR-28, FR-29, BR-05, BR-21; research.md R2). The rules of
 // what regulatory enters (the limit's form, its source, the verification date, the INCI name) are
@@ -9,6 +10,7 @@ type Form = Pick<Limit, "limitFormCode" | "maxSharePct" | "conditionDesc">;
 const num = (maxSharePct: string): Form => ({ limitFormCode: "number", maxSharePct, conditionDesc: null });
 const text = (conditionDesc: string): Form => ({ limitFormCode: "text", maxSharePct: null, conditionDesc });
 const notRestricted: Form = { limitFormCode: "not_restricted", maxSharePct: null, conditionDesc: null };
+const system = { id: "00000001-0000-4000-8000-000000000000", userName: SYSTEM_USER_NAME };
 
 const limit = (kind: Limit["limitKindCode"], form: Form, partial: Partial<Limit> = {}): Limit => ({
   limitKindCode: kind,
@@ -16,7 +18,7 @@ const limit = (kind: Limit["limitKindCode"], form: Form, partial: Partial<Limit>
   ...form,
   sourceDesc: "test",
   verificationDate: "2026-09-02",
-  changedBy: null,
+  changedBy: system,
   lastChangeTs: "2026-12-03T08:00:00Z",
   ...partial,
 });
@@ -95,8 +97,16 @@ describe("verification", () => {
 describe("IngredientSchema", () => {
   it("allows one limit per kind and product type (BR-21)", () => {
     const twice = [limit("legal", num("1")), limit("legal", num("2"))];
-    const ingredient = { id: "00000007-0000-4000-8000-000000000001", inciName: "X", limits: twice, changedBy: null, lastChangeTs: "2026-12-03T08:00:00Z", rawMaterials: [] };
+    const ingredient = { id: "00000007-0000-4000-8000-000000000001", inciName: "X", limits: twice, changedBy: system, lastChangeTs: "2026-12-03T08:00:00Z", rawMaterials: [] };
     expect(IngredientSchema.safeParse(ingredient).success).toBe(false);
     expect(IngredientSchema.safeParse({ ...ingredient, limits: twice.slice(0, 1) }).success).toBe(true);
+  });
+
+  it("refuses an ingredient or a limit without its signer (NFR-02, contract 0.6.0)", () => {
+    const ingredient = { id: "00000007-0000-4000-8000-000000000001", inciName: "X", limits: [], changedBy: system, lastChangeTs: "2026-12-03T08:00:00Z", rawMaterials: [] };
+    expect(IngredientSchema.safeParse(ingredient).success).toBe(true);
+    expect(IngredientSchema.safeParse({ ...ingredient, changedBy: null }).success).toBe(false);
+    expect(LimitSchema.safeParse(limit("legal", num("1"))).success).toBe(true);
+    expect(LimitSchema.safeParse({ ...limit("legal", num("1")), changedBy: null }).success).toBe(false);
   });
 });

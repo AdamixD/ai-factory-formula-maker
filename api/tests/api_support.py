@@ -97,8 +97,8 @@ class Api:
         with self.engine.begin() as connection:
             key = connection.execute(
                 text(
-                    "INSERT INTO ingredient (inci_name, last_change_ts, audit_create_by_user_account_key, "
-                    "audit_update_by_user_account_key) VALUES (:n, now(), 1, 1) RETURNING ingredient_key"
+                    "INSERT INTO ingredient (inci_name, changed_by_user_account_key, last_change_ts, audit_create_by_user_account_key, "
+                    "audit_update_by_user_account_key) VALUES (:n, 1, now(), 1, 1) RETURNING ingredient_key"
                 ),
                 {"n": inci_name},
             ).scalar_one()
@@ -116,9 +116,9 @@ class Api:
             key = connection.execute(
                 text(
                     "INSERT INTO raw_material (raw_material_code, trade_name, function_desc, supplier_name, "
-                    "raw_material_status_code, last_change_ts, audit_create_by_user_account_key, "
+                    "raw_material_status_code, changed_by_user_account_key, last_change_ts, audit_create_by_user_account_key, "
                     "audit_update_by_user_account_key) VALUES (:code, :name, 'Test', 'Test supplier', 'active', "
-                    "now(), 1, 1) RETURNING raw_material_key"
+                    "1, now(), 1, 1) RETURNING raw_material_key"
                 ),
                 {"code": code, "name": f"Trade {code}"},
             ).scalar_one()

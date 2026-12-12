@@ -47,12 +47,12 @@ class Ingredient(Base):
         Uuid, nullable=False, server_default=func.gen_random_uuid()
     )
     inci_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    changed_by_user_account_key: Mapped[int | None] = mapped_column(
+    changed_by_user_account_key: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey(
             UserAccount.user_account_key, name="fk_user_account_ingredient_changed_by", ondelete="RESTRICT"
         ),
-        nullable=True,
+        nullable=False,
     )
     last_change_ts: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     audit_create_ts: Mapped[datetime.datetime] = mapped_column(
@@ -124,14 +124,14 @@ class IngredientLimit(Base):
     condition_desc: Mapped[str | None] = mapped_column(String(4000), nullable=True)
     source_desc: Mapped[str] = mapped_column(String(4000), nullable=False)
     verification_date: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
-    changed_by_user_account_key: Mapped[int | None] = mapped_column(
+    changed_by_user_account_key: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey(
             UserAccount.user_account_key,
             name="fk_user_account_ingredient_limit_changed_by",
             ondelete="RESTRICT",
         ),
-        nullable=True,
+        nullable=False,
     )
     last_change_ts: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     audit_create_ts: Mapped[datetime.datetime] = mapped_column(
@@ -220,12 +220,12 @@ class LimitChange(Base):
     new_condition_desc: Mapped[str | None] = mapped_column(String(4000), nullable=True)
     source_desc: Mapped[str] = mapped_column(String(4000), nullable=False)
     verification_date: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
-    changed_by_user_account_key: Mapped[int | None] = mapped_column(
+    changed_by_user_account_key: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey(
             UserAccount.user_account_key, name="fk_user_account_limit_change_changed_by", ondelete="RESTRICT"
         ),
-        nullable=True,
+        nullable=False,
     )
     change_ts: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     audit_create_ts: Mapped[datetime.datetime] = mapped_column(

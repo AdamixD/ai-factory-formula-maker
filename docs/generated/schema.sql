@@ -212,7 +212,7 @@ CREATE TABLE raw_material (
     function_desc varchar(4000) NOT NULL,
     supplier_name varchar(200) NOT NULL,
     raw_material_status_code varchar(20) NOT NULL,
-    changed_by_user_account_key bigint,
+    changed_by_user_account_key bigint NOT NULL,
     last_change_ts timestamp with time zone NOT NULL,
     audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_create_by_user_account_key bigint NOT NULL,
@@ -266,7 +266,7 @@ CREATE TABLE ingredient (
     ingredient_key bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
     ingredient_uid uuid DEFAULT gen_random_uuid() NOT NULL,
     inci_name varchar(200) NOT NULL,
-    changed_by_user_account_key bigint,
+    changed_by_user_account_key bigint NOT NULL,
     last_change_ts timestamp with time zone NOT NULL,
     audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_create_by_user_account_key bigint NOT NULL,
@@ -298,7 +298,7 @@ CREATE TABLE ingredient_limit (
     condition_desc varchar(4000),
     source_desc varchar(4000) NOT NULL,
     verification_date date,
-    changed_by_user_account_key bigint,
+    changed_by_user_account_key bigint NOT NULL,
     last_change_ts timestamp with time zone NOT NULL,
     audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_create_by_user_account_key bigint NOT NULL,
@@ -345,7 +345,7 @@ CREATE TABLE limit_change (
     new_condition_desc varchar(4000),
     source_desc varchar(4000) NOT NULL,
     verification_date date,
-    changed_by_user_account_key bigint,
+    changed_by_user_account_key bigint NOT NULL,
     change_ts timestamp with time zone NOT NULL,
     audit_create_ts timestamp with time zone DEFAULT now() NOT NULL,
     audit_create_by_user_account_key bigint NOT NULL,
@@ -571,13 +571,13 @@ COMMENT ON CONSTRAINT fk_user_account_version_event_performed_by ON version_even
 ALTER TABLE version_event ADD CONSTRAINT fk_user_account_version_event_previous_author FOREIGN KEY (previous_author_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
 COMMENT ON CONSTRAINT fk_user_account_version_event_previous_author ON version_event IS 'User Account is replaced as author in Version Event; Version Event replaces the author User Account. Cardinality 0..1 : 0..n.';
 ALTER TABLE raw_material ADD CONSTRAINT fk_user_account_raw_material_changed_by FOREIGN KEY (changed_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
-COMMENT ON CONSTRAINT fk_user_account_raw_material_changed_by ON raw_material IS 'User Account last changed Raw Material; Raw Material was last changed by User Account. Cardinality 0..1 : 0..n.';
+COMMENT ON CONSTRAINT fk_user_account_raw_material_changed_by ON raw_material IS 'User Account last changed Raw Material; Raw Material was last changed by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE ingredient ADD CONSTRAINT fk_user_account_ingredient_changed_by FOREIGN KEY (changed_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
-COMMENT ON CONSTRAINT fk_user_account_ingredient_changed_by ON ingredient IS 'User Account last changed Ingredient; Ingredient was last changed by User Account. Cardinality 0..1 : 0..n.';
+COMMENT ON CONSTRAINT fk_user_account_ingredient_changed_by ON ingredient IS 'User Account last changed Ingredient; Ingredient was last changed by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE ingredient_limit ADD CONSTRAINT fk_user_account_ingredient_limit_changed_by FOREIGN KEY (changed_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
-COMMENT ON CONSTRAINT fk_user_account_ingredient_limit_changed_by ON ingredient_limit IS 'User Account last changed Ingredient Limit; Ingredient Limit was last changed by User Account. Cardinality 0..1 : 0..n.';
+COMMENT ON CONSTRAINT fk_user_account_ingredient_limit_changed_by ON ingredient_limit IS 'User Account last changed Ingredient Limit; Ingredient Limit was last changed by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE limit_change ADD CONSTRAINT fk_user_account_limit_change_changed_by FOREIGN KEY (changed_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
-COMMENT ON CONSTRAINT fk_user_account_limit_change_changed_by ON limit_change IS 'User Account makes Limit Change; Limit Change is made by User Account. Cardinality 0..1 : 0..n.';
+COMMENT ON CONSTRAINT fk_user_account_limit_change_changed_by ON limit_change IS 'User Account makes Limit Change; Limit Change is made by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE user_account ADD CONSTRAINT fk_user_account_user_account_audit_create_by FOREIGN KEY (audit_create_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
 COMMENT ON CONSTRAINT fk_user_account_user_account_audit_create_by ON user_account IS 'User Account creates User Account; User Account is created by User Account. Cardinality 1 : 0..n.';
 ALTER TABLE user_account ADD CONSTRAINT fk_user_account_user_account_audit_update_by FOREIGN KEY (audit_update_by_user_account_key) REFERENCES user_account (user_account_key) ON DELETE RESTRICT;
