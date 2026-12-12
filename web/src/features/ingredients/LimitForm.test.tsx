@@ -92,6 +92,7 @@ describe("LimitForm", () => {
     const user = userEvent.setup();
     renderApp(`/ingredients/${ingredientId("Phenoxyethanol")}/limits/internal/leave_on`, { as: PERSON_IDS.ewa });
     const value = await screen.findByLabelText("Maksymalne stężenie (% w/w)");
+    expect(value).toHaveValue("0,800"); // the stored limit "0.8", as decimalOfShare shows it
     await user.clear(value);
     await user.type(value, "0,7");
     await user.click(screen.getByRole("button", { name: "Zapisz limit" }));

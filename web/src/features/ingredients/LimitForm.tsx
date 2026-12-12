@@ -12,9 +12,8 @@ import { today } from "@/domain/change";
 import { ProductTypeSchema } from "@/domain/formula";
 import { decimalText, PositiveSharePercentSchema, thousandthsOf } from "@/domain/decimal";
 import { type Ingredient, type Limit, type LimitForm as Form, LimitFormSchema, LimitKindSchema, LimitSourceSchema, sameSlot, verificationDateSchema } from "@/domain/ingredient";
-import { decimalOfShare } from "@/lib/limit-terms";
 import { fieldTexts, refusalText } from "@/lib/refusals";
-import { KIND, percentText, PRODUCT_TYPE } from "@/lib/limit-terms";
+import { decimalOfShare, KIND, percentText, PRODUCT_TYPE } from "@/lib/limit-terms";
 import { FORM_TYPE, type FormType } from "./labels";
 
 // Edit one limit of an ingredient (US-02 US4; FR-28, BR-21): a number in % w/w, a text condition,

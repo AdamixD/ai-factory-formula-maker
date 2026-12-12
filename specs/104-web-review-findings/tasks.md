@@ -29,7 +29,7 @@ Prototype paths under `web/` (plan, Project Structure).
 
 ## Phase 2: Polish & Cross-Cutting Concerns
 
-- [ ] T004 Run quickstart.md steps 1–4 in `web/` (SC-001)
+- [x] T004 Run quickstart.md steps 1–4 in `web/` (SC-001). Result (2026-12-12): step 1 lint and typecheck pass; step 2 all 55 unit test files pass, with the pre-filled "0,800" asserted in `LimitForm.test.tsx`; step 3 all 200 end-to-end tests pass at `8c88db6` with `--workers=2` against unchanged baselines (the later commits change no end-to-end test, screen or baseline: one import statement and one unit test); step 4 `git grep -n "FR-31, FR-27\|FR-37, FR-27" web/src` finds nothing (AC US1/2)
 - [ ] T005 Record the resolutions in #104 after the merge: R4-1…R4-3 fixed, R5-1 and R5-2 moved to T-04 (SC-002)
 
 ## Dependencies & Execution Order

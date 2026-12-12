@@ -17,7 +17,7 @@ Three small tidy-ups in `web/` close #104 R4-1…R4-3 without changing a screen,
 **Project Type**: web client (`web/`)
 **Performance Goals**: none affected
 **Constraints**: no screenshot baseline may change; the disk is tight, so the end-to-end run uses `--workers=2` and no container
-**Scale/Scope**: seven files in `web/`
+**Scale/Scope**: nine files in `web/` (ten with the limit form's test, review R1-1)
 
 ## Constitution Check
 
@@ -64,6 +64,7 @@ web/src/features/formulas/LimitCheck.test.tsx       # R4-2
 web/src/lib/approval-terms.ts                       # R4-3: both helpers out; imports decimalOfThousandths
 web/src/lib/limit-terms.ts                          # R4-3: decimalOfShare and decimalOfThousandths in
 web/src/features/ingredients/LimitForm.tsx          # R4-3: new import
+web/src/features/ingredients/LimitForm.test.tsx     # the pre-filled share "0,800" (review R1-1)
 ```
 
 **Structure Decision**: the existing `lib/` modules of the prototype's words (docs/structure.md); no new module.
