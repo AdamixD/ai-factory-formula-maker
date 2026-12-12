@@ -1,15 +1,10 @@
 import type { ApprovalBlock } from "@/domain/approval";
 import { thousandthsOf } from "@/domain/decimal";
+import { decimalOfThousandths } from "@/lib/limit-terms";
 
 // The words of the approval of a version (US-05; specs/020-version-approval) on the screens
 // (NFR-01). Totals and limits are shown with 3 decimals and a decimal comma, as the limit check
 // shows them (US-04).
-
-/** "0,900" from a share string ("0.9") – values stay below 1 000 %, so no thousands separator is needed. */
-export const decimalOfShare = (share: string) => decimalOfThousandths(thousandthsOf(share));
-
-/** "0,900" from thousandths. */
-export const decimalOfThousandths = (thousandths: number) => `${Math.floor(thousandths / 1000)},${String(thousandths % 1000).padStart(3, "0")}`;
 
 /** "0,900 %" from thousandths. */
 export const percentOfThousandths = (thousandths: number) => `${decimalOfThousandths(thousandths)} %`;

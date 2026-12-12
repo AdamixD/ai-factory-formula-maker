@@ -1,9 +1,16 @@
+import { thousandthsOf } from "@/domain/decimal";
 import type { ProductType } from "@/domain/formula";
 import type { EffectiveLimit, LimitKind } from "@/domain/ingredient";
 
 // The terms of limits, shared by the ingredient dictionary (US-02) and the limit check of a
 // formula (US-04): one term per concept in the whole application (specs/017-limit-check
 // research R6; NFR-01).
+
+/** "0,900" from thousandths: a share, limit or total with 3 decimals and a decimal comma (also the approval's words, US-05). */
+export const decimalOfThousandths = (thousandths: number) => `${Math.floor(thousandths / 1000)},${String(thousandths % 1000).padStart(3, "0")}`;
+
+/** "0,900" from a share string ("0.9"), as the limit form shows it – values stay below 1 000 %, so no thousands separator is needed. */
+export const decimalOfShare = (share: string) => decimalOfThousandths(thousandthsOf(share));
 
 /** `label` heads a column, `word` names a limit in a sentence or a row, `short` fits a dense list. */
 export const KIND: Record<LimitKind, { label: string; word: string; short: string }> = {

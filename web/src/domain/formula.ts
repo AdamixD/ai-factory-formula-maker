@@ -6,7 +6,7 @@ import { UserRefSchema } from "./user";
 
 export { PRODUCT_TYPES, type ProductType, ProductTypeSchema } from "./product-type";
 
-// Formulas and their versions (FR-05, FR-06, FR-31, FR-27, FR-32, FR-37; docs/domain-model.md) in
+// Formulas and their versions (FR-05, FR-06, FR-27, FR-31, FR-32, FR-37; docs/domain-model.md) in
 // the shapes of contracts/openapi.yaml (Formula, FormulaVersion, FormulaSummary, FormulaInput).
 // The composition of a version is in ./composition.ts.
 

@@ -27,7 +27,7 @@ import {
 import { authorise, forbidden, invalid, notFound, now, parse, provisional, refused } from "./http";
 
 // Formulas, versions, variants and draft compositions of the prototype as contracts/openapi.yaml
-// has them (FR-05…FR-10, FR-31, FR-27, FR-32; listFormulas, createFormula, getFormula, startVariant,
+// has them (FR-05…FR-10, FR-27, FR-31, FR-32; listFormulas, createFormula, getFormula, startVariant,
 // updateFormulaVersion, getComposition, the phase and line operations, getInciList). The mock
 // filters by the caller's roles as the API does: a marketing viewer (Formula.Viewer without
 // Formula.Reader) receives only formulas with an approved version, without the work in progress,
